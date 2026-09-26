@@ -179,6 +179,7 @@ public final class DownloadService extends Service {
                 if (ACTION_RESUME.equals(action)) worker.execute(this::drain);
             }
         }
+        worker.execute(this::drain);
         return START_NOT_STICKY;
     }
 
