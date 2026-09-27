@@ -3,6 +3,7 @@ package com.fongmi.android.tv.download;
 import androidx.annotation.NonNull;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
+import androidx.room.ColumnInfo;
 
 @Entity(tableName = "DownloadTask")
 public class DownloadTask {
@@ -21,6 +22,10 @@ public class DownloadTask {
     public String etag = "";
     public String lastModified = "";
     public String mime = "";
+    @ColumnInfo(defaultValue = "''")
+    public String sourceUrl = "";
+    @ColumnInfo(defaultValue = "''")
+    public String sourceHeaders = "";
     public int configId;
     public long downloaded;
     public long total = -1;

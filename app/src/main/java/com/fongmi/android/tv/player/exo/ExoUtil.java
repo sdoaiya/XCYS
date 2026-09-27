@@ -91,7 +91,7 @@ public class ExoUtil {
         builder.setAdblock(Setting.isAdblock());
         builder.setMimeType(spec.getFormat());
         builder.setImageDurationMs(15000);
-        builder.setMediaId(spec.getKey());
+        builder.setMediaId(spec.getOfflineCacheId() == null || spec.getOfflineCacheId().isEmpty() ? spec.getKey() : "adaptive-download:" + spec.getOfflineCacheId());
         builder.setDecode(decode);
         return builder.build();
     }

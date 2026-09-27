@@ -6,6 +6,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 
 public class Migrations {
 
+    public static final Migration MIGRATION_39_40 = new Migration(39, 40) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE DownloadTask ADD COLUMN sourceUrl TEXT NOT NULL DEFAULT ''");
+            database.execSQL("ALTER TABLE DownloadTask ADD COLUMN sourceHeaders TEXT NOT NULL DEFAULT ''");
+        }
+    };
+
     public static final Migration MIGRATION_38_39 = new Migration(38, 39) {
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase database) {

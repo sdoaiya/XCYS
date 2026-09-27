@@ -34,16 +34,21 @@ public final class DownloadTransfer {
     private static final long SPACE_RESERVE = 8L * 1024 * 1024;
     private static final OkHttpClient CLIENT = new OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS)
-            .followSslRedirects(false)
+            .followSslRedirects(true)
             .addNetworkInterceptor(chain -> {
                 Request request = chain.request();
                 HttpUrl original = request.tag(HttpUrl.class);
-                if (original != null && (!original.host().equals(request.url().host()) || original.port() != request.url().port())) {
+                if (original != null && (!original.scheme().equals(request.url().scheme())
+                        || !original.host().equals(request.url().host()) || original.port() != request.url().port())) {
                     request = request.newBuilder().removeHeader("Cookie").removeHeader("Authorization")
                             .removeHeader("Proxy-Authorization").build();
                 }
                 return chain.proceed(request);
             }).build();
+
+    static OkHttpClient client() {
+        return CLIENT;
+    }
 
     public interface Progress {
         void update(DownloadTask task);
@@ -161,9 +166,12 @@ public final class DownloadTransfer {
         }
     }
 
-    private static boolean ownedHeader(String name) {
+    static boolean ownedHeader(String name) {
         return name.equalsIgnoreCase("Range") || name.equalsIgnoreCase("If-Range") || name.equalsIgnoreCase("Accept-Encoding")
-                || name.equalsIgnoreCase("Host") || name.equalsIgnoreCase("Content-Length") || name.equalsIgnoreCase("Transfer-Encoding");
+                || name.equalsIgnoreCase("Host") || name.equalsIgnoreCase("Content-Length") || name.equalsIgnoreCase("Transfer-Encoding")
+                || name.equalsIgnoreCase("Connection") || name.equalsIgnoreCase("Keep-Alive") || name.equalsIgnoreCase("Proxy-Connection")
+                || name.equalsIgnoreCase("TE") || name.equalsIgnoreCase("Trailer") || name.equalsIgnoreCase("Upgrade")
+                || name.equalsIgnoreCase("Proxy-Authorization");
     }
 
     static String validator(String etag, String lastModified) {

@@ -7,6 +7,12 @@
     <color name="theme_green_dark">#2E7D32</color>
     <color name="theme_green_light">#C8E6C9</color>
     <color name="theme_green_surface">#F1F8E9</color>
+    <color name="download_state">#52615A</color>
+    <color name="download_state_surface">#EEF2EF</color>
+    <color name="download_error">#B3261E</color>
+    <color name="download_error_surface">#FCE8E6</color>
+    <color name="download_summary_text">#1C271F</color>
+    <color name="download_summary_muted">#52615A</color>
     <color name="black_05">#0D000000</color>
     <color name="black_10">#1A000000</color>
     <color name="black_15">#26000000</color>

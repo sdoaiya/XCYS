@@ -32,6 +32,7 @@ public class PlaySpec {
     private PlaybackRoute.Resolution playbackRoute = PlaybackRoute.resolve(null);
     private String playbackTraceId = PlaybackTrace.NONE;
     private String url;
+    private String offlineCacheId;
     private Drm drm;
     private boolean parseSource;
     private boolean parseUseParse;
@@ -80,6 +81,14 @@ public class PlaySpec {
         this.playbackRoute = PlaybackRoute.resolve(url);
     }
 
+    public String getOfflineCacheId() {
+        return offlineCacheId;
+    }
+
+    public void setOfflineCacheId(String offlineCacheId) {
+        this.offlineCacheId = offlineCacheId;
+    }
+
     public Uri getUri() {
         return UrlUtil.uri(url);
     }
@@ -104,6 +113,7 @@ public class PlaySpec {
         PlaySpec copy = new PlaySpec(key, url, headers, format, drm, subs, danmakus, metadata).setSource(parseResult, parseSource, parseUseParse);
         copy.playbackRoute = playbackRoute;
         copy.playbackTraceId = playbackTraceId;
+        copy.offlineCacheId = offlineCacheId;
         return copy;
     }
 

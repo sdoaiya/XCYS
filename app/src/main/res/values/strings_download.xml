@@ -22,4 +22,25 @@
     <string name="download_failed">下载失败</string>
     <string name="download_no_episodes">暂无可下载选集</string>
     <string name="download_file_missing">下载文件不存在，请重新下载</string>
+    <string name="download_overview">下载概览</string>
+    <string name="download_active_label">进行中</string>
+    <string name="download_completed_label">已完成</string>
+    <string name="download_concurrency">最多 2 个同时下载</string>
+    <string name="download_filter_all">全部</string>
+    <string name="download_filter_active">进行中</string>
+    <string name="download_filter_completed">已完成</string>
+    <string name="download_filter_failed">失败</string>
+    <string name="download_filter_empty">这个分类还没有任务</string>
+    <string name="download_unknown_title">未命名视频</string>
+    <string name="download_folder_cached">已缓存 %1$d 集 · 共 %2$d 集</string>
+    <string name="download_folder_active">%1$d 集正在下载</string>
+    <string name="download_folder_open">点击查看分集</string>
+    <string name="download_size_pair">%1$s / %2$s</string>
+    <string name="download_size_downloaded">已下载 %1$s</string>
+    <string name="download_size_waiting">等待开始</string>
+    <string name="download_item_action_hint">点击管理</string>
+    <plurals name="download_task_count">
+        <item quantity="one">共 %1$d 项任务</item>
+        <item quantity="other">共 %1$d 项任务</item>
+    </plurals>
 </resources>

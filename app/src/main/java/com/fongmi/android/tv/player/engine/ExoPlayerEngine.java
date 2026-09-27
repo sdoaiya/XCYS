@@ -144,7 +144,7 @@ public class ExoPlayerEngine implements PlayerEngine {
     public void start(PlaySpec spec) {
         this.spec = spec;
         formatRetryUsed = false;
-        SpiderDebug.log("player-engine", "start decode=%d url=%s format=%s headerKeys=%s", decode, spec.getUrl(), spec.getFormat(), spec.getHeaders() == null ? null : spec.getHeaders().keySet());
+        SpiderDebug.log("player-engine", "start decode=%d urlLen=%d format=%s headerKeys=%s", decode, spec.getUrl() == null ? 0 : spec.getUrl().length(), spec.getFormat(), spec.getHeaders() == null ? null : spec.getHeaders().keySet());
         startInternal();
     }
 
@@ -212,7 +212,7 @@ public class ExoPlayerEngine implements PlayerEngine {
             case PlaybackException.ERROR_CODE_IO_UNSPECIFIED, PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED, PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED, PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED, PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED -> retryFormat(e.errorCode);
             default -> ErrorAction.FATAL;
         };
-        SpiderDebug.log("player-engine", "handleError code=%d action=%s decode=%d url=%s format=%s", e.errorCode, action, decode, spec == null ? null : spec.getUrl(), spec == null ? null : spec.getFormat());
+        SpiderDebug.log("player-engine", "handleError code=%d action=%s decode=%d urlLen=%d format=%s", e.errorCode, action, decode, spec == null || spec.getUrl() == null ? 0 : spec.getUrl().length(), spec == null ? null : spec.getFormat());
         return action;
     }
 
@@ -221,7 +221,7 @@ public class ExoPlayerEngine implements PlayerEngine {
     }
 
     private void startInternal(long position) {
-        SpiderDebug.log("player-engine", "prepare position=%d decode=%d url=%s format=%s", position, decode, spec.getUrl(), spec.getFormat());
+        SpiderDebug.log("player-engine", "prepare position=%d decode=%d urlLen=%d format=%s", position, decode, spec.getUrl() == null ? 0 : spec.getUrl().length(), spec.getFormat());
         player.setMediaItem(ExoUtil.getMediaItem(spec, decode), position);
         player.prepare();
         player.play();

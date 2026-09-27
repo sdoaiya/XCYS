@@ -207,16 +207,35 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
     }
 
     public static void file(FragmentActivity activity, String path) {
-        if (TextUtils.isEmpty(path) || !isPlayableFilePath(path)) return;
+        if (TextUtils.isEmpty(path) || !isPlayableFilePath(activity, path)) return;
         String name = new File(path).getName();
         start(activity, SiteApi.PUSH, "file://" + path, name);
     }
 
-    private static boolean isPlayableFilePath(String path) {
+    public static void download(Activity activity, String taskId, String url, String name, String format, Map<String, String> headers) {
+        Intent intent = new Intent(activity, VideoActivity.class);
+        intent.putExtra("key", SiteApi.PUSH);
+        intent.putExtra("id", "download:" + taskId);
+        intent.putExtra("downloadUrl", url);
+        intent.putExtra("name", name);
+        intent.putExtra("downloadId", taskId);
+        intent.putExtra("downloadFormat", format);
+        intent.putExtra("downloadHeaders", App.gson().toJson(headers));
+        activity.startActivity(intent);
+    }
+
+    private static boolean isPlayableFilePath(FragmentActivity activity, String path) {
         String value = path.replace('\\', '/');
         if (value.contains("/../") || value.endsWith("/..") || value.contains("/./")) return false;
-        if (value.startsWith("/data/data/") || value.startsWith("/data/user/") || value.startsWith("/proc/") || value.startsWith("/system/")) return false;
         String lower = value.toLowerCase();
+        if (lower.startsWith("/data/data/") || lower.startsWith("/data/user/")) {
+            try {
+                String downloads = new File(activity.getFilesDir(), "downloads").getCanonicalPath() + File.separator;
+                if (!new File(path).getCanonicalPath().startsWith(downloads)) return false;
+            } catch (Exception e) {
+                return false;
+            }
+        } else if (value.startsWith("/proc/") || value.startsWith("/system/")) return false;
         return lower.endsWith(".mp4") || lower.endsWith(".mkv") || lower.endsWith(".avi") || lower.endsWith(".ts") || lower.endsWith(".m3u8") || lower.endsWith(".flv") || lower.endsWith(".mp3") || lower.endsWith(".flac") || lower.endsWith(".m4a") || lower.endsWith(".wav") || lower.endsWith(".webm") || lower.endsWith(".mov") || lower.endsWith(".m2ts") || lower.endsWith(".rmvb") || lower.endsWith(".wmv") || lower.endsWith(".mpg") || lower.endsWith(".mpeg");
     }
 
@@ -284,8 +303,13 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
         return Objects.toString(getIntent().getStringExtra("id"), "");
     }
 
+    private boolean isDownloadedPlayback() {
+        return !TextUtils.isEmpty(getIntent().getStringExtra("downloadId"));
+    }
+
     private String getHistoryKey() {
-        return getKey().concat(AppDatabase.SYMBOL).concat(getId()).concat(AppDatabase.SYMBOL) + VodConfig.getCid();
+        String id = isDownloadedPlayback() ? "download:" + getIntent().getStringExtra("downloadId") : getId();
+        return getKey().concat(AppDatabase.SYMBOL).concat(id).concat(AppDatabase.SYMBOL) + VodConfig.getCid();
     }
 
     private Site getSite() {
@@ -762,7 +786,8 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
 
     private void setDetail(Vod item) {
         item.checkPic(getPic());
-        item.checkName(getName());
+        if (isDownloadedPlayback()) item.setName(getName());
+        else item.checkName(getName());
         mBinding.progressLayout.showContent();
         mBinding.name.setText(item.getName());
         mFlagAdapter.addAll(item.getFlags());
@@ -809,6 +834,13 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
         mBinding.widget.title.setText(getString(R.string.detail_title, mBinding.name.getText(), episode.getName()));
         playerStartTime = System.currentTimeMillis();
         beginPlayHealth();
+        if (isDownloadedPlayback()) {
+            Result result = new Result();
+            result.setUrl(getIntent().getStringExtra("downloadUrl"));
+            result.setFlag(flag.getFlag());
+            setPlayer(result);
+            return;
+        }
         try {
             SpiderDebug.log("video-flow", "player start key=%s flag=%s episode=%s url=%s", getKey(), flag.getFlag(), episode.getName(), episode.getUrl());
             mViewModel.playerContent(getKey(), flag.getFlag(), episode.getUrl());
@@ -841,20 +873,37 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
         if (result.hasDesc()) mBinding.content.setTag(result.getDesc());
         if (result.hasPosition()) mHistory.setPosition(result.getPosition());
         mBinding.control.parse.setVisibility(isUseParse() ? View.VISIBLE : View.GONE);
-        startPlayer(getHistoryKey(), result, isUseParse(), getSite().getTimeout(), buildMetadata());
+        startResolvedPlayer(result);
         String danmakuContext = getDanmakuContext();
-        if (DanmakuApi.canSearch()) DanmakuApi.search(mHistory.getVodName(), getEpisode().getName(), danmakuContext, this::getDanmakuContext, danmaku -> {
+        if (!isDownloadedPlayback() && DanmakuApi.canSearch()) DanmakuApi.search(mHistory.getVodName(), getEpisode().getName(), danmakuContext, this::getDanmakuContext, danmaku -> {
             if (DanmakuSetting.isSpiderFirst() && !result.getDanmaku().isEmpty()) player().addDanmaku(danmaku);
             else player().setDanmaku(danmaku);
             player().applyDanmakuState();
             mBinding.control.action.danmaku.setSelected(DanmakuSetting.isEnabled());
         });
         else DanmakuApi.cancel();
-        preloadNextEpisode();
+        if (!isDownloadedPlayback()) preloadNextEpisode();
+    }
+
+    private void startResolvedPlayer(Result result) {
+        String downloadId = getIntent().getStringExtra("downloadId");
+        if (TextUtils.isEmpty(downloadId)) {
+            startPlayer(getHistoryKey(), result, isUseParse(), getSite().getTimeout(), buildMetadata());
+            return;
+        }
+        String format = getIntent().getStringExtra("downloadFormat");
+        result.setFormat(format != null && format.contains("dash+xml")
+                ? androidx.media3.common.MimeTypes.APPLICATION_MPD : androidx.media3.common.MimeTypes.APPLICATION_M3U8);
+        Map<String, String> headers = App.gson().fromJson(getIntent().getStringExtra("downloadHeaders"), new com.google.gson.reflect.TypeToken<Map<String, String>>() {}.getType());
+        if (headers != null) {
+            if (result.getHeader().isEmpty()) result.setHeader(headers);
+            else result.getHeader().putAll(headers);
+        }
+        startDownloadedPlayer(getHistoryKey(), result, downloadId, getSite().getTimeout(), buildMetadata());
     }
 
     private String getDanmakuContext() {
-        if (mHistory == null || getEpisode() == null) return "";
+        if (isDownloadedPlayback() || mHistory == null || getEpisode() == null) return "";
         return getKey() + "\n" + getId() + "\n" + getFlag().getFlag() + "\n" + getEpisode().getUrl();
     }
 
@@ -1518,7 +1567,7 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
     }
 
     private void saveHistory(boolean exit) {
-        if (mHistory == null || !mHistory.canSave() || Setting.isIncognito()) return;
+        if (isDownloadedPlayback() || mHistory == null || !mHistory.canSave() || Setting.isIncognito()) return;
         History history = mHistory.copy();
         Task.execute(() -> {
             history.merge().save();
@@ -1527,7 +1576,7 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
     }
 
     private void syncHistory() {
-        if (mHistory == null || Setting.isIncognito()) return;
+        if (isDownloadedPlayback() || mHistory == null || Setting.isIncognito()) return;
         History history = mHistory.copy();
         Task.execute(history::save);
     }
@@ -1538,7 +1587,7 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
         if (!sameEpisode) mHistory.setDuration(C.TIME_UNSET);
         mHistory.setVodFlag(getFlag().getFlag());
         mHistory.setVodRemarks(item.getName());
-        mHistory.setEpisodeUrl(item.getUrl());
+        mHistory.setEpisodeUrl(isDownloadedPlayback() ? "" : item.getUrl());
     }
 
     private void checkKeepImg() {

@@ -484,10 +484,16 @@ public class PlayerManager implements ParseCallback {
     }
 
     public void togglePlayer() {
+        if (spec != null && !TextUtils.isEmpty(spec.getOfflineCacheId())) return;
         switchPlayer(PlayerSetting.nextPlayer(playerType));
     }
 
     public void switchPlayer(int type) {
+        if (spec != null && !TextUtils.isEmpty(spec.getOfflineCacheId()) && type != PlayerSetting.EXO) return;
+        replacePlayer(type, true, true);
+    }
+
+    private void replacePlayer(int type, boolean persist, boolean reload) {
         type = PlayerSetting.sanitizePlayer(type);
         if (type == playerType) return;
         long position = player != null ? Math.max(0, player.getCurrentPosition()) : 0;
@@ -496,14 +502,14 @@ public class PlayerManager implements ParseCallback {
         int decode = engine != null ? engine.getDecode() : PlayerEngine.HARD;
         if (player != null) player.removeListener(listener);
         if (engine != null) engine.release();
-        PlayerSetting.putPlayer(type);
+        if (persist) PlayerSetting.putPlayer(type);
         playerType = type;
         engine = buildEngine(playerType, decode);
         player = engine.getPlayer();
         engine.setRepeatOne(repeat);
         setSpeed(speed);
         callback.onPlayerRebuild(player);
-        if (spec != null && spec.getUrl() != null) {
+        if (reload && spec != null && spec.getUrl() != null) {
             try {
                 setMediaItem();
                 if (position > 0) seekTo(position);
@@ -852,6 +858,8 @@ public class PlayerManager implements ParseCallback {
 
     private void setMediaItem(long timeout) {
         if (spec == null || spec.getUrl() == null) return;
+        int requiredPlayer = TextUtils.isEmpty(spec.getOfflineCacheId()) ? PlayerSetting.getPlayer() : PlayerSetting.EXO;
+        if (playerType != requiredPlayer) replacePlayer(requiredPlayer, false, false);
         SpiderDebug.log("player", "setMediaItem timeout=%d spec=%s", timeout, debugSpec());
         setDanmakus(spec.getDanmakus());
         applyMpdHandling(spec);
@@ -953,11 +961,28 @@ public class PlayerManager implements ParseCallback {
     private String debugSpec() {
         if (spec == null) return "null";
         return "key=" + spec.getKey() +
-                ", url=" + spec.getUrl() +
+                ", url=" + debugUrl(spec.getUrl()) +
                 ", format=" + spec.getFormat() +
                 ", headerKeys=" + (spec.getHeaders() == null ? null : spec.getHeaders().keySet()) +
                 ", subs=" + (spec.getSubs() == null ? 0 : spec.getSubs().size()) +
                 ", danmakus=" + (spec.getDanmakus() == null ? 0 : spec.getDanmakus().size());
+    }
+
+    private String debugUrl(String value) {
+        if (TextUtils.isEmpty(value)) return "";
+        Uri uri = Uri.parse(value);
+        String host = uri.getHost();
+        if (TextUtils.isEmpty(host)) return (uri.getScheme() == null ? "unknown" : uri.getScheme()) + ":len=" + value.length();
+        String path = uri.getPath();
+        String extension = "";
+        if (path != null) {
+            int dot = path.lastIndexOf('.');
+            if (dot >= 0) {
+                String candidate = path.substring(dot);
+                if (candidate.matches("\\.[A-Za-z0-9]{1,8}")) extension = " [" + candidate.toLowerCase(Locale.ROOT) + "]";
+            }
+        }
+        return uri.getScheme() + "://" + host + extension;
     }
 
     private static String stateName(int state) {
@@ -977,8 +1002,7 @@ public class PlayerManager implements ParseCallback {
         int depth = 0;
         while (current != null && depth++ < 8) {
             if (builder.length() > 0) builder.append(" <- ");
-            builder.append(current.getClass().getName());
-            if (!TextUtils.isEmpty(current.getMessage())) builder.append(": ").append(current.getMessage());
+            builder.append(current.getClass().getSimpleName());
             current = current.getCause();
         }
         return builder.toString();

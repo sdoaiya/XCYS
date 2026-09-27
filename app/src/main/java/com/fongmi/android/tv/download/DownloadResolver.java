@@ -26,10 +26,16 @@ final class DownloadResolver {
     static final class Source {
         String url;
         Map<String, String> headers;
+        String adaptiveType;
 
         Source(String url, Map<String, String> headers) {
+            this(url, headers, "");
+        }
+
+        Source(String url, Map<String, String> headers, String format) {
             this.url = url;
             this.headers = headers == null ? new HashMap<>() : new HashMap<>(headers);
+            this.adaptiveType = AdaptiveDownloadTransfer.type(url, format);
         }
     }
 
@@ -59,12 +65,14 @@ final class DownloadResolver {
         HttpUrl direct = HttpUrl.parse(directUrl);
         boolean directFile = direct != null && ("http".equalsIgnoreCase(direct.scheme()) || "https".equalsIgnoreCase(direct.scheme()))
                 && !result.getUrl().isMulti();
-        Source source = directFile ? new Source(directUrl, result.getHeader()) : parse(result, task.useParse, cancelled);
+        Source source = directFile ? new Source(directUrl, result.getHeader(), result.getFormat()) : parse(result, task.useParse, cancelled);
+        if (source.adaptiveType.isEmpty()) source.adaptiveType = AdaptiveDownloadTransfer.type(source.url, result.getFormat());
         if (source.url == null || HttpUrl.parse(source.url) == null) throw new DownloadTransfer.Failure("只支持 HTTP(S) 单文件下载，此线路需要专用播放器或代理");
         source.headers.entrySet().removeIf(entry -> entry.getKey() == null || entry.getValue() == null);
         if (source.headers.keySet().stream().noneMatch("User-Agent"::equalsIgnoreCase)) {
             source.headers.put("User-Agent", Setting.getUa().isEmpty() ? PlayerHelper.getDefaultUa() : Setting.getUa());
         }
+        if (source.adaptiveType.isEmpty()) source.adaptiveType = AdaptiveDownloadTransfer.detectType(source.url, source.headers);
         checkCancelled(cancelled);
         return source;
     }

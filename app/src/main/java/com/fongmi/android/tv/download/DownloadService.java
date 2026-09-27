@@ -26,8 +26,15 @@ import java.io.File;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.Set;
+import java.io.InterruptedIOException;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletionService;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.Executors;
 import java.util.function.BooleanSupplier;
 
@@ -38,9 +45,15 @@ public final class DownloadService extends Service {
     private static final String EXTRA_ID = "id";
     private static final int NOTIFICATION_ID = Notify.ID + 20;
     private static final ConcurrentHashMap<String, Boolean> CANCELLED = new ConcurrentHashMap<>();
+    private static final Set<String> ACTIVE = ConcurrentHashMap.newKeySet();
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "download-worker");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final ExecutorService transfers = Executors.newFixedThreadPool(2, r -> {
+        Thread thread = new Thread(r, "download-transfer");
         thread.setDaemon(true);
         return thread;
     });
@@ -136,22 +149,44 @@ public final class DownloadService extends Service {
     }
 
     public static void delete(Context context, String id) {
+        CANCELLED.put(id, true);
         Task.execute(() -> {
+            while (ACTIVE.contains(id)) {
+                try {
+                    Thread.sleep(100);
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
             DownloadTask task = AppDatabase.get().getDownloadTaskDao().find(id);
-            CANCELLED.put(id, true);
             if (task != null) {
-                File part = new File(directory(context), task.source + ".part");
-                File completed = new File(directory(context), task.source);
-                if (part.exists()) part.delete();
-                if (completed.exists()) completed.delete();
+                deleteTaskFiles(context, task);
                 AppDatabase.get().getDownloadTaskDao().delete(id);
             }
+            CANCELLED.remove(id);
         });
+    }
+
+    private static void deleteTaskFiles(Context context, DownloadTask task) {
+        delete(new File(directory(context, task.title), task.source + ".part"));
+        delete(new File(directory(context, task.title), task.source));
+        delete(new File(directory(context), task.source + ".part"));
+        delete(new File(directory(context), task.source));
+        AdaptiveDownloadCache.delete(task.id, task.title);
     }
 
     public static File completedFile(DownloadTask task) {
         if (task == null || TextUtils.isEmpty(task.source)) return null;
-        return new File(directory(null), task.source);
+        File file = new File(directory(null, task.title), task.source);
+        if (file.isFile()) return file;
+        File legacy = new File(directory(null), task.source);
+        if (legacy.isFile()) {
+            moveLegacyFile(legacy, file);
+            if (file.isFile()) return file;
+            return legacy;
+        }
+        return file;
     }
 
     private static File directory(Context context) {
@@ -159,6 +194,28 @@ public final class DownloadService extends Service {
         File directory = new File(app.getFilesDir(), "downloads");
         if (!directory.isDirectory()) directory.mkdirs();
         return directory;
+    }
+
+    static File directory(Context context, String title) {
+        Context app = context == null ? App.get() : context.getApplicationContext();
+        String name = title == null ? "" : title.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim().replaceAll("[. ]+$", "");
+        if (name.isEmpty() || ".".equals(name) || "..".equals(name)) name = "未命名视频";
+        if (name.codePointCount(0, name.length()) > 80) name = name.substring(0, name.offsetByCodePoints(0, 80)).trim();
+        if (name.isEmpty()) name = "未命名视频";
+        File directory = new File(new File(app.getFilesDir(), "downloads"), name);
+        if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) throw new IllegalStateException("无法创建视频下载目录");
+        return directory;
+    }
+
+    private static void moveLegacyFile(File legacy, File grouped) {
+        if (!legacy.isFile() || grouped.exists()) return;
+        File parent = grouped.getParentFile();
+        if (parent != null && !parent.isDirectory()) parent.mkdirs();
+        legacy.renameTo(grouped);
+    }
+
+    private static void delete(File file) {
+        if (file.exists()) file.delete();
     }
 
     @Override
@@ -188,11 +245,22 @@ public final class DownloadService extends Service {
         if (task == null) return;
         if (ACTION_DELETE.equals(action)) {
             CANCELLED.put(id, true);
-            File part = new File(directory(this), task.source + ".part");
-            File completed = new File(directory(this), task.source);
-            if (part.exists()) part.delete();
-            if (completed.exists()) completed.delete();
+            while (ACTIVE.contains(id)) {
+                try {
+                    Thread.sleep(100);
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+            task = AppDatabase.get().getDownloadTaskDao().find(id);
+            if (task == null) {
+                CANCELLED.remove(id);
+                return;
+            }
+            deleteTaskFiles(this, task);
             AppDatabase.get().getDownloadTaskDao().delete(id);
+            CANCELLED.remove(id);
         } else if (ACTION_PAUSE.equals(action)) {
             CANCELLED.put(id, true);
             if (!"COMPLETED".equals(task.state)) task.state = "PAUSED";
@@ -211,21 +279,49 @@ public final class DownloadService extends Service {
         try {
             // Room forbids main-thread access; recover any tasks left mid-flight by a previous process here.
             AppDatabase.get().getDownloadTaskDao().recoverInterrupted();
+            CompletionService<Void> completion = new ExecutorCompletionService<>(transfers);
+            int active = 0;
             int idle = 0;
-            while (!destroyed && idle < 10) {
-                DownloadTask task = next();
-                if (task == null) {
-                    idle++;
+            while (!destroyed) {
+                while (!destroyed && active < 2) {
+                    DownloadTask task = next();
+                    if (task == null) break;
+                    idle = 0;
+                    ACTIVE.add(task.id);
                     try {
-                        Thread.sleep(200);
-                    } catch (InterruptedException error) {
-                        Thread.currentThread().interrupt();
+                        task.state = "RESOLVING";
+                        task.error = "";
+                        task.updatedAt = System.currentTimeMillis();
+                        save(task);
+                        completion.submit(() -> {
+                            process(task);
+                            return null;
+                        });
+                        active++;
+                    } catch (RuntimeException error) {
+                        ACTIVE.remove(task.id);
+                        task.state = "PAUSED";
+                        save(task);
                         break;
                     }
+                }
+                if (active > 0) {
+                    completion.take().get();
+                    active--;
                     continue;
                 }
-                idle = 0;
-                process(task);
+                if (idle >= 10) break;
+                idle++;
+                try {
+                    Thread.sleep(200);
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        } catch (Throwable error) {
+            if (!isExpectedInterruption(error)) {
+                com.github.catvod.crawler.SpiderDebug.log("download", "worker stopped: %s", error.toString());
             }
         } finally {
             stopForeground(STOP_FOREGROUND_REMOVE);
@@ -247,26 +343,72 @@ public final class DownloadService extends Service {
             task.error = "";
             save(task);
             DownloadResolver.Source source = DownloadResolver.resolve(task, cancelled);
-            File part = new File(directory(this), task.source + ".part");
-            File completed = new File(directory(this), task.source);
-            DownloadTransfer.run(task, source.url, source.headers, part, completed, current -> {
-                current.updatedAt = System.currentTimeMillis();
-                save(current);
-                updateNotification(current);
-            }, cancelled);
+            if (!source.adaptiveType.isEmpty()) {
+                task.mime = source.adaptiveType;
+                String sourceHeaders = App.gson().toJson(source.headers);
+                boolean sameSource = false;
+                try {
+                    sameSource = source.url.equals(DownloadSecrets.decrypt(task.sourceUrl))
+                            && sourceHeaders.equals(DownloadSecrets.decrypt(task.sourceHeaders));
+                } catch (Exception ignored) {
+                }
+                if (!sameSource) AdaptiveDownloadCache.delete(task.id, task.title);
+                if (!(task.id + ".adaptive").equals(task.source)) {
+                    File previousPart = new File(directory(this), task.source + ".part");
+                    File previousFile = new File(directory(this), task.source);
+                    delete(previousPart);
+                    delete(previousFile);
+                    delete(new File(directory(this, task.title), task.source + ".part"));
+                    delete(new File(directory(this, task.title), task.source));
+                }
+                task.sourceUrl = DownloadSecrets.encrypt(source.url);
+                task.sourceHeaders = DownloadSecrets.encrypt(sourceHeaders);
+                task.source = task.id + ".adaptive";
+                save(task);
+                AdaptiveDownloadTransfer.run(task, source.url, source.headers, source.adaptiveType, current -> {
+                    current.updatedAt = System.currentTimeMillis();
+                    save(current);
+                    updateNotification(current);
+                }, cancelled);
+            } else {
+                if ((task.id + ".adaptive").equals(task.source)) {
+                    AdaptiveDownloadCache.delete(task.id, task.title);
+                    task.source = task.id + extension(source.url);
+                    task.downloaded = 0;
+                    task.total = -1;
+                    task.etag = "";
+                    task.lastModified = "";
+                }
+                task.mime = "";
+                task.sourceUrl = "";
+                task.sourceHeaders = "";
+                save(task);
+                File part = new File(directory(this, task.title), task.source + ".part");
+                File completed = new File(directory(this, task.title), task.source);
+                moveLegacyFile(new File(directory(this), task.source + ".part"), part);
+                moveLegacyFile(new File(directory(this), task.source), completed);
+                DownloadTransfer.run(task, source.url, source.headers, part, completed, current -> {
+                    current.updatedAt = System.currentTimeMillis();
+                    save(current);
+                    updateNotification(current);
+                }, cancelled);
+            }
             task.state = "COMPLETED";
-            task.downloaded = task.total;
+            if (task.total > 0 && TextUtils.isEmpty(task.mime)) task.downloaded = task.total;
+            else if (task.total <= 0) task.total = task.downloaded;
             task.updatedAt = System.currentTimeMillis();
             save(task);
         } catch (Throwable error) {
             task.updatedAt = System.currentTimeMillis();
-            if (cancelled.getAsBoolean()) task.state = "PAUSED";
+            if (isExpectedInterruption(error) || cancelled.getAsBoolean()) task.state = "PAUSED";
             else {
                 task.state = "FAILED";
                 task.error = message(error);
+                com.github.catvod.crawler.SpiderDebug.log("download", "task=%s failed: %s", task.id, error.toString());
             }
             save(task);
         } finally {
+            ACTIVE.remove(task.id);
             CANCELLED.remove(task.id);
         }
     }
@@ -315,15 +457,35 @@ public final class DownloadService extends Service {
         return ".media";
     }
 
+    private static boolean isExpectedInterruption(Throwable error) {
+        Throwable current = unwrap(error);
+        return current instanceof InterruptedException
+                || current instanceof InterruptedIOException
+                || current instanceof CancellationException
+                || Thread.currentThread().isInterrupted();
+    }
+
     private static String message(Throwable error) {
-        if (error instanceof DownloadTransfer.Failure && error.getMessage() != null) return error.getMessage();
-        return error.getMessage() == null ? "下载失败，请重试" : error.getMessage();
+        Throwable current = unwrap(error);
+        String value = current.getMessage();
+        if (value != null && !value.trim().isEmpty()) return value.trim();
+        return "下载失败，请重试";
+    }
+
+    private static Throwable unwrap(Throwable error) {
+        Throwable current = error;
+        while ((current instanceof ExecutionException || current instanceof CompletionException)
+                && current.getCause() != null && current.getCause() != current) {
+            current = current.getCause();
+        }
+        return current;
     }
 
     @Override
     public void onDestroy() {
         destroyed = true;
         worker.shutdownNow();
+        transfers.shutdownNow();
         super.onDestroy();
     }
 

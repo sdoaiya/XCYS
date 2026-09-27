@@ -176,6 +176,17 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
         }
     }
 
+    protected void startDownloadedPlayer(String key, Result result, String cacheId, long timeout, MediaMetadata metadata) {
+        if (result.getDrm() != null || result.hasMsg() || result.getRealUrl().isEmpty()) {
+            onError(result.getDrm() != null ? ResUtil.getString(R.string.error_play_drm) : result.hasMsg() ? result.getMsg() : ResUtil.getString(R.string.error_play_url));
+            return;
+        }
+        attachSurface();
+        PlaySpec spec = PlaySpec.from(result, key, metadata);
+        spec.setOfflineCacheId(cacheId);
+        player().start(spec, timeout);
+    }
+
     private void bindPlaybackService() {
         if (bound) return;
         long start = System.currentTimeMillis();

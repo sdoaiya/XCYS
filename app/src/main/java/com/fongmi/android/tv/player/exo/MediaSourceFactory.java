@@ -25,6 +25,7 @@ import androidx.media3.extractor.ExtractorsFactory;
 import androidx.media3.extractor.ts.TsExtractor;
 
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.download.AdaptiveDownloadCache;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.PreloadSetting;
 import com.github.catvod.crawler.SpiderDebug;
@@ -70,6 +71,10 @@ public class MediaSourceFactory implements MediaSource.Factory {
     @Override
     public MediaSource createMediaSource(@NonNull MediaItem mediaItem) {
         Map<String, String> headers = ExoUtil.extractHeaders(mediaItem);
+        if (mediaItem.mediaId.startsWith("adaptive-download:")) {
+            String taskId = mediaItem.mediaId.substring("adaptive-download:".length());
+            return new DefaultMediaSourceFactory(AdaptiveDownloadCache.playing(taskId), getExtractorsFactory()).createMediaSource(mediaItem);
+        }
         getHttpDataSourceFactory().setDefaultRequestProperties(headers);
         String url = mediaItem.requestMetadata.mediaUri != null ? mediaItem.requestMetadata.mediaUri.toString() : "";
         String mimeType = mediaItem.localConfiguration == null ? null : mediaItem.localConfiguration.mimeType;
