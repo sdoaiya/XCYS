@@ -141,8 +141,7 @@ public class History implements Diffable<History> {
     }
 
     public static void delete(int cid) {
-        AppDatabase.get().getHistoryDao().delete(cid);
-        PlaybackProgressWriter.notifyCleared(cid);
+        PlaybackProgressWriter.deleteUserHistoryAll(cid);
     }
 
     public static void cleanExpired() {
@@ -418,11 +417,9 @@ public class History implements Diffable<History> {
     }
 
     public History delete() {
-        // Rows are per-config (composite cid+key primary key); delete by the row's own cid so a
-        // record belonging to another configuration is never removed by accident.
-        AppDatabase.get().getHistoryDao().delete(getCid(), getKey());
-        AppDatabase.get().getTrackDao().delete(getKey());
-        PlaybackProgressWriter.notifyDeleted(this);
+        // 走共享删除路径写 tombstone（行按 cid+key 主键删除的逻辑在共享路径内保持不变），
+        // 否则远端同步拉取时已删记录会被重新插入。
+        PlaybackProgressWriter.deleteUserHistory(this);
         return this;
     }
 

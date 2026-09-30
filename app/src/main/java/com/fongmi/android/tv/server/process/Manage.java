@@ -340,6 +340,12 @@ public class Manage implements Process {
         return "";
     }
 
+    private String signedRemote(String target, String path) {
+        String token = remoteToken(target);
+        String remote = remoteUrl(target, path).replaceAll("&token=[^&]*", "");
+        return TextUtils.isEmpty(token) ? remote : remote + "&" + ServerAuth.signedQuery(token);
+    }
+
     private String stripQuery(String target) {
         int index = target.indexOf('?');
         String base = index == -1 ? target : target.substring(0, index);
@@ -620,8 +626,9 @@ public class Manage implements Process {
                 // Encrypt with the receiver's token so credentials never cross the LAN in the clear.
                 if (loginArchive != null) loginArchive = LoginStateSync.encrypt(loginArchive, remoteToken(device));
             }
-            RequestBody body = buildSyncBody(pull, options, archive, loginArchive);
-            String remote = remoteUrl(device, "/action?do=sync&mode=" + (pull ? "2" : "1") + "&type=backup");
+            RequestBody body = buildSyncBody(pull, options, archive, loginArchive, remoteToken(device));
+            // HMAC 签名替代明文 token，防止归档加密密钥材料随 URL 泄露。
+            String remote = signedRemote(device, "/action?do=sync&mode=" + (pull ? "2" : "1") + "&type=backup");
             SpiderDebug.log("sync", "manage start direction=%s device=%s options=%s archive=%s loginArchive=%s", pull ? "pull" : "push", device, options, archive == null ? "none" : archive.getFile().getAbsolutePath(), loginArchive == null ? "none" : loginArchive.getFile().getAbsolutePath());
             try (okhttp3.Response response = OkHttp.client(Constant.TIMEOUT_SYNC_TRANSFER).newCall(new Request.Builder().url(remote).post(body).build()).execute()) {
                 if (!response.isSuccessful()) {
@@ -651,12 +658,15 @@ public class Manage implements Process {
         }
     }
 
-    private RequestBody buildSyncBody(boolean pull, SyncOptions options, SyncFiles.Archive archive, LoginStateSync.Archive loginArchive) {
+    private RequestBody buildSyncBody(boolean pull, SyncOptions options, SyncFiles.Archive archive, LoginStateSync.Archive loginArchive, String peerToken) throws IOException {
         if (pull) {
             FormBody.Builder body = new FormBody.Builder();
             body.add("options", options.toString());
             body.add("force", "false");
-            body.add("device", Device.get().toString());
+            // 与原生同步对话框一致：本机描述附上自身 token 并用对端 token 加密，否则远端回推会被鉴权拒绝。
+            Device self = Device.get();
+            self.setToken(ServerAuth.tokenValue());
+            body.add("device", LoginStateSync.encryptText(self.toString(), peerToken));
             return body.build();
         }
         if (archive == null && loginArchive == null) {

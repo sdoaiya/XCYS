@@ -44,6 +44,9 @@ public class WebResourceGateway implements Process {
             Map<String, String> params = session.getParms();
             String target = params.get("url");
             if (!UrlSafety.isSafeHttpUrl(target)) return cors(Nano.error(Response.Status.BAD_REQUEST, "Unsupported url"), session);
+            // 只有本机回环上的受信主页可以经网关代理资源；远端页面自己的 origin 一律拒绝。
+            String originHeader = session.getHeaders().get("origin");
+            if (!TextUtils.isEmpty(originHeader) && !isTrustedGatewayOrigin(originHeader)) return cors(Nano.error(Response.Status.FORBIDDEN, "Forbidden origin"), session);
             Map<String, String> headers = HeaderPolicy.withDefaultUa(HeaderPolicy.parse(params.get("headers")));
             copyRange(session, headers);
             Request.Builder builder = new Request.Builder().url(target).headers(HeaderPolicy.of(headers));
@@ -81,9 +84,34 @@ public class WebResourceGateway implements Process {
             if (!UrlSafety.isSafeHttpUrl(next)) throw new SecurityException("Unsafe redirect target");
             Request.Builder builder = request.newBuilder().url(next);
             if (code == 303) builder.method("GET", null);
+            // 跨源重定向不得携带原站凭据：Cookie/Authorization 只属于签发它们的站点。
+            if (isCrossOrigin(request.url().url(), new java.net.URL(next))) {
+                builder.headers(request.headers().newBuilder().removeAll("Cookie").removeAll("Authorization").build());
+            }
             request = builder.build();
         }
         throw new IllegalStateException("Too many redirects");
+    }
+
+    private boolean isTrustedGatewayOrigin(String origin) {
+        try {
+            java.net.URI uri = URI.create(origin);
+            String host = uri.getHost();
+            boolean loopback = "127.0.0.1".equals(host) || "localhost".equalsIgnoreCase(host) || "::1".equals(host);
+            return loopback && (uri.getPort() == -1 || uri.getPort() == Proxy.getPort());
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    private boolean isCrossOrigin(java.net.URL a, java.net.URL b) {
+        int pa = a.getPort() == -1 ? defaultPort(a.getProtocol()) : a.getPort();
+        int pb = b.getPort() == -1 ? defaultPort(b.getProtocol()) : b.getPort();
+        return !a.getProtocol().equalsIgnoreCase(b.getProtocol()) || !a.getHost().equalsIgnoreCase(b.getHost()) || pa != pb;
+    }
+
+    private int defaultPort(String protocol) {
+        return "https".equalsIgnoreCase(protocol) ? 443 : 80;
     }
 
     private void copyRange(IHTTPSession session, Map<String, String> headers) {

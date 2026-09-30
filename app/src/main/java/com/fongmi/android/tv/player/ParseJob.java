@@ -168,8 +168,21 @@ public class ParseJob implements ParseCallback {
     }
 
     private void checkResult(Map<String, String> headers, String url, String from, boolean fatal) {
-        if (url.length() > 40) onParseSuccess(headers, url, from);
+        if (isPlayableUrl(url)) onParseSuccess(headers, url, from);
         else if (fatal) onParseError();
+    }
+
+    /** 合法性以 URL 结构与协议判断，不再用任意长度下限误杀短视频直链。 */
+    private boolean isPlayableUrl(String url) {
+        if (TextUtils.isEmpty(url)) return false;
+        java.net.URI uri;
+        try {
+            uri = new java.net.URI(url.trim());
+        } catch (Exception e) {
+            return false;
+        }
+        String scheme = uri.getScheme();
+        return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
     }
 
     private void checkResult(Result result) {

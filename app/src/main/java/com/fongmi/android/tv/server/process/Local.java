@@ -265,9 +265,16 @@ public class Local implements Process {
             if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
                 try {
                     String[] parts = rangeHeader.substring(6).split("-", 2);
-                    if (!parts[0].isEmpty()) start = Long.parseLong(parts[0]);
-                    if (parts.length > 1 && !parts[1].isEmpty()) end = Long.parseLong(parts[1]);
-                    if (start >= fileLen || start > end) return invalid();
+                    if (parts[0].isEmpty() && parts.length > 1 && !parts[1].isEmpty()) {
+                        // suffix range（bytes=-N）：按文件长度取末尾 N 字节，而不是从 0 起数。
+                        long suffix = Long.parseLong(parts[1]);
+                        start = Math.max(0, fileLen - suffix);
+                        end = fileLen - 1;
+                    } else {
+                        if (!parts[0].isEmpty()) start = Long.parseLong(parts[0]);
+                        if (parts.length > 1 && !parts[1].isEmpty()) end = Long.parseLong(parts[1]);
+                        if (start >= fileLen || start > end) return invalid();
+                    }
                 } catch (NumberFormatException e) {
                     return invalid();
                 }

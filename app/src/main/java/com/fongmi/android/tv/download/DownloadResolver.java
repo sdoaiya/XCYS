@@ -64,7 +64,7 @@ final class DownloadResolver {
         String directUrl = result.getRealUrl();
         HttpUrl direct = HttpUrl.parse(directUrl);
         boolean directFile = direct != null && ("http".equalsIgnoreCase(direct.scheme()) || "https".equalsIgnoreCase(direct.scheme()))
-                && !result.getUrl().isMulti();
+                && !result.getUrl().isMulti() && !result.needParse() && !result.shouldUseParse() && !task.useParse;
         Source source = directFile ? new Source(directUrl, result.getHeader(), result.getFormat()) : parse(result, task.useParse, cancelled);
         if (source.adaptiveType.isEmpty()) source.adaptiveType = AdaptiveDownloadTransfer.type(source.url, result.getFormat());
         if (source.url == null || HttpUrl.parse(source.url) == null) throw new DownloadTransfer.Failure("只支持 HTTP(S) 单文件下载，此线路需要专用播放器或代理");

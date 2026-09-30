@@ -146,6 +146,8 @@ public class ScanTask {
     private void findDevice(String url, Device source, List<String> localUrls) {
         if (isLocal(url, localUrls)) return;
         try (Response res = OkHttp.newCall(client, url.concat("/device"), "scan").execute()) {
+            // 鉴权失败说明对端在线但版本/配对不匹配，不能当作设备丢失而删除记录。
+            if (res.code() == 401 || res.code() == 403) return;
             if (!res.isSuccessful() || res.body() == null) throw new IllegalStateException();
             Device device = Device.objectFrom(res.body().string());
             if (device != null) device.setIp(url);

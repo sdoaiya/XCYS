@@ -17,14 +17,14 @@ public abstract class EpgReminderDao {
     @Query("SELECT * FROM EpgReminderRecord WHERE triggerAtMillis > :now")
     public abstract List<EpgReminderRecord> findPending(long now);
 
-    @Query("SELECT EXISTS(SELECT 1 FROM EpgReminderRecord WHERE programTitle = :title)")
-    public abstract boolean exists(String title);
+    @Query("SELECT EXISTS(SELECT 1 FROM EpgReminderRecord WHERE channelName = :channelName AND programTitle = :programTitle AND programStart = :programStart)")
+    public abstract boolean exists(String channelName, String programTitle, String programStart);
 
     @Insert
     public abstract void insert(EpgReminderRecord record);
 
-    @Query("DELETE FROM EpgReminderRecord WHERE programTitle = :title")
-    public abstract void delete(String title);
+    @Query("DELETE FROM EpgReminderRecord WHERE channelName = :channelName AND programTitle = :programTitle AND programStart = :programStart")
+    public abstract void delete(String channelName, String programTitle, String programStart);
 
     @Query("DELETE FROM EpgReminderRecord WHERE triggerAtMillis <= :now")
     public abstract void deleteExpired(long now);

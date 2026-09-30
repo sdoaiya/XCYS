@@ -242,13 +242,24 @@ public class HomeWebController {
             String host = uri.getHost();
             if ("127.0.0.1".equals(host) || "localhost".equalsIgnoreCase(host) || "::1".equals(host)) {
                 int port = uri.getPort();
-                if (port == -1 || port == Proxy.getPort()) return true;
+                if (port == -1 || port == Proxy.getPort()) {
+                    // 回环上同时有可信主页与代理/网关内容：代理路径不算可信页面，
+                    // 其文档拿不到桥接令牌，敏感桥接接口全部拒绝。
+                    return !isProxyPath(uri.getPath());
+                }
             }
             if (sameOrigin(url, VodConfig.getUrl())) return true;
             return matchesAllowedOrigin(url);
         } catch (Throwable e) {
             return false;
         }
+    }
+
+    private boolean isProxyPath(String path) {
+        if (TextUtils.isEmpty(path)) return false;
+        return path.startsWith("/proxy") || path.startsWith("/webResource") || path.startsWith("/media") || path.startsWith("/parse")
+                || path.startsWith("/m3u8") || path.startsWith("/image/") || path.startsWith("/cache") || path.startsWith("/tvbus")
+                || path.startsWith("/file") || path.startsWith("/upload");
     }
 
     private boolean isAllowedFilePath(String path) {

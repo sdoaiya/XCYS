@@ -45,6 +45,7 @@ public final class DownloadService extends Service {
     private static final String EXTRA_ID = "id";
     private static final int NOTIFICATION_ID = Notify.ID + 20;
     private static final ConcurrentHashMap<String, Boolean> CANCELLED = new ConcurrentHashMap<>();
+    private static final Set<String> RESUME_PENDING = ConcurrentHashMap.newKeySet();
     private static final Set<String> ACTIVE = ConcurrentHashMap.newKeySet();
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
@@ -111,6 +112,11 @@ public final class DownloadService extends Service {
         Task.execute(() -> {
             DownloadTask task = AppDatabase.get().getDownloadTaskDao().find(id);
             if (task == null || "COMPLETED".equals(task.state)) return;
+            // 旧工作线程可能仍在收尾：挂起恢复意图，等线程退出后再入队，避免双线程写同一文件。
+            if (ACTIVE.contains(id)) {
+                RESUME_PENDING.add(id);
+                return;
+            }
             CANCELLED.remove(id);
             task.state = "QUEUED";
             task.error = "";
@@ -331,7 +337,7 @@ public final class DownloadService extends Service {
 
     private DownloadTask next() {
         for (DownloadTask task : AppDatabase.get().getDownloadTaskDao().getAll()) {
-            if ("QUEUED".equals(task.state)) return task;
+            if ("QUEUED".equals(task.state) && !ACTIVE.contains(task.id)) return task;
         }
         return null;
     }
@@ -409,7 +415,16 @@ public final class DownloadService extends Service {
             save(task);
         } finally {
             ACTIVE.remove(task.id);
-            CANCELLED.remove(task.id);
+            // 恢复意图在旧线程退出后兑现：移除取消标记并重新入队，此时才安全让新线程领取。
+            if (RESUME_PENDING.remove(task.id)) {
+                CANCELLED.remove(task.id);
+                task.state = "QUEUED";
+                task.error = "";
+                task.updatedAt = System.currentTimeMillis();
+                save(task);
+            } else {
+                CANCELLED.remove(task.id);
+            }
         }
     }
 

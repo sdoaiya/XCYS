@@ -4,8 +4,13 @@ import android.text.TextUtils;
 
 import com.github.catvod.utils.Prefers;
 
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 import fi.iki.elonen.NanoHTTPD;
 
@@ -65,9 +70,9 @@ public class ServerAuth {
     public static boolean allow(NanoHTTPD.IHTTPSession session, String url) {
         if (!allowIp(session)) return false;
         if (!protectedPath(url)) return true;
-        if (isSensitivePath(url)) return hasToken(session);
+        if (isSensitivePath(url)) return hasToken(session) || verifySignature(session);
         if (isLocal(session) && isLoopbackHost(session)) return true;
-        return hasToken(session);
+        return hasToken(session) || verifySignature(session);
     }
 
     private static boolean allowIp(NanoHTTPD.IHTTPSession session) {
@@ -89,7 +94,7 @@ public class ServerAuth {
     }
 
     private static boolean protectedPath(String url) {
-        return url.startsWith("/manage/") || url.startsWith("/file") || url.startsWith("/upload") || url.startsWith("/newFolder") || url.startsWith("/delFolder") || url.startsWith("/delFile") || url.startsWith("/debug/") || url.startsWith("/cache") || url.startsWith("/action") || url.startsWith("/proxy") || url.startsWith("/webResource") || url.startsWith("/pan/check") || url.startsWith("/parse") || url.startsWith("/media") || url.startsWith("/tvbus") || url.startsWith("/device") || url.startsWith("/api/playback") || url.startsWith("/playback") || url.startsWith("/m3u8") || url.startsWith("/image/");
+        return url.startsWith("/manage/") || url.startsWith("/file") || url.startsWith("/upload") || url.startsWith("/newFolder") || url.startsWith("/delFolder") || url.startsWith("/delFile") || url.startsWith("/debug/") || url.startsWith("/cache") || url.startsWith("/action") || url.startsWith("/proxy") || url.startsWith("/webResource") || url.startsWith("/pan/check") || url.startsWith("/parse") || url.startsWith("/media") || url.startsWith("/tvbus") || url.startsWith("/api/playback") || url.startsWith("/playback") || url.startsWith("/m3u8") || url.startsWith("/image/");
     }
 
     /**
@@ -121,6 +126,47 @@ public class ServerAuth {
 
     private static String remoteIp(NanoHTTPD.IHTTPSession session) {
         return session.getHeaders().get("remote-addr");
+    }
+
+    private static final Set<String> REPLAY_NONCES = ConcurrentHashMap.newKeySet();
+    private static final long SIGN_WINDOW_MS = 300000;
+
+    /** 生成一次性 HMAC 请求签名，替代把 token 明文放进 URL；接收端用自身 token 验签。 */
+    public static String signedQuery(String peerToken) {
+        long ts = System.currentTimeMillis();
+        String nonce = java.util.UUID.randomUUID().toString().replace("-", "");
+        return "ts=" + ts + "&nonce=" + nonce + "&sign=" + hmac(peerToken, ts, nonce);
+    }
+
+    private static String hmac(String token, long ts, String nonce) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(token.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] digest = mac.doFinal((ts + "\n" + nonce).getBytes(StandardCharsets.UTF_8));
+            StringBuilder builder = new StringBuilder();
+            for (byte b : digest) builder.append(String.format("%02x", b));
+            return builder.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** 验证 HMAC 签名（时间窗 + nonce 缓存防重放）。 */
+    public static boolean verifySignature(NanoHTTPD.IHTTPSession session) {
+        String ts = session.getParms().get("ts");
+        String nonce = session.getParms().get("nonce");
+        String sign = session.getParms().get("sign");
+        if (TextUtils.isEmpty(ts) || TextUtils.isEmpty(nonce) || TextUtils.isEmpty(sign)) return false;
+        long time;
+        try {
+            time = Long.parseLong(ts);
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        if (Math.abs(System.currentTimeMillis() - time) > SIGN_WINDOW_MS) return false;
+        if (REPLAY_NONCES.size() > 8192) REPLAY_NONCES.clear();
+        if (!REPLAY_NONCES.add(nonce)) return false;
+        return MessageDigest.isEqual(TOKEN.getBytes(), hmac(TOKEN, time, nonce).getBytes());
     }
 
     private static String token() {

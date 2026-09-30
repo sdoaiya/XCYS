@@ -21,6 +21,7 @@ import com.fongmi.android.tv.server.Nano;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.server.impl.Process;
 import com.fongmi.android.tv.service.PlaybackService;
+import com.fongmi.android.tv.server.ServerAuth;
 import com.fongmi.android.tv.utils.FileUtil;
 import com.fongmi.android.tv.utils.LoginStateSync;
 import com.fongmi.android.tv.utils.Notify;
@@ -295,7 +296,7 @@ public class Action implements Process {
     private boolean post(Device device, String type, RequestBody body) {
         try {
             String url = device.getIp().concat("/action?do=sync&mode=0&type=" + type);
-            if (!TextUtils.isEmpty(device.getToken())) url = url + "&token=" + device.getToken();
+            if (!TextUtils.isEmpty(device.getToken())) url = url + "&" + ServerAuth.signedQuery(device.getToken());
             try (okhttp3.Response response = OkHttp.newCall(OkHttp.client(Constant.TIMEOUT_SYNC_TRANSFER), url, body).execute()) {
                 if (response.isSuccessful()) return true;
                 throw new IllegalStateException(response.message());

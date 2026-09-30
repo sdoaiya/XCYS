@@ -65,7 +65,9 @@ def redirect(url, hops=0):
     verify = not url.startswith('http://')
     rsp = requests.get(url, allow_redirects=False, verify=verify)
     if 'Location' in rsp.headers:
-        return redirect(rsp.headers['Location'], hops + 1)
+        # 相对 Location（如 /files/spider.py）需基于当前 URL 解析成绝对地址，否则二次请求必然失败。
+        from urllib.parse import urljoin
+        return redirect(urljoin(url, rsp.headers['Location']), hops + 1)
     else:
         return rsp
 

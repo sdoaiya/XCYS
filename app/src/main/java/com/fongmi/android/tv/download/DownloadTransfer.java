@@ -67,6 +67,14 @@ public final class DownloadTransfer {
         String validator = validator(task.etag, task.lastModified);
         // Only a persisted validator can bind partial bytes to the current resource.
         if (validator.isEmpty() || (task.total >= 0 && offset > task.total)) offset = 0;
+        if (task.total >= 0 && offset == task.total && offset > 0 && part.exists()) {
+            // 暂停发生在最后一块写入之后：文件已完整，直接提交，避免 Range bytes=total- 的 416 循环。
+            task.downloaded = offset;
+            checkCancelled(cancelled);
+            if (!part.renameTo(completed)) throw new Failure("无法保存下载文件");
+            progress.update(task);
+            return;
+        }
         Request.Builder request = new Request.Builder().url(parsed).tag(HttpUrl.class, parsed);
         if (headers != null) for (Map.Entry<String, String> entry : headers.entrySet()) {
             String name = entry.getKey();
@@ -92,6 +100,13 @@ public final class DownloadTransfer {
         watcher.start();
         try (Response response = call.execute()) {
             checkCancelled(cancelled);
+            if (response.code() == 416 && task.total >= 0 && offset == task.total) {
+                // 服务器对 bytes=total- 回 416：内容其实已完整，提交收尾。
+                checkCancelled(cancelled);
+                if (!part.renameTo(completed)) throw new Failure("无法保存下载文件");
+                progress.update(task);
+                return;
+            }
             if (response.code() != 200 && response.code() != 206) throw new Failure("下载服务器返回 HTTP " + response.code());
             ResponseBody body = response.body();
             if (body == null) throw new Failure("下载响应为空");

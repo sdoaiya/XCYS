@@ -198,11 +198,34 @@ public final class PlaybackProgressWriter {
             AppDatabase.get().getTrackDao().delete(history.getKey());
             affected += count;
         }
-        if (affected > 0 && !notify) RefreshEvent.history();
         if (notify) PlaybackEventCollector.get().onHistoryDeleted(input, cid);
+        if (affected > 0) RefreshEvent.history();
         if (affected > 0) return PlaybackProgressApplyResult.deleted(input, resultKey(input), affected);
         if (newer > 0) return PlaybackProgressApplyResult.skipped(input, resultKey(input), "本地记录更新于删除事件");
         return PlaybackProgressApplyResult.skipped(input, resultKey(input), "本地记录不存在");
+    }
+
+    /** UI 删除单条记录：与 API 删除共用 tombstone 路径，防止远端旧记录在下次拉取时复活。 */
+    public static void deleteUserHistory(History history) {
+        if (history == null) return;
+        PlaybackProgressDeleteInput input = new PlaybackProgressDeleteInput();
+        input.cid = history.getCid();
+        input.historyKey = history.getKey();
+        input.siteKey = history.getSiteKey();
+        input.vodId = history.getVodId();
+        input.episodeName = history.getVodRemarks();
+        input.deletedAt = System.currentTimeMillis();
+        deleteInternal(input, null, false, true);
+    }
+
+    /** UI 清空某配置的全部记录：同样写入全量 tombstone。 */
+    public static void deleteUserHistoryAll(int cid) {
+        PlaybackProgressDeleteInput input = new PlaybackProgressDeleteInput();
+        input.cid = cid;
+        input.scope = "all";
+        input.confirm = true;
+        input.deletedAt = System.currentTimeMillis();
+        deleteInternal(input, null, false, true);
     }
 
     /** Notify listeners (webhook) that a history record was deleted by the user. */

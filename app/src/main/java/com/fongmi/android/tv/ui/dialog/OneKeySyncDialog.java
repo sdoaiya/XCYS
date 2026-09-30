@@ -364,7 +364,7 @@ public class OneKeySyncDialog extends BaseBottomSheetDialog implements SyncDevic
         String mode = toRemote ? "1" : "2";
         String token = resolvePairingToken(selected);
         if (TextUtils.isEmpty(token)) return;
-        String url = String.format(Locale.getDefault(), "%s/action?do=sync&mode=%s&type=backup&token=%s", selected.getIp(), mode, token);
+        String url = String.format(Locale.getDefault(), "%s/action?do=sync&mode=%s&type=backup&%s", selected.getIp(), mode, ServerAuth.signedQuery(token));
         binding.start.setEnabled(false);
         setSyncing(true);
         updateProgress(0, toRemote ? R.string.sync_prepare_files : R.string.sync_wait_remote);

@@ -38,12 +38,17 @@ public class EpgReminder {
         }
     }
 
-    public static boolean isScheduled(String title) {
+    private static boolean isScheduled(String channelName, EpgData program) {
         try {
-            return AppDatabase.get().getEpgReminderDao().exists(title);
+            return AppDatabase.get().getEpgReminderDao().exists(channelName, program.getTitle(), program.getStart());
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /** 预约身份 = 频道 + 节目 + 播出时间，同名节目跨频道/跨场次互不冲突。 */
+    private static int requestCode(String channelName, String programTitle, String programStart) {
+        return (channelName + "|" + programTitle + "|" + programStart).hashCode();
     }
 
     /**
@@ -54,8 +59,8 @@ public class EpgReminder {
     @StringRes
     public static int toggle(String channelName, EpgData program) {
         String title = program.getTitle();
-        if (isScheduled(title)) {
-            cancel(title);
+        if (isScheduled(channelName, program)) {
+            cancel(channelName, program.getTitle(), program.getStart());
             return R.string.epg_reminder_cancelled;
         }
         long triggerAt = program.getStartTime() - LEAD_MS;
@@ -90,7 +95,7 @@ public class EpgReminder {
         intent.putExtra("channelName", channelName);
         intent.putExtra("programTitle", program.getTitle());
         intent.putExtra("programStart", program.getStart());
-        PendingIntent pi = PendingIntent.getBroadcast(ctx, program.getTitle().hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pi = PendingIntent.getBroadcast(ctx, requestCode(channelName, program.getTitle(), program.getStart()), intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         try {
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi);
         } catch (RuntimeException e) {
@@ -108,16 +113,16 @@ public class EpgReminder {
         return true;
     }
 
-    public static void cancel(String title) {
+    public static void cancel(String channelName, String programTitle, String programStart) {
         Context ctx = App.get();
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         Intent intent = new Intent(ctx, EpgReminderReceiver.class);
-        PendingIntent pi = PendingIntent.getBroadcast(ctx, title.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pi = PendingIntent.getBroadcast(ctx, requestCode(channelName, programTitle, programStart), intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         am.cancel(pi);
         pi.cancel();
         try {
-            AppDatabase.get().getEpgReminderDao().delete(title);
+            AppDatabase.get().getEpgReminderDao().delete(channelName, programTitle, programStart);
         } catch (Exception ignored) {
         }
     }
@@ -129,7 +134,7 @@ public class EpgReminder {
             List<EpgReminderRecord> records = AppDatabase.get().getEpgReminderDao().findPending(now);
             for (EpgReminderRecord r : records) {
                 if (r.getTriggerAtMillis() <= now + 30000) {
-                    AppDatabase.get().getEpgReminderDao().delete(r.getProgramTitle());
+                    AppDatabase.get().getEpgReminderDao().delete(r.getChannelName(), r.getProgramTitle(), r.getProgramStart());
                     continue;
                 }
                 Context ctx = App.get();
@@ -139,7 +144,7 @@ public class EpgReminder {
                 intent.putExtra("channelName", r.getChannelName());
                 intent.putExtra("programTitle", r.getProgramTitle());
                 intent.putExtra("programStart", r.getProgramStart());
-                PendingIntent pi = PendingIntent.getBroadcast(ctx, r.getProgramTitle().hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                PendingIntent pi = PendingIntent.getBroadcast(ctx, requestCode(r.getChannelName(), r.getProgramTitle(), r.getProgramStart()), intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, r.getTriggerAtMillis(), pi);
             }
         } catch (Exception ignored) {

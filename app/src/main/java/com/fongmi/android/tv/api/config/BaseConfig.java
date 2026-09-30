@@ -105,7 +105,8 @@ abstract class BaseConfig {
             OkHttp.cancel(getTag());
             load(config);
             if (taskId.get() != id) return;
-            if (config.equals(this.config)) config.update();
+            // 仓库递归解析会把 this.config 换成子源配置：持久化最终生效者，重启才不会回退旧源。
+            if (this.config != null) this.config.update();
             onLoadSuccess();
             App.post(() -> Notify.show(config.getNotice()));
             App.post(callback::success);

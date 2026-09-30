@@ -174,7 +174,7 @@ public class LiveConfig extends BaseConfig {
         for (Depot item : items) configs.add(Config.find(item, LIVE));
         if (configs.isEmpty()) throw new Exception("Depot urls is empty");
         load(this.config = configs.get(0));
-        Config.delete(config.getUrl());
+        Config.delete(config.getUrl(), LIVE);
     }
 
     private void parseConfig(Config config, JsonObject object) {
