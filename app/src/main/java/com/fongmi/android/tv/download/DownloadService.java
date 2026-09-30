@@ -142,13 +142,17 @@ public final class DownloadService extends Service {
     public static void resumeAll(Context context) {
         Task.execute(() -> {
             for (DownloadTask task : AppDatabase.get().getDownloadTaskDao().getAll()) {
-                if ("PAUSED".equals(task.state) || "FAILED".equals(task.state)) {
-                    CANCELLED.remove(task.id);
-                    task.state = "QUEUED";
-                    task.error = "";
-                    task.updatedAt = System.currentTimeMillis();
-                    AppDatabase.get().getDownloadTaskDao().update(task);
+                if (!("PAUSED".equals(task.state) || "FAILED".equals(task.state))) continue;
+                if (ACTIVE.contains(task.id)) {
+                    // 与单项恢复保持同一所有权规则：旧线程退出前只记录恢复意图。
+                    RESUME_PENDING.add(task.id);
+                    continue;
                 }
+                CANCELLED.remove(task.id);
+                task.state = "QUEUED";
+                task.error = "";
+                task.updatedAt = System.currentTimeMillis();
+                AppDatabase.get().getDownloadTaskDao().update(task);
             }
             start(context);
         });
@@ -157,12 +161,13 @@ public final class DownloadService extends Service {
     public static void delete(Context context, String id) {
         CANCELLED.put(id, true);
         Task.execute(() -> {
-            while (ACTIVE.contains(id)) {
+            long deadline = System.currentTimeMillis() + 15000;
+            while (ACTIVE.contains(id) && System.currentTimeMillis() < deadline) {
                 try {
                     Thread.sleep(100);
                 } catch (InterruptedException error) {
                     Thread.currentThread().interrupt();
-                    return;
+                    break;
                 }
             }
             DownloadTask task = AppDatabase.get().getDownloadTaskDao().find(id);

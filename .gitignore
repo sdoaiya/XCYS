@@ -36,3 +36,10 @@ third_party/sources/
 ui-verify/
 /mumu-*.png
 /mumu-*.xml
+
+# 根目录临时调试产物
+/dl-*.png
+/dl-*.xml
+/ep-*.png
+/ep-*.xml
+/.codex-tmp-*.xml

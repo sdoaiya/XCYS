@@ -88,6 +88,10 @@ public final class DownloadActivity extends AppCompatActivity {
         });
         AppDatabase.get().getDownloadTaskDao().observeAll().observe(this, values -> {
             tasks = values == null ? Collections.emptyList() : values;
+            if (selectedTitle != null && tasks.stream().noneMatch(task -> selectedTitle.equals(task.title))) {
+                selectedTitle = null;
+            }
+            revealedFolders.retainAll(tasks.stream().map(task -> task.title).collect(java.util.stream.Collectors.toSet()));
             updateSummary();
             showTasks();
         });
@@ -230,7 +234,8 @@ public final class DownloadActivity extends AppCompatActivity {
                     return oldItem.updatedAt == newItem.updatedAt && oldItem.downloaded == newItem.downloaded
                             && oldItem.total == newItem.total && oldItem.state.equals(newItem.state)
                             && oldItem.error.equals(newItem.error) && oldItem.title.equals(newItem.title)
-                            && oldItem.episodeName.equals(newItem.episodeName);
+                            && oldItem.episodeName.equals(newItem.episodeName) && oldItem.mime.equals(newItem.mime)
+                            && oldItem.source.equals(newItem.source);
                 }
             });
         }
@@ -351,7 +356,8 @@ public final class DownloadActivity extends AppCompatActivity {
             case MotionEvent.ACTION_DOWN:
                 touchStartX = event.getRawX();
                 touchCardX = holder.binding.card.getTranslationX();
-                return false;
+                v.getParent().requestDisallowInterceptTouchEvent(true);
+                return true;
             case MotionEvent.ACTION_MOVE: {
                 float dx = event.getRawX() - touchStartX;
                 if (Math.abs(dx) <= touchSlop && touchCardX == 0) return false;
@@ -364,7 +370,11 @@ public final class DownloadActivity extends AppCompatActivity {
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL: {
                 float dx = event.getRawX() - touchStartX;
-                if (Math.abs(dx) <= touchSlop) return false;
+                if (Math.abs(dx) <= touchSlop) {
+                    if (event.getActionMasked() == MotionEvent.ACTION_UP) v.performClick();
+                    v.getParent().requestDisallowInterceptTouchEvent(false);
+                    return true;
+                }
                 float target = touchCardX + dx < -revealWidth() / 2f ? -revealWidth() : 0;
                 holder.binding.card.animate().translationX(target).setDuration(120).start();
                 holder.binding.delete.setVisibility(target < 0 ? View.VISIBLE : View.INVISIBLE);
@@ -374,6 +384,7 @@ public final class DownloadActivity extends AppCompatActivity {
                     if (target < 0) revealedFolders.add(folder.key);
                     else revealedFolders.remove(folder.key);
                 }
+                v.getParent().requestDisallowInterceptTouchEvent(false);
                 return true;
             }
             default:
@@ -389,6 +400,7 @@ public final class DownloadActivity extends AppCompatActivity {
                         if (task.title.equals(folder.key)) DownloadService.delete(this, task.id);
                     }
                     revealedFolders.remove(folder.key);
+                    speedSnapshots.keySet().removeIf(id -> tasks.stream().anyMatch(task -> task.id.equals(id) && task.title.equals(folder.key)));
                 }).show();
     }
 
