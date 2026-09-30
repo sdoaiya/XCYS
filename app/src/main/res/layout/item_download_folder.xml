@@ -15,7 +15,7 @@
         android:background="@color/download_error_surface"
         android:gravity="center_vertical|end"
         android:paddingEnd="24dp"
-        android:text="@string/download_delete"
+        android:text="@string/download_delete_short"
         android:textAppearance="@style/TextAppearance.WebTV.Body"
         android:textColor="@color/white"
         android:visibility="invisible" />

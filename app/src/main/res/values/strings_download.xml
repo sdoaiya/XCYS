@@ -10,6 +10,7 @@
     <string name="download_resume">继续</string>
     <string name="download_retry">重试</string>
     <string name="download_delete">删除任务和文件</string>
+    <string name="download_delete_short">删除</string>
     <string name="download_delete_confirm">确定删除这个下载任务及其本地文件？</string>
     <string name="download_pause_all">全部暂停</string>
     <string name="download_resume_all">全部继续</string>

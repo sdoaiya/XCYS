@@ -43,3 +43,6 @@ ui-verify/
 /ep-*.png
 /ep-*.xml
 /.codex-tmp-*.xml
+
+# 根目录临时调试产物
+/del-*.png
