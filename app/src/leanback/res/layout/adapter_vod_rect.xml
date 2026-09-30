@@ -6,6 +6,7 @@
     android:layout_height="wrap_content"
     android:focusable="true"
     android:focusableInTouchMode="true"
+    android:background="@drawable/shape_focus_outline"
     android:foreground="@drawable/selector_vod">
 
     <com.google.android.material.imageview.ShapeableImageView

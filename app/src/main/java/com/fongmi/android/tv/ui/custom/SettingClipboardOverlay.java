@@ -165,17 +165,17 @@ public class SettingClipboardOverlay {
         panel = new LinearLayoutCompat(root.getContext());
         panel.setOrientation(LinearLayoutCompat.VERTICAL);
         panel.setPadding(dp(10), dp(8), dp(10), dp(10));
-        panel.setBackground(round(Color.WHITE, 10, Color.parseColor("#DADCE0")));
+        panel.setBackground(round(Color.parseColor("#1D221D"), 10, Color.parseColor("#3C443C")));
         panel.setClickable(true);
         panel.setFocusable(false);
 
         LinearLayoutCompat actions = new LinearLayoutCompat(root.getContext());
         actions.setGravity(Gravity.CENTER_VERTICAL);
         actions.setOrientation(LinearLayoutCompat.HORIZONTAL);
-        addAction(actions, "插入", view -> insert());
-        addAction(actions, "编辑", view -> edit());
-        addAction(actions, "删除", view -> delete());
-        addAction(actions, "复制", view -> copy());
+        addAction(actions, root.getContext().getString(R.string.clipboard_insert), view -> insert());
+        addAction(actions, root.getContext().getString(R.string.clipboard_edit), view -> edit());
+        addAction(actions, root.getContext().getString(R.string.clipboard_delete), view -> delete());
+        addAction(actions, root.getContext().getString(R.string.clipboard_copy), view -> copy());
         panel.addView(actions, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(32)));
 
         scroll = new NestedScrollView(root.getContext());
@@ -207,7 +207,7 @@ public class SettingClipboardOverlay {
         list.removeAllViews();
         List<String> items = snapshot();
         if (items.isEmpty()) {
-            MaterialTextView empty = text("暂无剪贴内容", 13, Color.parseColor("#5F6368"), false);
+            MaterialTextView empty = text(root.getContext().getString(R.string.clipboard_empty), 13, Color.parseColor("#A9B1A8"), false);
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(0, dp(20), 0, dp(20));
             list.addView(empty);
@@ -221,18 +221,18 @@ public class SettingClipboardOverlay {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setOrientation(LinearLayoutCompat.HORIZONTAL);
         row.setPadding(dp(2), dp(5), dp(4), dp(5));
-        row.setBackground(round(selected.contains(value) ? Color.parseColor("#E8F0FE") : Color.parseColor("#F8F9FA"), 7, selected.contains(value) ? Color.parseColor("#D2E3FC") : Color.parseColor("#E0E3E7")));
+        row.setBackground(round(selected.contains(value) ? Color.parseColor("#28402F") : Color.parseColor("#262B26"), 7, selected.contains(value) ? Color.parseColor("#3D5A46") : Color.parseColor("#333B33")));
         LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.bottomMargin = dp(5);
         row.setLayoutParams(params);
 
         MaterialCheckBox check = new MaterialCheckBox(root.getContext());
-        check.setButtonTintList(ContextCompat.getColorStateList(root.getContext(), R.color.dialog_checkbox_tint));
+        check.setButtonTintList(ContextCompat.getColorStateList(root.getContext(), R.color.dark_dialog_checkbox_tint));
         check.setChecked(selected.contains(value));
         check.setOnClickListener(view -> toggle(value));
         row.addView(check, new LinearLayoutCompat.LayoutParams(dp(38), dp(38)));
 
-        MaterialTextView content = text(display(value), 13, Color.parseColor("#202124"), false);
+        MaterialTextView content = text(display(value), 13, Color.parseColor("#E3E7E2"), false);
         content.setMaxLines(3);
         content.setEllipsize(TextUtils.TruncateAt.END);
         row.addView(content, new LinearLayoutCompat.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -249,12 +249,12 @@ public class SettingClipboardOverlay {
     private void insert() {
         EditText input = activeInput();
         if (input == null) {
-            Notify.show("请先点一下输入框");
+            Notify.show(R.string.clipboard_focus_input);
             return;
         }
         String text = selectedText();
         if (TextUtils.isEmpty(text)) {
-            Notify.show("请选择剪贴内容");
+            Notify.show(R.string.clipboard_select_content);
             return;
         }
         int start = Math.max(0, input.getSelectionStart());
@@ -272,7 +272,7 @@ public class SettingClipboardOverlay {
     private void edit() {
         String item = firstSelected();
         if (TextUtils.isEmpty(item)) {
-            Notify.show("请选择一条内容");
+            Notify.show(R.string.clipboard_select_one);
             return;
         }
         TextInputEditText input = new TextInputEditText(root.getContext());
@@ -281,11 +281,11 @@ public class SettingClipboardOverlay {
         input.setGravity(Gravity.TOP | Gravity.START);
         input.setText(item);
         TextInputLayout layout = new TextInputLayout(root.getContext());
-        layout.setHint("剪贴内容");
+        layout.setHint(R.string.clipboard_content_hint);
         layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
         layout.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         final Dialog[] holder = new Dialog[1];
-        holder[0] = LightDialog.create(root.getContext(), "编辑剪贴板", layout, root.getContext().getString(R.string.dialog_positive), view -> {
+        holder[0] = LightDialog.createDark(root.getContext(), root.getContext().getString(R.string.clipboard_edit_title), layout, root.getContext().getString(R.string.dialog_positive), view -> {
             String next = normalize(input.getText() == null ? "" : input.getText().toString());
             if (TextUtils.isEmpty(next)) return;
             replace(item, next);
@@ -299,7 +299,7 @@ public class SettingClipboardOverlay {
 
     private void delete() {
         if (selected.isEmpty()) {
-            Notify.show("请选择要删除的内容");
+            Notify.show(R.string.clipboard_select_delete);
             return;
         }
         synchronized (HISTORY) {
@@ -312,12 +312,12 @@ public class SettingClipboardOverlay {
     private void copy() {
         String text = selectedText();
         if (TextUtils.isEmpty(text)) {
-            Notify.show("请选择剪贴内容");
+            Notify.show(R.string.clipboard_select_content);
             return;
         }
         if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("clipboard", text));
         record(text);
-        Notify.show("已复制");
+        Notify.show(R.string.clipboard_copied);
     }
 
     private EditText activeInput() {
@@ -524,13 +524,13 @@ public class SettingClipboardOverlay {
         button.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
         button.setIconPadding(0);
         button.setIconSize(dp(20));
-        button.setIconTint(ContextCompat.getColorStateList(root.getContext(), R.color.dialog_tonal_button_text));
-        button.setBackgroundTintList(ContextCompat.getColorStateList(root.getContext(), R.color.dialog_tonal_button_bg));
-        button.setStrokeColor(ContextCompat.getColorStateList(root.getContext(), R.color.dialog_outlined_button_stroke));
+        button.setIconTint(ContextCompat.getColorStateList(root.getContext(), R.color.dark_dialog_tonal_button_text));
+        button.setBackgroundTintList(ContextCompat.getColorStateList(root.getContext(), R.color.dark_dialog_tonal_button_bg));
+        button.setStrokeColor(ContextCompat.getColorStateList(root.getContext(), R.color.dark_dialog_outlined_button_stroke));
         button.setStrokeWidth(dp(1));
         button.setMinWidth(0);
         button.setPadding(0, 0, 0, 0);
-        button.setContentDescription("剪贴板");
+        button.setContentDescription(root.getContext().getString(R.string.clipboard_desc));
         return button;
     }
 
@@ -543,8 +543,8 @@ public class SettingClipboardOverlay {
         button.setMinHeight(dp(30));
         button.setMinimumHeight(dp(30));
         button.setPadding(dp(4), 0, dp(4), 0);
-        button.setBackgroundTintList(ContextCompat.getColorStateList(root.getContext(), R.color.dialog_tonal_button_bg));
-        button.setTextColor(ContextCompat.getColorStateList(root.getContext(), R.color.dialog_tonal_button_text));
+        button.setBackgroundTintList(ContextCompat.getColorStateList(root.getContext(), R.color.dark_dialog_tonal_button_bg));
+        button.setTextColor(ContextCompat.getColorStateList(root.getContext(), R.color.dark_dialog_tonal_button_text));
         return button;
     }
 

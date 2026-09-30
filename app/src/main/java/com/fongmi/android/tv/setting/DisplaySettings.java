@@ -21,7 +21,7 @@ public final class DisplaySettings {
     }
 
     public static String normalizeLanguage(String value) {
-        if (value == null || value.trim().isEmpty()) return LANGUAGE_ENGLISH;
+        if (value == null || value.trim().isEmpty()) return LANGUAGE_SIMPLIFIED;
         String tag = value.trim().replace('_', '-');
         Locale locale = Locale.forLanguageTag(tag);
         if ("en".equalsIgnoreCase(locale.getLanguage())) return LANGUAGE_ENGLISH;

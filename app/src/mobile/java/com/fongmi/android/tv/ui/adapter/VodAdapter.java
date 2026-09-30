@@ -1,6 +1,7 @@
 package com.fongmi.android.tv.ui.adapter;
 
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -30,7 +31,7 @@ public class VodAdapter extends BaseDiffAdapter<Vod, BaseVodHolder> {
 
     public interface OnClickListener {
 
-        void onItemClick(Vod item);
+        void onItemClick(Vod item, View view);
 
         boolean onLongClick(Vod item);
     }

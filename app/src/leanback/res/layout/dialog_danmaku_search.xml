@@ -75,4 +75,18 @@
         tools:listitem="@layout/adapter_danmaku"
         tools:visibility="visible" />
 
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/emptyText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingStart="@dimen/spacing_lg"
+        android:paddingEnd="@dimen/spacing_lg"
+        android:paddingBottom="@dimen/spacing_lg"
+        android:text="@string/danmaku_search_empty"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textAppearance="@style/TextAppearance.WebTV.Body"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
 </androidx.appcompat.widget.LinearLayoutCompat>

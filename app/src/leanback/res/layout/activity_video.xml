@@ -112,7 +112,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="@dimen/spacing_12"
             android:singleLine="true"
-            android:textColor="@color/white"
+            android:textColor="@color/white_70"
             android:textAppearance="@style/TextAppearance.WebTV.Title"
             tools:text="站源：泥巴" />
 
@@ -122,7 +122,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="@dimen/spacing_12"
             android:singleLine="true"
-            android:textColor="@color/white"
+            android:textColor="@color/white_70"
             android:textAppearance="@style/TextAppearance.WebTV.Title"
             tools:text="年份：2022" />
 
@@ -132,7 +132,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="@dimen/spacing_12"
             android:singleLine="true"
-            android:textColor="@color/white"
+            android:textColor="@color/white_70"
             android:textAppearance="@style/TextAppearance.WebTV.Title"
             tools:text="地區：台灣" />
 
@@ -141,7 +141,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:singleLine="true"
-            android:textColor="@color/white"
+            android:textColor="@color/white_70"
             android:textAppearance="@style/TextAppearance.WebTV.Title"
             tools:text="類型：科幻" />
 
@@ -157,7 +157,7 @@
         android:layout_marginEnd="@dimen/spacing_lg"
         android:nextFocusDown="@id/actor"
         android:singleLine="true"
-        android:textColor="@color/white"
+        android:textColor="@color/white_70"
         android:textAppearance="@style/TextAppearance.WebTV.Title"
         tools:text="導演：FongMi" />
 
@@ -172,7 +172,7 @@
         android:ellipsize="end"
         android:maxLines="2"
         android:nextFocusDown="@id/content"
-        android:textColor="@color/white"
+        android:textColor="@color/white_70"
         android:textAppearance="@style/TextAppearance.WebTV.Title"
         tools:text="演員：FongMi" />
 

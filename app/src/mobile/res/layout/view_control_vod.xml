@@ -124,8 +124,8 @@
             android:id="@+id/play"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:layout_marginStart="40dp"
-            android:layout_marginEnd="40dp"
+            android:layout_marginStart="@dimen/spacing_xl"
+            android:layout_marginEnd="@dimen/spacing_xl"
             android:background="@drawable/shape_control"
             android:contentDescription="@string/desc_play"
             android:src="@drawable/exo_icon_play" />

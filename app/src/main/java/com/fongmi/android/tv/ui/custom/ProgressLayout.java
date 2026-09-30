@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import android.widget.RelativeLayout;
 
 import com.fongmi.android.tv.databinding.ViewEmptyBinding;
+import com.fongmi.android.tv.databinding.ViewErrorBinding;
 import com.fongmi.android.tv.databinding.ViewProgressBinding;
 import com.fongmi.android.tv.databinding.ViewSkeletonBinding;
 
@@ -20,14 +21,16 @@ public class ProgressLayout extends RelativeLayout {
     private static final String TAG_PROGRESS = "ProgressLayout.TAG_PROGRESS";
 
     public enum State {
-        CONTENT, PROGRESS, EMPTY, SKELETON
+        CONTENT, PROGRESS, EMPTY, ERROR, SKELETON
     }
 
     private List<View> mContentViews;
     private View mProgressView;
     private View mEmptyView;
+    private View mErrorView;
     private View mSkeletonView;
     private ObjectAnimator mSkeletonPulse;
+    private OnClickListener mRetryListener;
     private State mState;
 
     public ProgressLayout(Context context) {
@@ -63,6 +66,17 @@ public class ProgressLayout extends RelativeLayout {
         mProgressView.setTag(TAG_PROGRESS);
         mProgressView.setVisibility(GONE);
         addView(mProgressView, centerParams());
+    }
+
+    private void ensureErrorView() {
+        if (mErrorView != null) return;
+        mErrorView = ViewErrorBinding.inflate(LayoutInflater.from(getContext())).getRoot();
+        mErrorView.setTag(TAG_PROGRESS);
+        mErrorView.setVisibility(GONE);
+        ViewErrorBinding.bind(mErrorView).errorRetry.setOnClickListener(v -> {
+            if (mRetryListener != null) mRetryListener.onClick(v);
+        });
+        addView(mErrorView, centerParams());
     }
 
     private void ensureSkeletonView() {
@@ -121,6 +135,14 @@ public class ProgressLayout extends RelativeLayout {
         switchState(State.EMPTY);
     }
 
+    public void showError() {
+        switchState(State.ERROR);
+    }
+
+    public void setOnRetryListener(OnClickListener listener) {
+        mRetryListener = listener;
+    }
+
     public void showContent() {
         switchState(State.CONTENT);
     }
@@ -154,12 +176,14 @@ public class ProgressLayout extends RelativeLayout {
             case CONTENT:
                 if (mEmptyView != null) mEmptyView.setVisibility(GONE);
                 if (mProgressView != null) mProgressView.setVisibility(GONE);
+                if (mErrorView != null) mErrorView.setVisibility(GONE);
                 if (mSkeletonView != null) mSkeletonView.setVisibility(GONE);
                 setContentVisibility(true);
                 break;
             case PROGRESS:
                 ensureProgressView();
                 if (mEmptyView != null) mEmptyView.setVisibility(GONE);
+                if (mErrorView != null) mErrorView.setVisibility(GONE);
                 if (mSkeletonView != null) mSkeletonView.setVisibility(GONE);
                 mProgressView.setVisibility(VISIBLE);
                 setContentVisibility(false);
@@ -168,6 +192,15 @@ public class ProgressLayout extends RelativeLayout {
                 ensureEmptyView();
                 mEmptyView.setVisibility(VISIBLE);
                 if (mProgressView != null) mProgressView.setVisibility(GONE);
+                if (mErrorView != null) mErrorView.setVisibility(GONE);
+                if (mSkeletonView != null) mSkeletonView.setVisibility(GONE);
+                setContentVisibility(false);
+                break;
+            case ERROR:
+                ensureErrorView();
+                mErrorView.setVisibility(VISIBLE);
+                if (mEmptyView != null) mEmptyView.setVisibility(GONE);
+                if (mProgressView != null) mProgressView.setVisibility(GONE);
                 if (mSkeletonView != null) mSkeletonView.setVisibility(GONE);
                 setContentVisibility(false);
                 break;
@@ -175,6 +208,7 @@ public class ProgressLayout extends RelativeLayout {
                 ensureSkeletonView();
                 if (mEmptyView != null) mEmptyView.setVisibility(GONE);
                 if (mProgressView != null) mProgressView.setVisibility(GONE);
+                if (mErrorView != null) mErrorView.setVisibility(GONE);
                 mSkeletonView.setVisibility(VISIBLE);
                 startPulse();
                 setContentVisibility(false);

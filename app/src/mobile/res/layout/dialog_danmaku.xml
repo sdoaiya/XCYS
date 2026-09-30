@@ -26,35 +26,42 @@
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/search"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
             android:layout_marginEnd="@dimen/spacing_md"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/play_search"
+            android:scaleType="center"
             android:src="@drawable/ic_action_search"
             android:visibility="gone" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/choose"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/danmaku_select"
+            android:scaleType="center"
             android:src="@drawable/ic_action_choose" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/setting"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
             android:layout_marginStart="@dimen/spacing_md"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/danmaku_setting"
+            android:scaleType="center"
             android:src="@drawable/ic_danmaku_setting" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/show"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
             android:layout_marginStart="@dimen/spacing_md"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/danmaku"
+            android:scaleType="center"
             android:src="@drawable/ic_control_danmaku_on" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>

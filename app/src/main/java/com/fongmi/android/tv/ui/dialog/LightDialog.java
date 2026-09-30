@@ -31,7 +31,7 @@ public final class LightDialog {
     }
 
     public static Dialog create(Context context, CharSequence title, View content, float landFactor, float portFactor, int maxDp) {
-        return createInternal(context, title, content, null, null, null, null, null, null, landFactor, portFactor, maxDp);
+        return createInternal(context, title, content, null, null, null, null, null, null, landFactor, portFactor, maxDp, false);
     }
 
     public static Dialog create(Context context, CharSequence title, View content, String positive, View.OnClickListener onPositive, String negative, View.OnClickListener onNegative) {
@@ -39,13 +39,21 @@ public final class LightDialog {
     }
 
     public static Dialog create(Context context, CharSequence title, View content, String positive, View.OnClickListener onPositive, String negative, View.OnClickListener onNegative, String neutral, View.OnClickListener onNeutral) {
-        return createInternal(context, title, content, positive, onPositive, negative, onNegative, neutral, onNeutral, 0.52f, 0.9f, 560);
+        return createInternal(context, title, content, positive, onPositive, negative, onNegative, neutral, onNeutral, 0.52f, 0.9f, 560, false);
     }
 
-    private static Dialog createInternal(Context context, CharSequence title, View content, String positive, View.OnClickListener onPositive, String negative, View.OnClickListener onNegative, String neutral, View.OnClickListener onNeutral, float landFactor, float portFactor, int maxDp) {
+    public static Dialog createDark(Context context, CharSequence title, View content) {
+        return createDark(context, title, content, null, null, null, null);
+    }
+
+    public static Dialog createDark(Context context, CharSequence title, View content, String positive, View.OnClickListener onPositive, String negative, View.OnClickListener onNegative) {
+        return createInternal(context, title, content, positive, onPositive, negative, onNegative, null, null, 0.52f, 0.9f, 560, true);
+    }
+
+    private static Dialog createInternal(Context context, CharSequence title, View content, String positive, View.OnClickListener onPositive, String negative, View.OnClickListener onNegative, String neutral, View.OnClickListener onNeutral, float landFactor, float portFactor, int maxDp, boolean dark) {
         Dialog dialog = new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(root(context, title, content, positive, listener(dialog, onPositive), negative, listener(dialog, onNegative), neutral, listener(dialog, onNeutral)));
+        dialog.setContentView(root(context, title, content, positive, listener(dialog, onPositive), negative, listener(dialog, onNegative), neutral, listener(dialog, onNeutral), dark));
         dialog.setCanceledOnTouchOutside(true);
         dialog.setOnShowListener(d -> applyWindow(dialog, context, landFactor, portFactor, maxDp));
         return dialog;
@@ -58,10 +66,10 @@ public final class LightDialog {
         };
     }
 
-    private static View root(Context context, CharSequence title, View content, String positive, View.OnClickListener onPositive, String negative, View.OnClickListener onNegative, String neutral, View.OnClickListener onNeutral) {
+    private static View root(Context context, CharSequence title, View content, String positive, View.OnClickListener onPositive, String negative, View.OnClickListener onNegative, String neutral, View.OnClickListener onNeutral, boolean dark) {
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundResource(R.drawable.shape_shell_proxy_dialog);
+        root.setBackgroundResource(dark ? R.drawable.shape_shell_proxy_dialog_dark : R.drawable.shape_shell_proxy_dialog);
         int actionCount = (positive == null ? 0 : 1) + (negative == null ? 0 : 1) + (neutral == null ? 0 : 1);
         int vertical = ResUtil.dp2px(24);
         int horizontal = ResUtil.dp2px(actionCount >= 3 ? 18 : 24);
@@ -70,7 +78,7 @@ public final class LightDialog {
         if (title != null) {
             MaterialTextView titleView = new MaterialTextView(context);
             titleView.setText(title);
-            titleView.setTextColor(Color.parseColor("#202124"));
+            titleView.setTextColor(Color.parseColor(dark ? "#E3E7E2" : "#202124"));
             titleView.setTextSize(18);
             titleView.setGravity(Gravity.CENTER_VERTICAL);
             root.addView(titleView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -82,20 +90,20 @@ public final class LightDialog {
             root.addView(content, contentParams);
         }
 
-        if (positive != null || negative != null || neutral != null) root.addView(actions(context, positive, onPositive, negative, onNegative, neutral, onNeutral), actionParams());
+        if (positive != null || negative != null || neutral != null) root.addView(actions(context, positive, onPositive, negative, onNegative, neutral, onNeutral, dark), actionParams());
         return root;
     }
 
-    private static LinearLayout actions(Context context, String positive, View.OnClickListener onPositive, String negative, View.OnClickListener onNegative, String neutral, View.OnClickListener onNeutral) {
+    private static LinearLayout actions(Context context, String positive, View.OnClickListener onPositive, String negative, View.OnClickListener onNegative, String neutral, View.OnClickListener onNeutral, boolean dark) {
         LinearLayout actions = new LinearLayout(context);
         actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         int count = (positive == null ? 0 : 1) + (negative == null ? 0 : 1) + (neutral == null ? 0 : 1);
         boolean compact = count >= 3;
         int index = 0;
-        if (neutral != null) actions.addView(button(context, neutral, false, onNeutral, compact, index++ == 0));
-        if (negative != null) actions.addView(button(context, negative, false, onNegative, compact, index++ == 0));
-        if (positive != null) actions.addView(button(context, positive, true, onPositive, compact, index == 0));
+        if (neutral != null) actions.addView(button(context, neutral, false, onNeutral, compact, index++ == 0, dark));
+        if (negative != null) actions.addView(button(context, negative, false, onNegative, compact, index++ == 0, dark));
+        if (positive != null) actions.addView(button(context, positive, true, onPositive, compact, index == 0, dark));
         return actions;
     }
 
@@ -105,7 +113,7 @@ public final class LightDialog {
         return params;
     }
 
-    private static MaterialButton button(Context context, String text, boolean primary, View.OnClickListener listener, boolean compact, boolean first) {
+    private static MaterialButton button(Context context, String text, boolean primary, View.OnClickListener listener, boolean compact, boolean first, boolean dark) {
         MaterialButton button = new MaterialButton(context);
         button.setAllCaps(false);
         button.setText(text);
@@ -125,9 +133,9 @@ public final class LightDialog {
         button.setCornerRadius(ResUtil.dp2px(6));
         button.setFocusable(true);
         button.setFocusableInTouchMode(Util.isLeanback());
-        button.setTextColor(ContextCompat.getColorStateList(context, primary ? R.color.dialog_primary_button_text : R.color.dialog_outlined_button_text));
-        button.setBackgroundTintList(ContextCompat.getColorStateList(context, primary ? R.color.dialog_primary_button_bg : R.color.dialog_outlined_button_bg));
-        button.setStrokeColor(ContextCompat.getColorStateList(context, R.color.dialog_outlined_button_stroke));
+        button.setTextColor(ContextCompat.getColorStateList(context, primary ? (dark ? R.color.dark_dialog_primary_button_text : R.color.dialog_primary_button_text) : (dark ? R.color.dark_dialog_outlined_button_text : R.color.dialog_outlined_button_text)));
+        button.setBackgroundTintList(ContextCompat.getColorStateList(context, primary ? (dark ? R.color.dark_dialog_primary_button_bg : R.color.dialog_primary_button_bg) : (dark ? R.color.dark_dialog_outlined_button_bg : R.color.dialog_outlined_button_bg)));
+        button.setStrokeColor(ContextCompat.getColorStateList(context, dark ? R.color.dark_dialog_outlined_button_stroke : R.color.dialog_outlined_button_stroke));
         button.setStrokeWidth(primary ? 0 : ResUtil.dp2px(1));
         button.setOnClickListener(listener);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ResUtil.dp2px(compact ? 36 : 40));

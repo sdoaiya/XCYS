@@ -553,7 +553,6 @@ XCTV 是播放器外殼，不內建內容源，請使用合法設定。</string>
     <string name="error_play_parse">播放網址解析失敗</string>
     <string name="error_play_drm">本設備不支援所需的 DRM scheme</string>
     <string name="error_play_url">播放網址載入失敗</string>
-    <string name="error_dependency_insecure">此線路使用 HTTP JAR，已安全攔截，因此不會彈出信任確認。請更換 HTTPS 線路或聯絡來源提供者。</string>
     <string name="error_play_player">播放器初始化失敗，請重試</string>
     <string name="desc_back">返回</string>
     <string name="desc_cast">投播到電視</string>

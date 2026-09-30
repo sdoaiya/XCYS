@@ -26,3 +26,13 @@ nostr_副本*.html
 *.log
 *-apkapp.txt
 third_party/sources/
+
+# 本地工具产物与大文件（不进库）
+.gradle-home/
+.gradle-cache/
+.codex-tmp/
+.codex-remote-attachments/
+.impeccable/
+ui-verify/
+/mumu-*.png
+/mumu-*.xml

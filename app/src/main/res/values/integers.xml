@@ -1,0 +1,9 @@
+<resources>
+
+    <!-- motion durations: one rhythm for every transition -->
+    <integer name="motion_duration_instant">80</integer>
+    <integer name="motion_duration_fast">160</integer>
+    <integer name="motion_duration_medium">220</integer>
+    <integer name="motion_duration_slow">320</integer>
+
+</resources>

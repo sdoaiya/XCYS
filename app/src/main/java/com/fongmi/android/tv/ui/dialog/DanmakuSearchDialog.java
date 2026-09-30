@@ -3,6 +3,7 @@ package com.fongmi.android.tv.ui.dialog;
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
 
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
@@ -21,6 +22,7 @@ import com.fongmi.android.tv.api.DanmakuSearchRequestOwner;
 import com.fongmi.android.tv.bean.Danmaku;
 import com.fongmi.android.tv.databinding.DialogDanmakuSearchBinding;
 import com.fongmi.android.tv.player.PlayerManager;
+import com.fongmi.android.tv.setting.DanmakuSetting;
 import com.fongmi.android.tv.ui.adapter.DanmakuAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.utils.KeyUtil;
@@ -104,36 +106,53 @@ public final class DanmakuSearchDialog extends BaseBottomSheetDialog implements 
 
     private void showProgress() {
         binding.recycler.setVisibility(GONE);
+        binding.emptyText.setVisibility(GONE);
         binding.progress.setVisibility(VISIBLE);
     }
 
     private void hideProgress(boolean empty) {
         binding.progress.setVisibility(GONE);
         binding.recycler.setVisibility(empty ? GONE : VISIBLE);
+        binding.emptyText.setVisibility(empty ? VISIBLE : GONE);
+    }
+
+    private void showInlineMessage(int res) {
+        binding.progress.setVisibility(GONE);
+        binding.recycler.setVisibility(GONE);
+        binding.emptyText.setText(res);
+        binding.emptyText.setVisibility(VISIBLE);
     }
 
     private void search() {
+        if (TextUtils.isEmpty(DanmakuSetting.getEffectiveApiUrl())) {
+            adapter.clear();
+            showInlineMessage(R.string.danmaku_api_missing);
+            return;
+        }
         showProgress();
         adapter.clear();
         Util.hideKeyboard(binding.keyword);
         DanmakuSearchRequestOwner.Token token = requests.begin();
-        DanmakuApi.newCall(binding.keyword.getText().toString().trim(), player.getMetadata().artist.toString().trim(), requests.tag()).enqueue(new Callback() {
-            @Override
-            public void onResponse(@NonNull Call call, @NonNull Response response) {
-                handleResponse(token, response);
-            }
+        try {
+            DanmakuApi.newCall(binding.keyword.getText().toString().trim(), player.getMetadata().artist.toString().trim(), requests.tag()).enqueue(new Callback() {
+                @Override
+                public void onResponse(@NonNull Call call, @NonNull Response response) {
+                    handleResponse(token, response);
+                }
 
-            @Override
-            public void onFailure(@NonNull Call call, @NonNull IOException e) {
-                post(token, () -> onError(e));
-            }
-        });
+                @Override
+                public void onFailure(@NonNull Call call, @NonNull IOException e) {
+                    post(token, () -> onError(e));
+                }
+            });
+        } catch (Exception e) {
+            post(token, () -> onError(e));
+        }
     }
 
     private void handleResponse(DanmakuSearchRequestOwner.Token token, Response response) {
         try {
             List<Danmaku> items = Danmaku.arrayFrom(response.body().string());
-            if (items.isEmpty()) throw new Exception(ResUtil.getString(R.string.error_empty));
             post(token, () -> onSuccess(items));
         } catch (Exception e) {
             post(token, () -> onError(e));
@@ -150,13 +169,15 @@ public final class DanmakuSearchDialog extends BaseBottomSheetDialog implements 
 
     private void onSuccess(List<Danmaku> items) {
         adapter.addAll(items);
-        hideProgress(items.isEmpty());
-        binding.recycler.requestFocus();
+        boolean empty = items.isEmpty();
+        if (empty) binding.emptyText.setText(R.string.danmaku_search_empty);
+        hideProgress(empty);
+        if (!empty) binding.recycler.requestFocus();
     }
 
     private void onError(Exception e) {
         hideProgress(true);
-        Notify.show(e.getMessage());
+        binding.emptyText.setText(e.getMessage() == null ? getString(R.string.danmaku_search_empty) : e.getMessage());
     }
 
     @Override

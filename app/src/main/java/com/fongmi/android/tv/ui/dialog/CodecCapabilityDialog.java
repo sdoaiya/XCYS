@@ -62,7 +62,7 @@ public final class CodecCapabilityDialog {
     }
 
     private void show() {
-        dialog = LightDialog.create(activity, activity.getString(R.string.codec_capability_title), createContent(), activity.getString(R.string.codec_capability_copy), v -> copy(), activity.getString(R.string.dialog_negative), null);
+        dialog = LightDialog.createDark(activity, activity.getString(R.string.codec_capability_title), createContent(), activity.getString(R.string.codec_capability_copy), v -> copy(), activity.getString(R.string.dialog_negative), null);
         update(true);
         dialog.show();
         applySize();
@@ -74,7 +74,7 @@ public final class CodecCapabilityDialog {
 
         MaterialTextView note = new MaterialTextView(activity);
         note.setText("芯片 " + chipText());
-        note.setTextColor(Color.parseColor("#5F6368"));
+        note.setTextColor(Color.parseColor("#A9B1A8"));
         note.setTextSize(12);
         note.setLineSpacing(0, 1.12f);
         LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -86,8 +86,8 @@ public final class CodecCapabilityDialog {
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         search.setHint(R.string.codec_capability_search);
         search.setTextSize(14);
-        search.setTextColor(Color.parseColor("#202124"));
-        search.setHintTextColor(Color.parseColor("#7A7F85"));
+        search.setTextColor(Color.parseColor("#E3E7E2"));
+        search.setHintTextColor(Color.parseColor("#7A827A"));
         search.setPadding(ResUtil.dp2px(12), 0, ResUtil.dp2px(12), 0);
         search.setBackground(searchBackground());
         search.addTextChangedListener(new TextWatcher() {
@@ -196,17 +196,17 @@ public final class CodecCapabilityDialog {
 
     private GradientDrawable searchBackground() {
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(Color.parseColor("#F8F9FA"));
+        drawable.setColor(Color.parseColor("#262B26"));
         drawable.setCornerRadius(ResUtil.dp2px(6));
-        drawable.setStroke(ResUtil.dp2px(1), Color.parseColor("#DADCE0"));
+        drawable.setStroke(ResUtil.dp2px(1), Color.parseColor("#3C443C"));
         return drawable;
     }
 
     private GradientDrawable reportBackground() {
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(Color.parseColor("#F8F9FA"));
+        drawable.setColor(Color.parseColor("#262B26"));
         drawable.setCornerRadius(ResUtil.dp2px(6));
-        drawable.setStroke(ResUtil.dp2px(1), Color.parseColor("#E0E3E7"));
+        drawable.setStroke(ResUtil.dp2px(1), Color.parseColor("#333B33"));
         return drawable;
     }
 
@@ -268,7 +268,7 @@ public final class CodecCapabilityDialog {
     private void addHeader(String text) {
         MaterialTextView header = new MaterialTextView(activity);
         header.setText(text);
-        header.setTextColor(Color.parseColor("#5F6368"));
+        header.setTextColor(Color.parseColor("#A9B1A8"));
         header.setTextSize(13);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setSingleLine(true);
@@ -323,9 +323,9 @@ public final class CodecCapabilityDialog {
     }
 
     private void styleItem(MaterialButton item, boolean selected, boolean related, boolean risk, boolean focused) {
-        int textColor = risk ? Color.parseColor("#A50E0E") : selected ? Color.parseColor("#174EA6") : related ? Color.parseColor("#137333") : Color.parseColor("#202124");
-        int bgColor = risk ? Color.parseColor("#FCE8E6") : selected ? Color.parseColor("#D2E3FC") : related ? Color.parseColor("#E6F4EA") : focused ? Color.parseColor("#F8F9FA") : Color.WHITE;
-        int strokeColor = focused ? Color.parseColor("#202124") : risk ? Color.parseColor("#D93025") : selected ? Color.parseColor("#1A73E8") : related ? Color.parseColor("#34A853") : Color.parseColor("#DADCE0");
+        int textColor = risk ? Color.parseColor("#F2B8B5") : selected ? Color.parseColor("#8FD694") : related ? Color.parseColor("#9CCFA4") : Color.parseColor("#E3E7E2");
+        int bgColor = risk ? Color.parseColor("#3A2523") : selected ? Color.parseColor("#28402F") : related ? Color.parseColor("#263A2A") : focused ? Color.parseColor("#2F352F") : Color.parseColor("#232823");
+        int strokeColor = focused ? Color.parseColor("#E3E7E2") : risk ? Color.parseColor("#E57373") : selected ? Color.parseColor("#8FD694") : related ? Color.parseColor("#5FA86A") : Color.parseColor("#3C443C");
         item.setTextColor(ColorStateList.valueOf(textColor));
         item.setBackgroundTintList(ColorStateList.valueOf(bgColor));
         item.setStrokeColor(ColorStateList.valueOf(strokeColor));
@@ -357,9 +357,9 @@ public final class CodecCapabilityDialog {
 
     private void styleTab(@NonNull MaterialButton button, boolean selected) {
         boolean focused = button.isFocused();
-        button.setTextColor(ContextCompat.getColorStateList(activity, selected || focused ? R.color.dialog_primary_button_text : R.color.dialog_outlined_button_text));
-        button.setBackgroundTintList(ContextCompat.getColorStateList(activity, selected || focused ? R.color.dialog_primary_button_bg : R.color.dialog_outlined_button_bg));
-        button.setStrokeColor(ContextCompat.getColorStateList(activity, R.color.dialog_outlined_button_stroke));
+        button.setTextColor(ContextCompat.getColorStateList(activity, selected || focused ? R.color.dark_dialog_primary_button_text : R.color.dark_dialog_outlined_button_text));
+        button.setBackgroundTintList(ContextCompat.getColorStateList(activity, selected || focused ? R.color.dark_dialog_primary_button_bg : R.color.dark_dialog_outlined_button_bg));
+        button.setStrokeColor(ContextCompat.getColorStateList(activity, R.color.dark_dialog_outlined_button_stroke));
         button.setStrokeWidth(selected || focused ? 0 : ResUtil.dp2px(1));
     }
 

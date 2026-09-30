@@ -23,6 +23,7 @@
         <item name="android:colorAccent">@color/theme_primary</item>
         <item name="android:statusBarColor">@color/transparent</item>
         <item name="android:navigationBarColor">@color/transparent</item>
+        <item name="android:windowContentTransitions">true</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.WebTV.BottomSheet</item>
         <item name="android:windowAnimationStyle">@style/Animation.WebTV.Window</item>
@@ -90,7 +91,7 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
-        <item name="android:textColor">@color/yellow</item>
+        <item name="android:textColor">@color/selector_control_text</item>
         <item name="android:textSize">14sp</item>
         <item name="android:gravity">center</item>
         <item name="android:minWidth">48dp</item>
@@ -107,10 +108,10 @@
     <style name="ControlSheetTitle">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">13dp</item>
-        <item name="android:layout_marginBottom">7dp</item>
+        <item name="android:layout_marginTop">@dimen/spacing_12</item>
+        <item name="android:layout_marginBottom">@dimen/spacing_sm</item>
         <item name="android:textColor">@color/white_70</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">12sp</item>
         <item name="android:textStyle">bold</item>
     </style>
 
@@ -162,14 +163,14 @@
 
     <style name="Widget.WebTV.SettingValue" parent="">
         <item name="android:textAppearance">@style/TextAppearance.WebTV.Body</item>
-        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:textColor">@color/white</item>
         <item name="android:singleLine">true</item>
         <item name="android:ellipsize">end</item>
     </style>
 
     <style name="Widget.WebTV.SettingSummary" parent="">
         <item name="android:textAppearance">@style/TextAppearance.WebTV.Caption</item>
-        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:textColor">@color/white_80</item>
     </style>
 
 </resources>

@@ -50,7 +50,7 @@ public final class CspWarmupDialog {
     private static void show(Context context, FragmentManager manager, Runnable callback) {
         if (manager == null || manager.isStateSaved()) return;
         Dialog[] holder = new Dialog[1];
-        holder[0] = LightDialog.create(context, null, createPanel(context, manager, callback, holder));
+        holder[0] = LightDialog.createDark(context, null, createPanel(context, manager, callback, holder));
         holder[0].show();
     }
 
@@ -65,7 +65,7 @@ public final class CspWarmupDialog {
 
         MaterialTextView title = new MaterialTextView(context);
         title.setText(R.string.setting_csp_warmup);
-        title.setTextColor(Color.parseColor("#202124"));
+        title.setTextColor(Color.parseColor("#E3E7E2"));
         title.setTextSize(18);
         title.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
@@ -196,8 +196,8 @@ public final class CspWarmupDialog {
         boolean enabled = Setting.isCspWarmup();
         button.setText(enabled ? R.string.setting_enable : R.string.setting_disable);
         button.setAlpha(enabled ? 1.0f : 0.65f);
-        button.setTextColor(ContextCompat.getColorStateList(context, R.color.dialog_tonal_button_text));
-        button.setBackgroundTintList(ContextCompat.getColorStateList(context, R.color.dialog_tonal_button_bg));
+        button.setTextColor(ContextCompat.getColorStateList(context, R.color.dark_dialog_tonal_button_text));
+        button.setBackgroundTintList(ContextCompat.getColorStateList(context, R.color.dark_dialog_tonal_button_bg));
         button.setStrokeWidth(0);
     }
 
@@ -222,11 +222,11 @@ public final class CspWarmupDialog {
 
     private static void styleModeButton(MaterialButton button, boolean selected) {
         Context context = button.getContext();
-        ColorStateList bg = ContextCompat.getColorStateList(context, selected ? R.color.dialog_tonal_button_bg : R.color.dialog_outlined_button_bg);
-        ColorStateList fg = ContextCompat.getColorStateList(context, selected ? R.color.dialog_tonal_button_text : R.color.dialog_outlined_button_text);
+        ColorStateList bg = ContextCompat.getColorStateList(context, selected ? R.color.dark_dialog_tonal_button_bg : R.color.dark_dialog_outlined_button_bg);
+        ColorStateList fg = ContextCompat.getColorStateList(context, selected ? R.color.dark_dialog_tonal_button_text : R.color.dark_dialog_outlined_button_text);
         button.setBackgroundTintList(bg);
         button.setTextColor(fg);
-        button.setStrokeColor(ContextCompat.getColorStateList(context, R.color.dialog_outlined_button_stroke));
+        button.setStrokeColor(ContextCompat.getColorStateList(context, R.color.dark_dialog_outlined_button_stroke));
         button.setStrokeWidth(selected ? 0 : dp(context, 1));
     }
 

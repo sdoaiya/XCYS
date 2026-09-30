@@ -53,17 +53,22 @@
         <item name="android:taskOpenExitAnimation">@anim/webtv_exit</item>
     </style>
 
-    <!-- WebTV type scale: textSize-only tokens so weight/color stay per-view -->
+    <!-- WebTV type scale: textSize tokens + weight discipline (Display/Headline semibold-ish, Title medium) -->
     <style name="TextAppearance.WebTV.Display" parent="">
         <item name="android:textSize">22sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textFontWeight">600</item>
     </style>
 
     <style name="TextAppearance.WebTV.Headline" parent="">
         <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textFontWeight">600</item>
     </style>
 
     <style name="TextAppearance.WebTV.Title" parent="">
         <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
     <style name="TextAppearance.WebTV.Body" parent="">
@@ -106,6 +111,18 @@
         <item name="colorError">#B3261E</item>
         <item name="colorPrimary">@color/theme_green_dark</item>
         <item name="isLightTheme">true</item>
+    </style>
+
+    <style name="ThemeOverlay.XCTV.DarkDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:colorBackground">@color/dialog_dark_surface</item>
+        <item name="colorSurface">@color/dialog_dark_surface</item>
+        <item name="colorOnSurface">@color/dialog_dark_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/dialog_dark_on_surface_variant</item>
+        <item name="colorSurfaceVariant">@color/dialog_dark_surface_container</item>
+        <item name="colorOutlineVariant">@color/dialog_dark_outline</item>
+        <item name="colorError">@color/download_error</item>
+        <item name="colorPrimary">@color/dialog_dark_primary</item>
+        <item name="isLightTheme">false</item>
     </style>
 
 </resources>

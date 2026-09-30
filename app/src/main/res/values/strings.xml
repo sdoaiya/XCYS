@@ -630,7 +630,6 @@ XCTV is a player shell. It does not include content sources. Please use lawful c
     <string name="error_play_parse">Unable to parse url</string>
     <string name="error_play_drm">This device does not support the required DRM scheme</string>
     <string name="error_play_url">Unable to load url</string>
-    <string name="error_dependency_insecure">This source uses an HTTP JAR and was blocked. No trust prompt will appear. Switch to an HTTPS source or contact its provider.</string>
     <string name="error_play_player">Player initialization failed, please try again</string>
     <string name="desc_back">Back</string>
     <string name="desc_cast">Cast to TV</string>
@@ -652,6 +651,25 @@ XCTV is a player shell. It does not include content sources. Please use lawful c
     <string name="error_play_tvbus">Error code: <xliff:g name="name">%s</xliff:g></string>
     <string name="error_detail">No play data</string>
     <string name="error_empty">Nothing here 👀</string>
+    <string name="play_error_switch_line">Switch line</string>
+    <string name="play_error_retry_hint">Playback failed. Tap message to retry</string>
+    <string name="menu_refresh">Refresh</string>
+    <string name="error_retry">Retry</string>
+    <string name="danmaku_search_empty">No danmaku found. Try a different keyword</string>
+    <string name="danmaku_api_missing">No danmaku API configured for this source. Set one in Danmaku settings</string>
+    <string name="clipboard_edit_title">Edit clipboard</string>
+    <string name="clipboard_insert">Insert</string>
+    <string name="clipboard_edit">Edit</string>
+    <string name="clipboard_delete">Delete</string>
+    <string name="clipboard_copy">Copy</string>
+    <string name="clipboard_empty">No clipboard items</string>
+    <string name="clipboard_focus_input">Tap an input field first</string>
+    <string name="clipboard_select_content">Select clipboard content</string>
+    <string name="clipboard_select_one">Select one item</string>
+    <string name="clipboard_select_delete">Select items to delete</string>
+    <string name="clipboard_copied">Copied</string>
+    <string name="clipboard_desc">Clipboard</string>
+    <string name="clipboard_content_hint">Clipboard content</string>
 
     <!-- Update -->
     <string name="update_version">New version <xliff:g name="name">%s</xliff:g></string>

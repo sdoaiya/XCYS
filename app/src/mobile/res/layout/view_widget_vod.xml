@@ -5,19 +5,55 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/error"
+    <androidx.appcompat.widget.LinearLayoutCompat
+        android:id="@+id/errorPanel"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|center"
         android:layout_marginTop="@dimen/spacing_lg"
         android:background="@drawable/shape_widget"
-        android:gravity="center"
-        android:textColor="@color/white"
-        android:textAppearance="@style/TextAppearance.WebTV.Body"
+        android:contentDescription="@string/play_error_retry_hint"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:visibility="gone"
-        tools:text="@string/error_play_url"
-        tools:visibility="visible" />
+        tools:visibility="visible">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/error"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:maxWidth="260dp"
+            android:paddingStart="@dimen/spacing_sm"
+            android:paddingTop="@dimen/spacing_12"
+            android:paddingEnd="@dimen/spacing_sm"
+            android:paddingBottom="@dimen/spacing_12"
+            android:textColor="@color/white"
+            android:textAppearance="@style/TextAppearance.WebTV.Body"
+            tools:text="@string/error_play_url" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="18dp"
+            android:background="@color/white_30" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/errorSwitch"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:padding="@dimen/spacing_12"
+            android:text="@string/play_error_switch_line"
+            android:textColor="?attr/colorPrimary"
+            android:textAppearance="@style/TextAppearance.WebTV.Body" />
+
+    </androidx.appcompat.widget.LinearLayoutCompat>
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/seek"

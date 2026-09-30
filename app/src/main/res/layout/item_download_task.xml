@@ -68,8 +68,8 @@
             android:layout_height="4dp"
             android:layout_marginTop="14dp"
             android:indeterminate="false"
-            app:indicatorColor="@color/theme_green"
-            app:trackColor="@color/theme_green_light"
+            app:indicatorColor="@color/download_progress"
+            app:trackColor="@color/download_progress_track"
             app:trackCornerRadius="4dp" />
 
         <LinearLayout
@@ -85,13 +85,6 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:textAppearance="@style/TextAppearance.WebTV.Caption"
-                android:textColor="?attr/colorOnSurfaceVariant" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/download_item_action_hint"
-                android:textAppearance="@style/TextAppearance.WebTV.Micro"
                 android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
 

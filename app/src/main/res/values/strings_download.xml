@@ -26,6 +26,9 @@
     <string name="download_active_label">进行中</string>
     <string name="download_completed_label">已完成</string>
     <string name="download_concurrency">最多 2 个同时下载</string>
+    <string name="download_concurrency_live">同时下载 %1$d / 2</string>
+    <string name="download_view">查看分集</string>
+    <string name="download_folder_delete_confirm">删除该视频的全部 %1$d 个下载任务及本地文件？</string>
     <string name="download_filter_all">全部</string>
     <string name="download_filter_active">进行中</string>
     <string name="download_filter_completed">已完成</string>
@@ -38,7 +41,6 @@
     <string name="download_size_pair">%1$s / %2$s</string>
     <string name="download_size_downloaded">已下载 %1$s</string>
     <string name="download_size_waiting">等待开始</string>
-    <string name="download_item_action_hint">点击管理</string>
     <plurals name="download_task_count">
         <item quantity="one">共 %1$d 项任务</item>
         <item quantity="other">共 %1$d 项任务</item>

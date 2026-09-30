@@ -7,12 +7,15 @@
     <color name="theme_green_dark">#2E7D32</color>
     <color name="theme_green_light">#C8E6C9</color>
     <color name="theme_green_surface">#F1F8E9</color>
-    <color name="download_state">#52615A</color>
-    <color name="download_state_surface">#EEF2EF</color>
-    <color name="download_error">#B3261E</color>
-    <color name="download_error_surface">#FCE8E6</color>
-    <color name="download_summary_text">#1C271F</color>
-    <color name="download_summary_muted">#52615A</color>
+    <!-- Download surfaces live on the forced-night canvas; values are dark-first -->
+    <color name="download_state">#C9D1C7</color>
+    <color name="download_state_surface">#2A2F2A</color>
+    <color name="download_error">#F2B8B5</color>
+    <color name="download_error_surface">#3A2523</color>
+    <color name="download_summary_text">#E3E7E2</color>
+    <color name="download_summary_muted">#A9B1A8</color>
+    <color name="download_progress">#8FD694</color>
+    <color name="download_progress_track">#2F342F</color>
     <color name="black_05">#0D000000</color>
     <color name="black_10">#1A000000</color>
     <color name="black_15">#26000000</color>
@@ -46,5 +49,15 @@
     <color name="grey_700">#616161</color>
     <color name="grey_800">#424242</color>
     <color name="yellow_500">#FFEB3B</color>
+
+    <!-- Dark dialog palette (ThemeOverlay.XCTV.DarkDialog / LightDialog dark variant) -->
+    <color name="dialog_dark_surface">#1D221D</color>
+    <color name="dialog_dark_surface_container">#262B26</color>
+    <color name="dialog_dark_surface_container_high">#2F352F</color>
+    <color name="dialog_dark_on_surface">#E3E7E2</color>
+    <color name="dialog_dark_on_surface_variant">#A9B1A8</color>
+    <color name="dialog_dark_outline">#3C443C</color>
+    <color name="dialog_dark_primary">#8FD694</color>
+    <color name="dialog_dark_on_primary">#0E140E</color>
 
 </resources>

@@ -212,6 +212,12 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
         start(activity, SiteApi.PUSH, "file://" + path, name);
     }
 
+    public static void file(FragmentActivity activity, String path, String title) {
+        if (TextUtils.isEmpty(path) || !isPlayableFilePath(activity, path)) return;
+        String name = TextUtils.isEmpty(title) ? new File(path).getName() : title;
+        start(activity, SiteApi.PUSH, "file://" + path, name);
+    }
+
     public static void download(Activity activity, String taskId, String url, String name, String format, Map<String, String> headers) {
         Intent intent = new Intent(activity, VideoActivity.class);
         intent.putExtra("key", SiteApi.PUSH);
@@ -236,7 +242,7 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
                 return false;
             }
         } else if (value.startsWith("/proc/") || value.startsWith("/system/")) return false;
-        return lower.endsWith(".mp4") || lower.endsWith(".mkv") || lower.endsWith(".avi") || lower.endsWith(".ts") || lower.endsWith(".m3u8") || lower.endsWith(".flv") || lower.endsWith(".mp3") || lower.endsWith(".flac") || lower.endsWith(".m4a") || lower.endsWith(".wav") || lower.endsWith(".webm") || lower.endsWith(".mov") || lower.endsWith(".m2ts") || lower.endsWith(".rmvb") || lower.endsWith(".wmv") || lower.endsWith(".mpg") || lower.endsWith(".mpeg");
+        return lower.endsWith(".mp4") || lower.endsWith(".mkv") || lower.endsWith(".avi") || lower.endsWith(".ts") || lower.endsWith(".m3u8") || lower.endsWith(".flv") || lower.endsWith(".mp3") || lower.endsWith(".flac") || lower.endsWith(".m4a") || lower.endsWith(".wav") || lower.endsWith(".webm") || lower.endsWith(".mov") || lower.endsWith(".m2ts") || lower.endsWith(".rmvb") || lower.endsWith(".wmv") || lower.endsWith(".mpg") || lower.endsWith(".mpeg") || lower.endsWith(".media");
     }
 
     public static void cast(Activity activity, History history) {
@@ -1429,6 +1435,7 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
     private void showError(String text) {
         mBinding.widget.error.setVisibility(View.VISIBLE);
         mBinding.widget.text.setText(text);
+        mBinding.widget.error.setOnClickListener(view -> onRefresh());
         hideProgress();
     }
 

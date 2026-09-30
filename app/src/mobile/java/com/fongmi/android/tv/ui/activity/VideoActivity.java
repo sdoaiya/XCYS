@@ -7,12 +7,14 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.text.style.ClickableSpan;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,6 +26,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.app.ActivityOptionsCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentActivity;
@@ -222,6 +225,12 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         start(activity, SiteApi.PUSH, "file://" + path, name);
     }
 
+    public static void file(FragmentActivity activity, String path, String title) {
+        if (TextUtils.isEmpty(path) || !isPlayableFilePath(activity, path)) return;
+        String name = TextUtils.isEmpty(title) ? new File(path).getName() : title;
+        start(activity, SiteApi.PUSH, "file://" + path, name);
+    }
+
     public static void download(Activity activity, String taskId, String url, String name, String format, Map<String, String> headers) {
         Intent intent = new Intent(activity, VideoActivity.class);
         intent.putExtra("key", SiteApi.PUSH);
@@ -246,7 +255,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 return false;
             }
         } else if (value.startsWith("/proc/") || value.startsWith("/system/")) return false;
-        return lower.endsWith(".mp4") || lower.endsWith(".mkv") || lower.endsWith(".avi") || lower.endsWith(".ts") || lower.endsWith(".m3u8") || lower.endsWith(".flv") || lower.endsWith(".mp3") || lower.endsWith(".flac") || lower.endsWith(".m4a") || lower.endsWith(".wav") || lower.endsWith(".webm") || lower.endsWith(".mov") || lower.endsWith(".m2ts") || lower.endsWith(".rmvb") || lower.endsWith(".wmv") || lower.endsWith(".mpg") || lower.endsWith(".mpeg");
+        return lower.endsWith(".mp4") || lower.endsWith(".mkv") || lower.endsWith(".avi") || lower.endsWith(".ts") || lower.endsWith(".m3u8") || lower.endsWith(".flv") || lower.endsWith(".mp3") || lower.endsWith(".flac") || lower.endsWith(".m4a") || lower.endsWith(".wav") || lower.endsWith(".webm") || lower.endsWith(".mov") || lower.endsWith(".m2ts") || lower.endsWith(".rmvb") || lower.endsWith(".wmv") || lower.endsWith(".mpg") || lower.endsWith(".mpeg") || lower.endsWith(".media");
     }
 
     public static void cast(Activity activity, History history) {
@@ -274,6 +283,15 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect) {
+        activity.startActivity(createIntent(activity, key, id, name, pic, mark, collect));
+    }
+
+    public static void start(Activity activity, View poster, String key, String id, String name, String pic, String mark) {
+        Intent intent = createIntent(activity, key, id, name, pic, mark, false);
+        activity.startActivity(intent, ActivityOptionsCompat.makeSceneTransitionAnimation(activity, poster, "poster").toBundle());
+    }
+
+    private static Intent createIntent(Activity activity, String key, String id, String name, String pic, String mark, boolean collect) {
         Intent intent = new Intent(activity, VideoActivity.class);
         intent.putExtra("collect", collect);
         intent.putExtra("mark", mark);
@@ -281,7 +299,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         intent.putExtra("pic", ImgUtil.cache(pic));
         intent.putExtra("key", key);
         intent.putExtra("id", id);
-        activity.startActivity(intent);
+        return intent;
     }
 
     private String getName() {
@@ -431,14 +449,28 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mBinding.content.setOnClickListener(view -> onContent());
         mBinding.reverse.setOnClickListener(view -> onReverse());
         mBinding.director.setOnClickListener(view -> onDirector());
-        mBinding.name.setOnLongClickListener(view -> onChange());
+        mBinding.name.setOnLongClickListener(view -> {
+            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            return onChange();
+        });
         mBinding.content.setOnLongClickListener(view -> onCopy());
+        mBinding.widget.error.setOnClickListener(view -> onRefresh());
+        mBinding.widget.errorSwitch.setOnClickListener(view -> onSwitchLine());
         mBinding.control.back.setOnClickListener(view -> onBack());
         mBinding.control.cast.setOnClickListener(view -> onCast());
         mBinding.control.info.setOnClickListener(view -> onInfo());
-        mBinding.control.keep.setOnClickListener(view -> onKeep());
-        mBinding.keepPill.setOnClickListener(view -> onKeep());
-        mBinding.downloadPill.setOnClickListener(view -> com.fongmi.android.tv.ui.dialog.DownloadEpisodesDialog.show(this, VodConfig.getCid(), getKey(), getId(), getName(), safeFlag(), safeEpisode(), isUseParse()));
+        mBinding.control.keep.setOnClickListener(view -> {
+            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            onKeep();
+        });
+        mBinding.keepPill.setOnClickListener(view -> {
+            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            onKeep();
+        });
+        mBinding.downloadPill.setOnClickListener(view -> {
+            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            com.fongmi.android.tv.ui.dialog.DownloadEpisodesDialog.show(this, VodConfig.getCid(), getKey(), getId(), getName(), safeFlag(), safeEpisode(), isUseParse());
+        });
         mBinding.control.play.setOnClickListener(view -> checkPlay());
         mBinding.control.next.setOnClickListener(view -> checkNext());
         mBinding.control.prev.setOnClickListener(view -> checkPrev());
@@ -1369,14 +1401,19 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private void showError(String text) {
-        mBinding.widget.error.setVisibility(View.VISIBLE);
+        mBinding.widget.errorPanel.setVisibility(View.VISIBLE);
         mBinding.widget.error.setText(text);
         hideProgress();
     }
 
     private void hideError() {
-        mBinding.widget.error.setVisibility(View.GONE);
+        mBinding.widget.errorPanel.setVisibility(View.GONE);
         mBinding.widget.error.setText("");
+    }
+
+    private void onSwitchLine() {
+        if (isFullscreen()) exitFullscreen();
+        App.post(() -> mBinding.flag.requestRectangleOnScreen(new Rect(0, 0, mBinding.flag.getWidth(), mBinding.flag.getHeight()), true), 320);
     }
 
     private void showDanmaku() {
@@ -1668,6 +1705,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         player().reset();
         player().stop();
         showError(msg);
+        showControl();
         startFlow();
     }
 

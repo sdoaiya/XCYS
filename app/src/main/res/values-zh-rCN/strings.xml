@@ -553,7 +553,6 @@ XCTV 是播放器壳子，不内置内容源，请使用合法配置。</string>
     <string name="error_play_parse">播放地址解析失败</string>
     <string name="error_play_drm">此设备不支持所需的 DRM scheme</string>
     <string name="error_play_url">播放地址加载失败</string>
-    <string name="error_dependency_insecure">该线路使用 HTTP JAR，已安全拦截，因此不会弹出信任确认。请更换 HTTPS 线路或联系源提供者。</string>
     <string name="error_play_player">播放器初始化失败，请重试</string>
     <string name="desc_back">返回</string>
     <string name="desc_cast">投播到电视</string>
@@ -574,7 +573,26 @@ XCTV 是播放器壳子，不内置内容源，请使用合法配置。</string>
     <string name="error_play_timeout">连接超时</string>
     <string name="error_play_tvbus">错误代码：<xliff:g name="name">%s</xliff:g></string>
     <string name="error_detail">暂无播放数据</string>
-    <string name="error_empty">这里什麽都没有 👀</string>
+    <string name="error_empty">这里什么都没有 👀</string>
+    <string name="play_error_switch_line">换线路</string>
+    <string name="play_error_retry_hint">播放失败，点击消息重试</string>
+    <string name="menu_refresh">刷新</string>
+    <string name="error_retry">重试</string>
+    <string name="danmaku_search_empty">没有找到相关弹幕，换个关键词试试</string>
+    <string name="danmaku_api_missing">当前源未配置弹幕接口，可在弹幕设置中手动填写 API 地址</string>
+    <string name="clipboard_edit_title">编辑剪贴板</string>
+    <string name="clipboard_insert">插入</string>
+    <string name="clipboard_edit">编辑</string>
+    <string name="clipboard_delete">删除</string>
+    <string name="clipboard_copy">复制</string>
+    <string name="clipboard_empty">暂无剪贴内容</string>
+    <string name="clipboard_focus_input">请先点一下输入框</string>
+    <string name="clipboard_select_content">请选择剪贴内容</string>
+    <string name="clipboard_select_one">请选择一条内容</string>
+    <string name="clipboard_select_delete">请选择要删除的内容</string>
+    <string name="clipboard_copied">已复制</string>
+    <string name="clipboard_desc">剪贴板</string>
+    <string name="clipboard_content_hint">剪贴内容</string>
 
     <!-- Update -->
     <string name="update_version">发现新版本 <xliff:g name="name">%s</xliff:g></string>

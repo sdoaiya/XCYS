@@ -12,7 +12,8 @@
     <item
         android:id="@+id/refresh"
         android:icon="@drawable/ic_action_refresh"
-        android:title="@string/live_refresh"
+        android:title="@string/menu_refresh"
+        app:iconTint="@color/white"
         app:showAsAction="always" />
 
     <item
@@ -31,7 +32,7 @@
 
     <item
         android:id="@+id/downloads"
-        android:icon="@drawable/ic_sync_download"
+        android:icon="@drawable/ic_download"
         android:title="@string/download_title"
         app:iconTint="@color/white"
         app:showAsAction="always" />

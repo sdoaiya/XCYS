@@ -22,7 +22,6 @@ import com.fongmi.android.tv.ui.activity.LiveActivity;
 import com.fongmi.android.tv.ui.activity.SearchActivity;
 import com.fongmi.android.tv.ui.activity.VideoActivity;
 import com.fongmi.android.tv.utils.FamilyFilter;
-import com.fongmi.android.tv.utils.DependencyTrust;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.web.WebHomeInlineVodStore;
@@ -231,7 +230,6 @@ public class HomeWebBridge {
         final String playUrl = url;
         final String playTitle = TextUtils.isEmpty(title) ? playUrl : title;
         SpiderDebug.log("webhome", "player.playUrl title=%s url=%s", playTitle, playUrl);
-        if (!trusted && !DependencyTrust.confirmPlay(controller.getTrustedOrigin(), playUrl)) return "{}";
         App.post(() -> VideoActivity.start(activity, SiteApi.PUSH, playUrl, playTitle));
         return "{}";
     }
@@ -392,7 +390,6 @@ public class HomeWebBridge {
         if (TextUtils.isEmpty(url)) throw new IllegalArgumentException("url不能为空");
         final String playUrl = stripPush(url.trim());
         final String playTitle = TextUtils.isEmpty(title) ? playUrl : title;
-        if (!trusted && !DependencyTrust.confirmPlay(controller.getTrustedOrigin(), playUrl)) return "{}";
         SpiderDebug.log("webhome", "pan.play type=%s title=%s url=%s", SiteApi.PUSH, playTitle, playUrl);
         App.post(() -> VideoActivity.start(activity, SiteApi.PUSH, playUrl, playTitle, pic));
         return "{}";

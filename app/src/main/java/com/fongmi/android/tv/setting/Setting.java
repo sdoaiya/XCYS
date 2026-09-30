@@ -379,7 +379,7 @@ public class Setting {
     }
 
     public static String getLanguage() {
-        return DisplaySettings.normalizeLanguage(Prefers.getString("language", DisplaySettings.LANGUAGE_ENGLISH));
+        return DisplaySettings.normalizeLanguage(Prefers.getString("language", DisplaySettings.LANGUAGE_SIMPLIFIED));
     }
 
     public static void putLanguage(String language) {

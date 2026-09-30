@@ -24,9 +24,24 @@ public class Danmaku {
     private boolean selected;
 
     public static List<Danmaku> arrayFrom(String str) {
-        Type listType = new TypeToken<List<Danmaku>>() {}.getType();
-        List<Danmaku> items = App.gson().fromJson(str, listType);
+        List<Danmaku> items = App.gson().fromJson(str, new TypeToken<List<Danmaku>>() {}.getType());
+        if (items == null || items.isEmpty()) items = fromWrapped(str);
         return items == null ? Collections.emptyList() : items;
+    }
+
+    private static List<Danmaku> fromWrapped(String str) {
+        try {
+            com.google.gson.JsonObject root = App.gson().fromJson(str, com.google.gson.JsonObject.class);
+            if (root == null) return null;
+            for (String key : new String[]{"list", "data", "danmus", "danmaku", "items", "result"}) {
+                if (root.has(key) && root.get(key).isJsonArray()) {
+                    List<Danmaku> items = App.gson().fromJson(root.get(key), new TypeToken<List<Danmaku>>() {}.getType());
+                    if (items != null && !items.isEmpty()) return items;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 
     public static Danmaku from(String path) {

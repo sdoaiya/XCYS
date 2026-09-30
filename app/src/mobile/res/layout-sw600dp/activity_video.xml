@@ -118,6 +118,7 @@
                             android:layout_height="198dp"
                             android:background="@color/black_20"
                             android:scaleType="centerCrop"
+                            android:transitionName="poster"
                             app:shapeAppearanceOverlay="@style/Vod.Grid.Large" />
 
                         <androidx.appcompat.widget.LinearLayoutCompat

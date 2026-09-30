@@ -117,6 +117,7 @@
                             android:layout_height="144dp"
                             android:background="@color/black_20"
                             android:scaleType="centerCrop"
+                            android:transitionName="poster"
                             app:shapeAppearanceOverlay="@style/Vod.Grid.Large" />
 
                         <androidx.appcompat.widget.LinearLayoutCompat
@@ -313,10 +314,11 @@
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/reverse"
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
+                            android:layout_width="@dimen/touch_target"
+                            android:layout_height="@dimen/touch_target"
                             android:layout_marginStart="@dimen/spacing_sm"
                             android:background="?attr/selectableItemBackgroundBorderless"
+                            android:scaleType="center"
                             android:src="@drawable/ic_action_reverse"
                             android:visibility="gone"
                             tools:visibility="visible" />
@@ -328,9 +330,10 @@
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/more"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
+                            android:layout_width="@dimen/touch_target"
+                            android:layout_height="@dimen/touch_target"
                             android:background="?attr/selectableItemBackgroundBorderless"
+                            android:scaleType="center"
                             android:src="@drawable/ic_action_more"
                             android:visibility="gone"
                             tools:visibility="visible" />

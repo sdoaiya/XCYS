@@ -9,4 +9,10 @@
         android:layout_height="match_parent"
         android:scaleType="centerCrop" />
 
+    <!-- 全局壁纸压暗层：亮色壁纸上保证前景文字可读 -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#B3000000" />
+
 </FrameLayout>

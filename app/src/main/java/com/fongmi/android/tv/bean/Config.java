@@ -87,9 +87,16 @@ public class Config {
         AppDatabase.get().getConfigDao().delete(url, type);
     }
 
+    public static final String DEFAULT_VOD_URL = "https://9763.kstore.space/aowu.json";
+
     public static Config vod() {
         Config item = AppDatabase.get().getConfigDao().findOne(0);
-        return item == null ? create(0) : item;
+        if (item == null) {
+            Config config = create(0);
+            config.setUrl(DEFAULT_VOD_URL);
+            return config;
+        }
+        return item;
     }
 
     public static Config live() {
