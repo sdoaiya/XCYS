@@ -44,7 +44,7 @@ public class EpisodeGridDialog extends BaseBottomSheetDialog {
     }
 
     public EpisodeGridDialog episodes(List<Episode> episodes) {
-        this.episodes = episodes;
+        this.episodes = episodes == null ? null : new ArrayList<>(episodes);
         return this;
     }
 
@@ -83,6 +83,7 @@ public class EpisodeGridDialog extends BaseBottomSheetDialog {
     }
 
     private void setTitles() {
+        titles.clear();
         if (reverse) for (int i = episodes.size(); i > 0; i -= itemCount) titles.add(i + " - " + Math.max(i - itemCount - 1, 1));
         else for (int i = 0; i < episodes.size(); i += itemCount) titles.add((i + 1) + " - " + Math.min(i + itemCount, episodes.size()));
     }
@@ -111,12 +112,14 @@ public class EpisodeGridDialog extends BaseBottomSheetDialog {
         @NonNull
         @Override
         public Fragment createFragment(int position) {
-            return EpisodeFragment.newInstance(spanCount, episodes.subList(position * itemCount, Math.min(position * itemCount + itemCount, episodes.size())));
+            int from = position * itemCount;
+            int to = Math.min(from + itemCount, episodes.size());
+            return EpisodeFragment.newInstance(spanCount, from < to ? episodes.subList(from, to) : new ArrayList<>());
         }
 
         @Override
         public int getItemCount() {
-            return titles.size();
+            return (int) Math.ceil(episodes.size() / (double) itemCount);
         }
     }
 }
