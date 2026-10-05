@@ -3,5 +3,5 @@
     <item android:color="@color/theme_green_dark" android:state_checked="true" android:state_focused="true" />
     <item android:color="@color/theme_green_dark" android:state_checked="true" />
     <item android:color="@color/theme_green_dark" android:state_focused="true" />
-    <item android:color="#5F6368" />
+    <item android:color="@color/dialog_light_text_secondary" />
 </selector>

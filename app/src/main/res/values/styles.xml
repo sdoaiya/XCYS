@@ -87,16 +87,16 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@color/transparent</item>
         <item name="android:colorBackground">@color/white</item>
-        <item name="android:textColorPrimary">#202124</item>
-        <item name="android:textColorSecondary">#5F6368</item>
-        <item name="android:textColorHint">#8A8F98</item>
+        <item name="android:textColorPrimary">@color/dialog_light_text_primary</item>
+        <item name="android:textColorSecondary">@color/dialog_light_text_secondary</item>
+        <item name="android:textColorHint">@color/dialog_light_text_hint</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:textCursorDrawable">@drawable/shape_cursor_dialog</item>
         <item name="colorSurface">@color/white</item>
-        <item name="colorOnSurface">#202124</item>
-        <item name="colorOnSurfaceVariant">#5F6368</item>
+        <item name="colorOnSurface">@color/dialog_light_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/dialog_light_text_secondary</item>
         <item name="colorPrimary">@color/theme_green_dark</item>
-        <item name="colorControlNormal">#5F6368</item>
+        <item name="colorControlNormal">@color/dialog_light_text_secondary</item>
         <item name="colorControlActivated">@color/theme_green_dark</item>
         <item name="isLightTheme">true</item>
     </style>
@@ -104,11 +104,11 @@
     <style name="ThemeOverlay.XCTV.LightDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="android:colorBackground">@color/white</item>
         <item name="colorSurface">@color/white</item>
-        <item name="colorOnSurface">#202124</item>
-        <item name="colorOnSurfaceVariant">#5F6368</item>
-        <item name="colorSurfaceVariant">#F3F5F7</item>
-        <item name="colorOutlineVariant">#DADCE0</item>
-        <item name="colorError">#B3261E</item>
+        <item name="colorOnSurface">@color/dialog_light_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/dialog_light_text_secondary</item>
+        <item name="colorSurfaceVariant">@color/dialog_light_surface_variant</item>
+        <item name="colorOutlineVariant">@color/dialog_light_outline</item>
+        <item name="colorError">@color/dialog_light_error</item>
         <item name="colorPrimary">@color/theme_green_dark</item>
         <item name="isLightTheme">true</item>
     </style>

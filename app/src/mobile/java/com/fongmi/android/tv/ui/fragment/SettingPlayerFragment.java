@@ -16,6 +16,7 @@ import com.fongmi.android.tv.impl.BufferListener;
 import com.fongmi.android.tv.impl.SpeedListener;
 import com.fongmi.android.tv.impl.UaListener;
 import com.fongmi.android.tv.player.mpv.MpvConfigStore;
+import com.fongmi.android.tv.setting.DecodeSetting;
 import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
 import com.fongmi.android.tv.setting.PlayerButtonSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
@@ -23,6 +24,7 @@ import com.fongmi.android.tv.setting.PreloadSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.BufferDialog;
+import com.fongmi.android.tv.ui.dialog.CodecCapabilityDialog;
 import com.fongmi.android.tv.ui.dialog.MpvConfigDialog;
 import com.fongmi.android.tv.ui.dialog.PlaybackPerformanceDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerButtonConfigDialog;
@@ -64,13 +66,8 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         mBinding.uaText.setText(Setting.getUa());
         mBinding.osdText.setText(getOsdText(ResUtil.getStringArray(R.array.select_player_osd)));
         mBinding.playerButtonsText.setText(getString(R.string.player_button_config_summary, PlayerButtonSetting.getVisibleCount(), PlayerButtonSetting.getTotalCount()));
-        mBinding.aacText.setText(getSwitch(PlayerSetting.isPreferAAC()));
-        mBinding.tunnelText.setText(getSwitch(PlayerSetting.isTunnel()));
-        mBinding.adblockText.setText(getSwitch(Setting.isAdblock()));
         mBinding.speedText.setText(format.format(PlayerSetting.getSpeed()));
         mBinding.bufferText.setText(String.valueOf(PlayerSetting.getBuffer()));
-        mBinding.audioDecodeText.setText(getSwitch(PlayerSetting.isAudioPrefer()));
-        mBinding.videoDecodeText.setText(getSwitch(PlayerSetting.isVideoPrefer()));
         mBinding.caption.setVisibility(PlayerSetting.hasCaption() ? View.VISIBLE : View.GONE);
         mBinding.scaleText.setText((scale = ResUtil.getStringArray(R.array.select_scale))[PlayerSetting.getScale()]);
         mBinding.renderText.setText((render = ResUtil.getStringArray(R.array.select_render))[PlayerSetting.getRender()]);
@@ -83,18 +80,21 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         mBinding.preloadSizeText.setText(PreloadSetting.getPreloadSizeMb() + " MB");
         mBinding.preloadTimeText.setText(String.valueOf(PreloadSetting.getPreloadTimeSeconds()));
         setPreloadVisible();
+        setDecodeVisible();
+        setDecodeText();
         PlaybackPerformanceSetting.ensureInitialized();
         setPerformanceText();
     }
 
     @Override
     protected void initEvent() {
+        mBinding.toolbar.setNavigationOnClickListener(view -> ((com.fongmi.android.tv.ui.activity.HomeActivity) requireActivity()).change(1));
         mBinding.osd.setOnClickListener(this::onOsd);
         mBinding.playerButtons.setOnClickListener(view -> PlayerButtonConfigDialog.show(this, this::setPlayerButtonsText));
         mBinding.mpvConfig.setOnClickListener(view -> MpvConfigDialog.show(this, () -> mBinding.mpvConfigText.setText(MpvConfigStore.summary())));
         mBinding.kernel.setOnClickListener(this::onKernel);
+        mBinding.codec.setOnClickListener(view -> CodecCapabilityDialog.show(requireActivity(), null));
         mBinding.ua.setOnClickListener(this::onUa);
-        mBinding.aac.setOnClickListener(this::setAAC);
         mBinding.scale.setOnClickListener(this::onScale);
         mBinding.speed.setOnClickListener(this::onSpeed);
         mBinding.buffer.setOnClickListener(this::onBuffer);
@@ -103,15 +103,16 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         mBinding.preloadSize.setOnClickListener(view -> PreloadDialog.show(requireActivity(), PreloadDialog.SIZE));
         mBinding.preloadTime.setOnClickListener(view -> PreloadDialog.show(requireActivity(), PreloadDialog.TIME));
         mBinding.render.setOnClickListener(this::setRender);
-        mBinding.tunnel.setOnClickListener(this::setTunnel);
         mBinding.caption.setOnClickListener(this::setCaption);
-        mBinding.adblock.setOnClickListener(this::setAdblock);
         mBinding.caption.setOnLongClickListener(this::onCaption);
         mBinding.background.setOnClickListener(this::onBackground);
-        mBinding.audioDecode.setOnClickListener(this::setAudioDecode);
-        mBinding.videoDecode.setOnClickListener(this::setVideoDecode);
-        mBinding.decodeSetting.setOnClickListener(view -> ((com.fongmi.android.tv.ui.activity.HomeActivity) requireActivity()).change(5));
         mBinding.performance.setOnClickListener(view -> onPerformance());
+        mBinding.tunnel.setOnClickListener(this::setTunnel);
+        mBinding.aac.setOnClickListener(this::setAAC);
+        mBinding.audioPrefer.setOnClickListener(this::setAudioPrefer);
+        mBinding.videoPrefer.setOnClickListener(this::setVideoPrefer);
+        mBinding.audioPassThrough.setOnClickListener(this::setAudioPassThrough);
+        mBinding.dolbyVisionOutput.setOnClickListener(this::setDolbyVisionOutput);
     }
 
     private void onPerformance() {
@@ -151,7 +152,10 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
     private String getOsdText(String[] items) {
         boolean[] checked = getOsdChecked();
         StringBuilder builder = new StringBuilder();
-        for (int i = 0; i < checked.length; i++) {
+        // checked is always 7 entries while items follows the active locale's array; a backup
+        // restored from another language could enable the last toggle before the array catches
+        // up, so clamp instead of trusting the lengths to agree.
+        for (int i = 0; i < Math.min(checked.length, items.length); i++) {
             if (!checked[i]) continue;
             if (builder.length() > 0) builder.append(" / ");
             builder.append(items[i]);
@@ -163,6 +167,8 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         new MaterialAlertDialogBuilder(requireActivity()).setTitle(R.string.player_kernel).setNegativeButton(R.string.dialog_negative, null).setSingleChoiceItems(kernel, PlayerSetting.getPlayer(), (dialog, which) -> {
             mBinding.kernelText.setText(kernel[which]);
             PlayerSetting.putPlayer(which);
+            setDecodeVisible();
+            setDecodeText();
             dialog.dismiss();
         }).show();
     }
@@ -177,11 +183,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         Setting.putUa(ua);
     }
 
-    private void setAAC(View view) {
-        PlayerSetting.putPreferAAC(!PlayerSetting.isPreferAAC());
-        mBinding.aacText.setText(getSwitch(PlayerSetting.isPreferAAC()));
-    }
-
     private void setPreload(View view) {
         PreloadSetting.putPreload(!PreloadSetting.isPreload());
         mBinding.preloadText.setText(getSwitch(PreloadSetting.isPreload()));
@@ -193,6 +194,59 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         mBinding.preloadThreads.setVisibility(enabled ? View.VISIBLE : View.GONE);
         mBinding.preloadSize.setVisibility(enabled ? View.VISIBLE : View.GONE);
         mBinding.preloadTime.setVisibility(enabled ? View.VISIBLE : View.GONE);
+    }
+
+    private void setDecodeVisible() {
+        boolean exo = PlayerSetting.getPlayer() == PlayerSetting.EXO;
+        boolean mpv = PlayerSetting.getPlayer() == PlayerSetting.MPV;
+        mBinding.tunnel.setVisibility(exo ? View.VISIBLE : View.GONE);
+        mBinding.aac.setVisibility(exo ? View.VISIBLE : View.GONE);
+        mBinding.audioPrefer.setVisibility(exo ? View.VISIBLE : View.GONE);
+        mBinding.videoPrefer.setVisibility(exo ? View.VISIBLE : View.GONE);
+        mBinding.audioPassThrough.setVisibility(mpv ? View.VISIBLE : View.GONE);
+        mBinding.dolbyVisionOutput.setVisibility(mpv ? View.VISIBLE : View.GONE);
+    }
+
+    private void setDecodeText() {
+        mBinding.tunnelText.setText(getSwitch(DecodeSetting.isTunnel()));
+        mBinding.aacText.setText(getSwitch(DecodeSetting.isPreferAAC()));
+        mBinding.audioPreferText.setText(getSwitch(DecodeSetting.isAudioPrefer()));
+        mBinding.videoPreferText.setText(getSwitch(DecodeSetting.isVideoPrefer()));
+        mBinding.audioPassThroughText.setText(getSwitch(DecodeSetting.isAudioPassThrough()));
+        mBinding.dolbyVisionOutputText.setText(ResUtil.getStringArray(R.array.select_dolby_vision_output)[DecodeSetting.getDolbyVisionOutputPolicy()]);
+    }
+
+    private void setTunnel(View view) {
+        DecodeSetting.putTunnel(!DecodeSetting.isTunnel());
+        mBinding.tunnelText.setText(getSwitch(DecodeSetting.isTunnel()));
+        mBinding.renderText.setText(render[PlayerSetting.getRender()]);
+    }
+
+    private void setAAC(View view) {
+        DecodeSetting.putPreferAAC(!DecodeSetting.isPreferAAC());
+        mBinding.aacText.setText(getSwitch(DecodeSetting.isPreferAAC()));
+    }
+
+    private void setAudioPrefer(View view) {
+        DecodeSetting.putAudioPrefer(!DecodeSetting.isAudioPrefer());
+        mBinding.audioPreferText.setText(getSwitch(DecodeSetting.isAudioPrefer()));
+    }
+
+    private void setVideoPrefer(View view) {
+        DecodeSetting.putVideoPrefer(!DecodeSetting.isVideoPrefer());
+        mBinding.videoPreferText.setText(getSwitch(DecodeSetting.isVideoPrefer()));
+    }
+
+    private void setAudioPassThrough(View view) {
+        DecodeSetting.putAudioPassThrough(!DecodeSetting.isAudioPassThrough());
+        mBinding.audioPassThroughText.setText(getSwitch(DecodeSetting.isAudioPassThrough()));
+    }
+
+    private void setDolbyVisionOutput(View view) {
+        int length = ResUtil.getStringArray(R.array.select_dolby_vision_output).length;
+        int mode = (DecodeSetting.getDolbyVisionOutputPolicy() + 1) % length;
+        DecodeSetting.putDolbyVisionOutputPolicy(mode);
+        mBinding.dolbyVisionOutputText.setText(ResUtil.getStringArray(R.array.select_dolby_vision_output)[mode]);
     }
 
     private void onScale(View view) {
@@ -224,16 +278,9 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
     }
 
     private void setRender(View view) {
-        if (PlayerSetting.isTunnel() && PlayerSetting.getRender() == 0) setTunnel(view);
         int index = (PlayerSetting.getRender() + 1) % render.length;
         mBinding.renderText.setText(render[index]);
         PlayerSetting.putRender(index);
-    }
-
-    private void setTunnel(View view) {
-        PlayerSetting.putTunnel(!PlayerSetting.isTunnel());
-        mBinding.tunnelText.setText(getSwitch(PlayerSetting.isTunnel()));
-        if (PlayerSetting.isTunnel() && PlayerSetting.getRender() == 1) setRender(view);
     }
 
     private void setCaption(View view) {
@@ -246,27 +293,12 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         return PlayerSetting.isCaption();
     }
 
-    private void setAdblock(View view) {
-        Setting.putAdblock(!Setting.isAdblock());
-        mBinding.adblockText.setText(getSwitch(Setting.isAdblock()));
-    }
-
     private void onBackground(View view) {
         new MaterialAlertDialogBuilder(requireActivity()).setTitle(R.string.player_background).setNegativeButton(R.string.dialog_negative, null).setSingleChoiceItems(background, PlayerSetting.getBackground(), (dialog, which) -> {
             mBinding.backgroundText.setText(background[which]);
             PlayerSetting.putBackground(which);
             dialog.dismiss();
         }).show();
-    }
-
-    private void setAudioDecode(View view) {
-        PlayerSetting.putAudioPrefer(!PlayerSetting.isAudioPrefer());
-        mBinding.audioDecodeText.setText(getSwitch(PlayerSetting.isAudioPrefer()));
-    }
-
-    private void setVideoDecode(View view) {
-        PlayerSetting.putVideoPrefer(!PlayerSetting.isVideoPrefer());
-        mBinding.videoDecodeText.setText(getSwitch(PlayerSetting.isVideoPrefer()));
     }
 
     @Override

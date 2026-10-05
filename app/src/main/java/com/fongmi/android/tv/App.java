@@ -3,6 +3,7 @@ package com.fongmi.android.tv;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.system.ErrnoException;
@@ -26,8 +27,10 @@ import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.utils.LocalNetworkPermission;
 import com.fongmi.android.tv.utils.NsdDeviceDiscovery;
 import com.fongmi.android.tv.utils.Notify;
+import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.PreviousProcessExitLogger;
 import com.fongmi.android.tv.utils.EpgReminder;
+import com.fongmi.android.tv.utils.EngineJanitor;
 import com.fongmi.hook.Hook;
 import com.github.catvod.crawler.DebugLogStore;
 import com.github.catvod.crawler.SpiderDebug;
@@ -43,6 +46,16 @@ import java.util.Map;
 import dalvik.system.DexClassLoader;
 
 public class App extends Application implements Application.ActivityLifecycleCallbacks {
+
+    @Override
+    public void startActivity(Intent intent) {
+        startActivity(intent, null);
+    }
+
+    @Override
+    public void startActivity(Intent intent, Bundle options) {
+        if (!PermissionUtil.shouldBlockFileSettings(intent)) super.startActivity(intent, options);
+    }
 
     private static volatile App instance;
 
@@ -157,6 +170,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
     @Override
     public void onCreate() {
         super.onCreate();
+        EngineJanitor.cleanupPreviousInstance(this);
         // 全 App 页面都绘制在自定义壁纸上（BaseActivity 注入 CustomWallView），亮色板的前景控件色在壁纸上不可读，固定走夜间资源。
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
         installSpiderCrashGuard();

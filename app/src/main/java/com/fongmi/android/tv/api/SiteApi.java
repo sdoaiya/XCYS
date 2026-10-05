@@ -41,6 +41,22 @@ public class SiteApi {
 
     public static final String PUSH = "push_agent";
 
+    /**
+     * First launch downloads the remote config and spider jar (seconds, or longer on slow
+     * networks). A spider call racing that window used to get an empty Site and treat the raw
+     * episode id as a direct URL, which always fails until the next app start.
+     */
+    private static final long CONFIG_WAIT_MS = 20000;
+
+    @NonNull
+    private static Site resolveSite(@NonNull String key) throws IOException {
+        Site site = VodConfig.get().getSite(key);
+        if (!site.isEmpty() || PUSH.equals(key)) return site;
+        if (VodConfig.get().awaitLoaded(CONFIG_WAIT_MS)) site = VodConfig.get().getSite(key);
+        if (site.isEmpty()) throw new IOException(ResUtil.getString(R.string.error_config_loading));
+        return site;
+    }
+
     public static String call(@NonNull Site site, @NonNull ArrayMap<String, String> params) throws IOException {
         if (!site.getExt().isEmpty()) params.put("extend", site.getExt());
         Call call = site.getExt().length() <= 1000 ? OkHttp.newCall(site.getApi(), site.getHeader(), params) : OkHttp.newCall(site.getApi(), site.getHeader(), OkHttp.toBody(params));
@@ -117,7 +133,7 @@ public class SiteApi {
     public static Result detailContent(@NonNull String key, @NonNull String id) throws Exception {
         SpiderDebug.log("detail", "key=%s,id=%s", key, id);
         if (WebHomeInlineVodStore.KEY.equals(key)) return WebHomeInlineVodStore.detail(id);
-        Site site = VodConfig.get().getSite(key);
+        Site site = resolveSite(key);
         if (site.isEmpty() && PUSH.equals(key)) {
             Vod vod = new Vod();
             vod.setId(id);
@@ -149,7 +165,7 @@ public class SiteApi {
     public static Result playerContent(@NonNull String key, @NonNull String flag, @NonNull String id) throws Exception {
         SpiderDebug.log("player", "key=%s,flag=%s,id=%s", key, flag, id);
         if (WebHomeInlineVodStore.KEY.equals(key)) return WebHomeInlineVodStore.player(flag, id);
-        Site site = VodConfig.get().getSite(key);
+        Site site = resolveSite(key);
         Source.get().stop();
         if (site.getType() == 3) {
             String playerContent = SpiderJarCompatibility.call(() -> site.recent().spider().playerContent(flag, id, VodConfig.get().getFlags()));

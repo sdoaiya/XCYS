@@ -7,7 +7,7 @@
     android:layout_height="48dp"
     android:layout_marginBottom="@dimen/spacing_sm"
     android:addStatesFromChildren="true"
-    android:background="@drawable/selector_git_cloud_card"
+    android:background="@drawable/selector_dialog_row_dark"
     android:clickable="true"
     android:descendantFocusability="afterDescendants"
     android:gravity="center_vertical"
@@ -22,7 +22,7 @@
         android:layout_weight="1"
         android:ellipsize="end"
         android:singleLine="true"
-        android:textColor="#202124"
+        android:textColor="@color/dialog_dark_on_surface"
         android:textAppearance="@style/TextAppearance.WebTV.Body"
         tools:text="Playback params" />
 
@@ -30,12 +30,12 @@
         android:id="@+id/visible"
         android:layout_width="40dp"
         android:layout_height="36dp"
-        android:background="@drawable/selector_dialog_switch"
+        android:background="@drawable/selector_dialog_row_dark"
         android:contentDescription="@string/setting_show"
         android:focusable="true"
         android:padding="@dimen/spacing_sm"
         android:scaleType="center"
         android:src="@drawable/ic_player_button_visible"
-        app:tint="@color/dialog_tonal_button_text" />
+        app:tint="@color/dialog_dark_on_surface" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

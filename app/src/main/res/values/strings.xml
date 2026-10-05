@@ -218,6 +218,21 @@
     <string name="setting_group_network">Network &amp; compatibility</string>
     <string name="setting_group_data">Data &amp; maintenance</string>
     <string name="setting_group_about">About &amp; updates</string>
+    <string name="setting_group_interface">Interface</string>
+    <string name="setting_group_kernel_render">Kernel &amp; rendering</string>
+    <string name="setting_group_decode">Decoding</string>
+    <string name="setting_group_picture">Picture &amp; subtitles</string>
+    <string name="setting_group_buffer">Buffer &amp; preload</string>
+    <string name="setting_group_osd">Display &amp; controls</string>
+    <string name="setting_group_advanced">Advanced</string>
+    <string name="setting_group_network_proxy">Network &amp; proxy</string>
+    <string name="setting_group_webhome">WebHome homepage</string>
+    <string name="setting_group_sites_data">Sites &amp; data</string>
+    <string name="setting_group_content_appearance">Content &amp; appearance</string>
+    <string name="setting_vod_home">Default VOD site</string>
+    <string name="setting_live_home">Default live source</string>
+    <string name="setting_wall_next">Next wallpaper</string>
+    <string name="setting_wall_reload">Reload wallpaper</string>
     <string name="about_message">Version %1$s (%2$d)
 Build: %3$s / %4$s
 
@@ -382,7 +397,7 @@ XCTV is a player shell. It does not include content sources. Please use lawful c
     <string name="setting_custom_csp_hide">Hide</string>
     <string name="setting_custom_csp_searchable">Search</string>
     <string name="setting_custom_csp_changeable">Change</string>
-    <string name="setting_custom_csp_quick_search">Quick</string>
+    <string name="setting_custom_csp_quick_search">Source search</string>
     <string name="setting_custom_csp_insert">Insert position</string>
     <string name="setting_custom_csp_insert_decrease">Decrease insert position</string>
     <string name="setting_custom_csp_insert_increase">Increase insert position</string>
@@ -580,7 +595,6 @@ XCTV is a player shell. It does not include content sources. Please use lawful c
     <string name="player_audio_decode">Audio software decode</string>
     <string name="player_video_decode">Video software decode</string>
     <string name="player_aac_track">Prefer aac track</string>
-    <string name="player_adblock">Remove ads</string>
     <string name="player_tunnel">Tunnel mode</string>
     <string name="player_buffer">Buffer time</string>
     <string name="player_speed">Press speed</string>
@@ -682,6 +696,7 @@ XCTV is a player shell. It does not include content sources. Please use lawful c
     <string name="update_export_done">Update downloaded to <xliff:g name="path">%s</xliff:g>. Open your file manager to install.</string>
     <string name="update_export_failed">Update downloaded. Unable to export to public storage; please enable storage access and retry.</string>
     <string name="update_manual_title">Download update</string>
+    <string name="update_install_permission">To install the update, allow “Install unknown apps” for this app, then tap update again.</string>
     <string name="update_manual_msg">Copy the link below and open it in your browser to download</string>
     <string name="update_canceled">Update canceled</string>
     <string name="update_download_invalid">Downloaded file is invalid</string>
@@ -1174,7 +1189,7 @@ XCTV is a player shell. It does not include content sources. Please use lawful c
     <string name="control_scale">Scale</string>
     <string name="control_speed">Speed</string>
     <string name="control_track">Track</string>
-    <string name="detail_search">Searching <xliff:g name="name">%s</xliff:g></string>
+    <string name="detail_search">Source search: <xliff:g name="name">%s</xliff:g></string>
     <string name="push_play_failed">Playback push failed</string>
     <string name="push_play_failed_reason">Playback push failed: %1$s</string>
     <string name="push_play_select_device">Push playback · Select receiving device</string>
@@ -1379,6 +1394,64 @@ XCTV is a player shell. It does not include content sources. Please use lawful c
 
 
     <string name="detail_keep">Favorite</string>
+    <string name="detail_cast">Cast</string>
+    <string name="detail_download">Download</string>
+    <string name="detail_cast_not_ready">Play the video before casting</string>
+    <string name="error_config_loading">Source config is still loading. Try again shortly</string>
+    <string name="setting_incognito_hint">Playback history will not be recorded while enabled</string>
+    <string name="setting_doh_hint">Encrypted DNS lookups for more reliable source resolution</string>
     <string name="detail_keep_done">Favorited</string>
 
+
+    <string name="local_pkg_title">Local package</string>
+    <string name="local_pkg_state">Status</string>
+    <string name="local_pkg_live_cache">Independent live source snapshot</string>
+    <string name="local_pkg_live_mode">Independent live source mode</string>
+    <string name="local_pkg_none">Not generated</string>
+    <string name="local_pkg_generated">Generated · %s</string>
+    <string name="local_pkg_sources">Valid sources</string>
+    <string name="local_pkg_untested">Untested</string>
+    <string name="local_pkg_sources_result">%1$d/%2$d OK</string>
+    <string name="local_pkg_mode">Playback source</string>
+    <string name="local_pkg_mode_online">Online</string>
+    <string name="local_pkg_mode_local">Local package</string>
+    <string name="local_pkg_mode_failed">Could not change playback mode for this package</string>
+    <string name="local_pkg_switch">Switch</string>
+    <string name="local_pkg_actions">Actions</string>
+    <string name="local_pkg_generate">Generate</string>
+    <string name="local_pkg_generate_desc">Re-fetch config and pack spiders locally</string>
+    <string name="local_pkg_test">Test sources</string>
+    <string name="local_pkg_test_desc">Probe each site for availability</string>
+    <string name="local_pkg_test_progress">Testing: %1$d/%2$d</string>
+    <string name="local_pkg_test_button">Test</string>
+    <string name="local_pkg_test_result">%1$d/%2$d available · tap to view details</string>
+    <string name="local_pkg_test_no_sources">There are no local package sources to test</string>
+    <string name="local_pkg_test_save_failed">The test finished, but its result could not be saved</string>
+    <string name="local_pkg_test_empty_result">The home page returned no categories or videos</string>
+    <string name="local_pkg_test_unknown_error">No error details were recorded</string>
+    <string name="local_pkg_source_available">Available</string>
+    <string name="local_pkg_source_failed">Unavailable</string>
+    <string name="local_pkg_source_cost">%1$d ms</string>
+    <string name="local_pkg_source_error">Reason: %1$s</string>
+    <string name="local_pkg_remove_failed">Remove</string>
+    <string name="local_pkg_remove_confirm">Remove “%1$s” from this device’s local package? The online source is unchanged. The removal stays in effect when this package updates.</string>
+    <string name="local_pkg_removed">Removed from the local package</string>
+    <string name="local_pkg_remove_failed_error">Could not remove this source</string>
+    <string name="local_pkg_delete">Delete</string>
+    <string name="local_pkg_delete_desc">Remove generated local files</string>
+    <string name="local_pkg_deleted">Deleted</string>
+    <string name="local_pkg_done">Local package generated</string>
+    <string name="local_pkg_failed">Local package generation failed</string>
+    <string name="local_pkg_permission_required">Allow all files access to save the local package</string>
+    <string name="local_pkg_test_done">Test done: %1$d/%2$d sources OK</string>
+    <string name="local_pkg_need_generate">Generate the local package first</string>
+    <string name="local_pkg_fallback">Online source failed, using local package</string>
+    <string name="local_pkg_generated_short">Generated · %s</string>
+    <string name="local_pkg_summary">%1$s · %2$d/%3$d OK</string>
+    <string name="local_pkg_mode_badge">Local package mode</string>
+    <string name="local_pkg_choose_title">Playback source</string>
+    <string name="local_pkg_choose_edit">Edit config URL…</string>
+    <string name="local_pkg_switched_online">Switched to online source</string>
+    <string name="local_pkg_switched_local">Switched to local package</string>
+    <string name="local_pkg_refreshed">Local package updated</string>
 </resources>

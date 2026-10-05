@@ -7,6 +7,7 @@
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         app:navigationIconTint="@android:color/white"
@@ -247,12 +248,25 @@
                 android:layout_marginTop="@dimen/spacing_sm"
                 android:orientation="horizontal">
 
-                <com.google.android.material.textview.MaterialTextView
-                    style="@style/Widget.WebTV.SettingLabel"
+                <androidx.appcompat.widget.LinearLayoutCompat
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="@dimen/spacing_md"
-                    android:text="@string/setting_incognito" />
+                    android:orientation="vertical">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        style="@style/Widget.WebTV.SettingLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/setting_incognito" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        style="@style/Widget.WebTV.SettingSubLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/setting_incognito_hint" />
+
+                </androidx.appcompat.widget.LinearLayoutCompat>
 
                 <com.google.android.material.textview.MaterialTextView
                     style="@style/Widget.WebTV.SettingValue"
@@ -263,6 +277,15 @@
                     tools:text="Off" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/SettingSectionLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_lg"
+                android:layout_marginBottom="@dimen/spacing_sm"
+                android:paddingStart="@dimen/spacing_xs"
+                android:text="@string/setting_group_interface" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 style="@style/Widget.WebTV.SettingItem"
@@ -346,12 +369,25 @@
                 android:layout_marginTop="@dimen/spacing_sm"
                 android:orientation="horizontal">
 
-                <com.google.android.material.textview.MaterialTextView
-                    style="@style/Widget.WebTV.SettingLabel"
+                <androidx.appcompat.widget.LinearLayoutCompat
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="@dimen/spacing_md"
-                    android:text="@string/setting_doh" />
+                    android:orientation="vertical">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        style="@style/Widget.WebTV.SettingLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/setting_doh" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        style="@style/Widget.WebTV.SettingSubLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/setting_doh_hint" />
+
+                </androidx.appcompat.widget.LinearLayoutCompat>
 
                 <com.google.android.material.textview.MaterialTextView
                     style="@style/Widget.WebTV.SettingValue"
@@ -360,20 +396,6 @@
                     android:layout_height="wrap_content"
                     android:gravity="end"
                     tools:text="Google" />
-
-            </androidx.appcompat.widget.LinearLayoutCompat>
-
-            <androidx.appcompat.widget.LinearLayoutCompat
-                style="@style/Widget.WebTV.SettingItem"
-                android:id="@+id/codec"
-                android:layout_marginTop="@dimen/spacing_sm"
-                android:orientation="horizontal">
-
-                <com.google.android.material.textview.MaterialTextView
-                    style="@style/Widget.WebTV.SettingLabel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/codec_capability_short" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -402,7 +424,7 @@
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 style="@style/Widget.WebTV.SettingItem"
-                android:id="@+id/recordSync"
+                android:id="@+id/localPkg"
                 android:layout_marginTop="@dimen/spacing_sm"
                 android:orientation="horizontal">
 
@@ -411,30 +433,15 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="@dimen/spacing_md"
-                    android:text="@string/playback_sync" />
+                    android:text="@string/local_pkg_title" />
 
                 <com.google.android.material.textview.MaterialTextView
                     style="@style/Widget.WebTV.SettingValue"
-                    android:id="@+id/recordSyncText"
+                    android:id="@+id/localPkgText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    tools:text="開" />
-
-            </androidx.appcompat.widget.LinearLayoutCompat>
-
-            <androidx.appcompat.widget.LinearLayoutCompat
-                style="@style/Widget.WebTV.SettingItem"
-                android:id="@+id/sync"
-                android:layout_marginTop="@dimen/spacing_sm"
-                android:orientation="horizontal">
-
-                <com.google.android.material.textview.MaterialTextView
-                    style="@style/Widget.WebTV.SettingLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="@dimen/spacing_md"
-                    android:text="@string/setting_one_key_sync" />
+                    tools:text="Online" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -470,7 +477,7 @@
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 style="@style/Widget.WebTV.SettingItem"
-                android:id="@+id/cache"
+                android:id="@+id/loginState"
                 android:layout_marginTop="@dimen/spacing_sm"
                 android:orientation="horizontal">
 
@@ -479,15 +486,39 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="@dimen/spacing_md"
-                    android:text="@string/setting_cache" />
+                    android:text="@string/setting_login_state" />
 
                 <com.google.android.material.textview.MaterialTextView
                     style="@style/Widget.WebTV.SettingValue"
-                    android:id="@+id/cacheText"
+                    android:id="@+id/loginStateText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="middle"
+                    android:gravity="end"
+                    tools:text="Selected 0 · Pending 0" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/Widget.WebTV.SettingItem"
+                android:id="@+id/siteHealthSort"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/Widget.WebTV.SettingLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/spacing_md"
+                    android:text="@string/setting_site_health_sort" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/Widget.WebTV.SettingValue"
+                    android:id="@+id/siteHealthSortText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    tools:text="1.0 MB" />
+                    tools:text="On" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -504,7 +535,8 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:background="?android:attr/selectableItemBackground"
-                    android:paddingStart="@dimen/spacing_12"
+                    android:gravity="start|center_vertical"
+                    android:paddingStart="@dimen/spacing_md"
                     android:paddingTop="@dimen/spacing_sm"
                     android:paddingEnd="@dimen/spacing_12"
                     android:paddingBottom="@dimen/spacing_sm"
@@ -517,10 +549,10 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:background="?android:attr/selectableItemBackground"
-                    android:gravity="end"
-                    android:paddingStart="@dimen/spacing_12"
+                    android:gravity="end|center_vertical"
+                    android:paddingStart="@dimen/spacing_md"
                     android:paddingTop="@dimen/spacing_sm"
-                    android:paddingEnd="@dimen/spacing_12"
+                    android:paddingEnd="@dimen/spacing_md"
                     android:paddingBottom="@dimen/spacing_sm"
                     android:text="@string/setting_restore" />
 
@@ -534,13 +566,6 @@
                 android:layout_marginBottom="@dimen/spacing_sm"
                 android:paddingStart="@dimen/spacing_xs"
                 android:text="@string/setting_group_about" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/downloadManager"
-                style="@style/Widget.WebTV.SettingItem"
-                android:gravity="center_vertical"
-                android:padding="16dp"
-                android:text="@string/download_title" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 style="@style/Widget.WebTV.SettingItem"

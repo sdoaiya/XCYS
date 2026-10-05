@@ -128,15 +128,38 @@
                             android:layout_weight="1"
                             android:orientation="vertical">
 
-                            <com.google.android.material.textview.MaterialTextView
-                                android:id="@+id/name"
-                                android:layout_width="wrap_content"
+                            <androidx.appcompat.widget.LinearLayoutCompat
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:ellipsize="end"
-                                android:maxLines="2"
-                                android:textColor="@color/white"
-                                android:textAppearance="@style/TextAppearance.WebTV.Display"
-                                tools:text="慶餘年第二季" />
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.textview.MaterialTextView
+                                    android:id="@+id/name"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:ellipsize="end"
+                                    android:maxLines="2"
+                                    android:textColor="@color/white"
+                                    android:textAppearance="@style/TextAppearance.WebTV.Display"
+                                    tools:text="慶餘年第二季" />
+
+                                <com.google.android.material.textview.MaterialTextView
+                                    android:id="@+id/contentEntry"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="40dp"
+                                    android:layout_marginStart="@dimen/spacing_xs"
+                                    android:background="@drawable/shape_action_pill"
+                                    android:gravity="center"
+                                    android:paddingHorizontal="@dimen/spacing_sm"
+                                    android:text="@string/detail_content_entry"
+                                    android:textColor="@color/theme_primary"
+                                    android:textAppearance="@style/TextAppearance.WebTV.Body"
+                                    android:visibility="gone"
+                                    tools:visibility="visible" />
+
+                            </androidx.appcompat.widget.LinearLayoutCompat>
 
                             <com.google.android.material.textview.MaterialTextView
                                 android:id="@+id/remark"
@@ -190,26 +213,27 @@
                     </androidx.appcompat.widget.LinearLayoutCompat>
 
                     <androidx.appcompat.widget.LinearLayoutCompat
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_sm"
+                        android:layout_marginTop="@dimen/spacing_md"
                         android:orientation="horizontal">
 
                         <androidx.appcompat.widget.LinearLayoutCompat
                             android:id="@+id/keepPill"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_height="40dp"
                             android:background="@drawable/shape_action_pill"
-                            android:gravity="center_vertical"
-                            android:minHeight="40dp"
+                            android:gravity="center"
                             android:orientation="horizontal"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="14dp">
+                            android:layout_marginEnd="4dp"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp">
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/keepPillIcon"
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_control_keep_off" />
 
@@ -217,24 +241,98 @@
                                 android:id="@+id/keepPillText"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
+                                android:layout_marginStart="5dp"
                                 android:text="@string/detail_keep"
                                 android:textColor="@color/white_70"
                                 android:textAppearance="@style/TextAppearance.WebTV.Body" />
 
                         </androidx.appcompat.widget.LinearLayoutCompat>
-                        <com.google.android.material.textview.MaterialTextView
+
+                        <androidx.appcompat.widget.LinearLayoutCompat
                             android:id="@+id/downloadPill"
-                            android:layout_width="wrap_content"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
                             android:layout_height="40dp"
-                            android:layout_marginStart="8dp"
+                            android:layout_marginEnd="4dp"
                             android:background="@drawable/shape_action_pill"
                             android:gravity="center"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="14dp"
-                            android:text="@string/download_select"
-                            android:textColor="@color/white_70" />
+                            android:orientation="horizontal"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp">
 
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_git_cloud_download"
+                                android:tint="@color/white_70" />
+
+                            <com.google.android.material.textview.MaterialTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:text="@string/detail_download"
+                                android:textColor="@color/white_70"
+                                android:textAppearance="@style/TextAppearance.WebTV.Body" />
+
+                        </androidx.appcompat.widget.LinearLayoutCompat>
+
+                        <androidx.appcompat.widget.LinearLayoutCompat
+                            android:id="@+id/quickSearchPill"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="4dp"
+                            android:background="@drawable/shape_action_pill"
+                            android:gravity="center"
+                            android:orientation="horizontal"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp">
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_action_search"
+                                android:tint="@color/white_70" />
+
+                            <com.google.android.material.textview.MaterialTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:text="@string/setting_custom_csp_quick_search"
+                                android:textColor="@color/white_70"
+                                android:textAppearance="@style/TextAppearance.WebTV.Body" />
+
+                        </androidx.appcompat.widget.LinearLayoutCompat>
+
+                        <androidx.appcompat.widget.LinearLayoutCompat
+                            android:id="@+id/castPill"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_height="40dp"
+                            android:background="@drawable/shape_action_pill"
+                            android:gravity="center"
+                            android:orientation="horizontal"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp">
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_control_cast"
+                                android:tint="@color/white_70" />
+
+                            <com.google.android.material.textview.MaterialTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:text="@string/detail_cast"
+                                android:textColor="@color/white_70"
+                                android:textAppearance="@style/TextAppearance.WebTV.Body" />
+
+                        </androidx.appcompat.widget.LinearLayoutCompat>
 
                     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -336,26 +434,16 @@
                         app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
                         app:spanCount="6" />
 
-                    <!-- 简介 -->
                     <androidx.appcompat.widget.LinearLayoutCompat
-                        android:id="@+id/content_layout"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical">
-
-                        <com.google.android.material.textview.MaterialTextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/spacing_md"
-                            android:text="@string/detail_content"
-                            android:textColor="@color/white"
-                            android:textAppearance="@style/TextAppearance.WebTV.Title" />
+                        android:orientation="vertical"
+                        android:visibility="gone">
 
                         <com.google.android.material.textview.MaterialTextView
                             android:id="@+id/content"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/spacing_sm"
                             android:ellipsize="end"
                             android:lineSpacingExtra="4dp"
                             android:maxLines="3"
@@ -365,20 +453,42 @@
 
                     </androidx.appcompat.widget.LinearLayoutCompat>
 
-                    <!-- 推荐 -->
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/quick"
+                    <androidx.appcompat.widget.LinearLayoutCompat
+                        android:id="@+id/quickSection"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_sm"
-                        android:clipChildren="false"
-                        android:clipToPadding="false"
-                        android:nestedScrollingEnabled="false"
+                        android:orientation="vertical"
                         android:visibility="gone"
-                        app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
-                        app:spanCount="6"
-                        tools:listitem="@layout/adapter_quick"
-                        tools:visibility="visible" />
+                        tools:visibility="visible">
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/quickTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_md"
+                            android:text="@string/setting_custom_csp_quick_search"
+                            android:textColor="@color/white"
+                            android:textAppearance="@style/TextAppearance.WebTV.Title" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:background="@color/white_20" />
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/quick"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:nestedScrollingEnabled="false"
+                            app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
+                            app:spanCount="3"
+                            tools:listitem="@layout/adapter_quick"
+                            tools:visibility="visible" />
+
+                    </androidx.appcompat.widget.LinearLayoutCompat>
 
                 </androidx.appcompat.widget.LinearLayoutCompat>
             </androidx.core.widget.NestedScrollView>

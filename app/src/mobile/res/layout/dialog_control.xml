@@ -1,19 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.appcompat.widget.LinearLayoutCompat xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="@dimen/spacing_lg"
+    android:fillViewport="true"
+    android:scrollbars="none"
     tools:background="@color/white">
 
-    <com.google.android.material.textview.MaterialTextView
-        android:layout_width="wrap_content"
+    <androidx.appcompat.widget.LinearLayoutCompat
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/control_speed"
-        android:textColor="?attr/colorOnSurface"
-        android:textAppearance="@style/TextAppearance.WebTV.Title" />
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_lg">
+
+    <androidx.appcompat.widget.LinearLayoutCompat
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/control_speed"
+            android:textColor="?attr/colorOnSurface"
+            android:textAppearance="@style/TextAppearance.WebTV.Title" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/speedValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
+            android:textColor="?attr/colorPrimary"
+            android:textAppearance="@style/TextAppearance.WebTV.Title"
+            tools:text="1.25x" />
+
+    </androidx.appcompat.widget.LinearLayoutCompat>
 
     <com.google.android.material.slider.Slider
         android:id="@+id/speed"
@@ -316,4 +340,6 @@
             android:textAppearance="@style/TextAppearance.WebTV.Body" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
-</androidx.appcompat.widget.LinearLayoutCompat>
+    </androidx.appcompat.widget.LinearLayoutCompat>
+
+</ScrollView>

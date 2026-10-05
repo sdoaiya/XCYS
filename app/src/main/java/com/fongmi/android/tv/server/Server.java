@@ -40,6 +40,7 @@ public class Server {
     }
 
     public String getAddress(String path) {
+        start();
         return getAddress(true) + path;
     }
 

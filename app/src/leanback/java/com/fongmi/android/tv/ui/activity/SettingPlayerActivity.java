@@ -14,6 +14,7 @@ import com.fongmi.android.tv.impl.BufferListener;
 import com.fongmi.android.tv.impl.SpeedListener;
 import com.fongmi.android.tv.impl.UaListener;
 import com.fongmi.android.tv.player.mpv.MpvConfigStore;
+import com.fongmi.android.tv.setting.DecodeSetting;
 import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
 import com.fongmi.android.tv.setting.PlayerButtonSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
@@ -21,6 +22,7 @@ import com.fongmi.android.tv.setting.PreloadSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.dialog.BufferDialog;
+import com.fongmi.android.tv.ui.dialog.CodecCapabilityDialog;
 import com.fongmi.android.tv.ui.dialog.MpvConfigDialog;
 import com.fongmi.android.tv.ui.dialog.PlaybackPerformanceDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerButtonConfigDialog;
@@ -64,14 +66,15 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.uaText.setText(Setting.getUa());
         mBinding.osdText.setText(getOsdText(ResUtil.getStringArray(R.array.select_player_osd)));
         mBinding.playerButtonsText.setText(getString(R.string.player_button_config_summary, PlayerButtonSetting.getVisibleCount(), PlayerButtonSetting.getTotalCount()));
-        mBinding.aacText.setText(getSwitch(PlayerSetting.isPreferAAC()));
-        mBinding.tunnelText.setText(getSwitch(PlayerSetting.isTunnel()));
-        mBinding.adblockText.setText(getSwitch(Setting.isAdblock()));
+        mBinding.aacText.setText(getSwitch(DecodeSetting.isPreferAAC()));
+        mBinding.tunnelText.setText(getSwitch(DecodeSetting.isTunnel()));
         mBinding.speedText.setText(format.format(PlayerSetting.getSpeed()));
         mBinding.bufferText.setText(String.valueOf(PlayerSetting.getBuffer()));
         mBinding.backgroundText.setText(getSwitch(PlayerSetting.isBackgroundOn()));
-        mBinding.audioDecodeText.setText(getSwitch(PlayerSetting.isAudioPrefer()));
-        mBinding.videoDecodeText.setText(getSwitch(PlayerSetting.isVideoPrefer()));
+        mBinding.audioPreferText.setText(getSwitch(DecodeSetting.isAudioPrefer()));
+        mBinding.videoPreferText.setText(getSwitch(DecodeSetting.isVideoPrefer()));
+        mBinding.audioPassThroughText.setText(getSwitch(DecodeSetting.isAudioPassThrough()));
+        mBinding.dolbyVisionOutputText.setText(ResUtil.getStringArray(R.array.select_dolby_vision_output)[DecodeSetting.getDolbyVisionOutputPolicy()]);
         mBinding.scaleText.setText((scale = ResUtil.getStringArray(R.array.select_scale))[PlayerSetting.getScale()]);
         mBinding.renderText.setText((render = ResUtil.getStringArray(R.array.select_render))[PlayerSetting.getRender()]);
         mBinding.captionText.setText((caption = ResUtil.getStringArray(R.array.select_caption))[PlayerSetting.isCaption() ? 1 : 0]);
@@ -82,6 +85,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.preloadSizeText.setText(PreloadSetting.getPreloadSizeMb() + " MB");
         mBinding.preloadTimeText.setText(String.valueOf(PreloadSetting.getPreloadTimeSeconds()));
         setPreloadVisible();
+        setDecodeVisible();
         PlaybackPerformanceSetting.ensureInitialized();
         setPerformanceText();
     }
@@ -104,12 +108,13 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.render.setOnClickListener(this::setRender);
         mBinding.tunnel.setOnClickListener(this::setTunnel);
         mBinding.caption.setOnClickListener(this::setCaption);
-        mBinding.adblock.setOnClickListener(this::setAdblock);
         mBinding.caption.setOnLongClickListener(this::onCaption);
         mBinding.background.setOnClickListener(this::onBackground);
-        mBinding.audioDecode.setOnClickListener(this::setAudioDecode);
-        mBinding.videoDecode.setOnClickListener(this::setVideoDecode);
-        mBinding.decodeSetting.setOnClickListener(view -> SettingDecodeActivity.start(this));
+        mBinding.audioPrefer.setOnClickListener(this::setAudioPrefer);
+        mBinding.videoPrefer.setOnClickListener(this::setVideoPrefer);
+        mBinding.audioPassThrough.setOnClickListener(this::setAudioPassThrough);
+        mBinding.dolbyVisionOutput.setOnClickListener(this::setDolbyVisionOutput);
+        mBinding.codec.setOnClickListener(view -> CodecCapabilityDialog.show(this, null));
         mBinding.performance.setOnClickListener(view -> onPerformance());
     }
 
@@ -155,7 +160,10 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
     private String getOsdText(String[] items) {
         boolean[] checked = getOsdChecked();
         StringBuilder builder = new StringBuilder();
-        for (int i = 0; i < checked.length; i++) {
+        // checked is always 7 entries while items follows the active locale's array; a backup
+        // restored from another language could enable the last toggle before the array catches
+        // up, so clamp instead of trusting the lengths to agree.
+        for (int i = 0; i < Math.min(checked.length, items.length); i++) {
             if (!checked[i]) continue;
             if (builder.length() > 0) builder.append(" / ");
             builder.append(items[i]);
@@ -167,6 +175,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         int index = PlayerSetting.nextPlayer(PlayerSetting.getPlayer());
         mBinding.kernelText.setText(kernel[index]);
         PlayerSetting.putPlayer(index);
+        setDecodeVisible();
     }
 
     private void onUa(View view) {
@@ -180,8 +189,41 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
     }
 
     private void setAAC(View view) {
-        PlayerSetting.putPreferAAC(!PlayerSetting.isPreferAAC());
-        mBinding.aacText.setText(getSwitch(PlayerSetting.isPreferAAC()));
+        DecodeSetting.putPreferAAC(!DecodeSetting.isPreferAAC());
+        mBinding.aacText.setText(getSwitch(DecodeSetting.isPreferAAC()));
+    }
+
+    private void setDecodeVisible() {
+        boolean exo = PlayerSetting.getPlayer() == PlayerSetting.EXO;
+        boolean mpv = PlayerSetting.getPlayer() == PlayerSetting.MPV;
+        mBinding.tunnel.setVisibility(exo ? View.VISIBLE : View.GONE);
+        mBinding.aac.setVisibility(exo ? View.VISIBLE : View.GONE);
+        mBinding.audioPrefer.setVisibility(exo ? View.VISIBLE : View.GONE);
+        mBinding.videoPrefer.setVisibility(exo ? View.VISIBLE : View.GONE);
+        mBinding.audioPassThrough.setVisibility(mpv ? View.VISIBLE : View.GONE);
+        mBinding.dolbyVisionOutput.setVisibility(mpv ? View.VISIBLE : View.GONE);
+    }
+
+    private void setAudioPrefer(View view) {
+        DecodeSetting.putAudioPrefer(!DecodeSetting.isAudioPrefer());
+        mBinding.audioPreferText.setText(getSwitch(DecodeSetting.isAudioPrefer()));
+    }
+
+    private void setVideoPrefer(View view) {
+        DecodeSetting.putVideoPrefer(!DecodeSetting.isVideoPrefer());
+        mBinding.videoPreferText.setText(getSwitch(DecodeSetting.isVideoPrefer()));
+    }
+
+    private void setAudioPassThrough(View view) {
+        DecodeSetting.putAudioPassThrough(!DecodeSetting.isAudioPassThrough());
+        mBinding.audioPassThroughText.setText(getSwitch(DecodeSetting.isAudioPassThrough()));
+    }
+
+    private void setDolbyVisionOutput(View view) {
+        int length = ResUtil.getStringArray(R.array.select_dolby_vision_output).length;
+        int mode = (DecodeSetting.getDolbyVisionOutputPolicy() + 1) % length;
+        DecodeSetting.putDolbyVisionOutputPolicy(mode);
+        mBinding.dolbyVisionOutputText.setText(ResUtil.getStringArray(R.array.select_dolby_vision_output)[mode]);
     }
 
     private void setPreload(View view) {
@@ -231,9 +273,9 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
     }
 
     private void setTunnel(View view) {
-        PlayerSetting.putTunnel(!PlayerSetting.isTunnel());
-        mBinding.tunnelText.setText(getSwitch(PlayerSetting.isTunnel()));
-        if (PlayerSetting.isTunnel() && PlayerSetting.getRender() == 1) setRender(view);
+        DecodeSetting.putTunnel(!DecodeSetting.isTunnel());
+        mBinding.tunnelText.setText(getSwitch(DecodeSetting.isTunnel()));
+        mBinding.renderText.setText(render[PlayerSetting.getRender()]);
     }
 
     private void setCaption(View view) {
@@ -241,24 +283,9 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.captionText.setText(caption[PlayerSetting.isCaption() ? 1 : 0]);
     }
 
-    private void setAdblock(View view) {
-        Setting.putAdblock(!Setting.isAdblock());
-        mBinding.adblockText.setText(getSwitch(Setting.isAdblock()));
-    }
-
     private boolean onCaption(View view) {
         if (PlayerSetting.isCaption()) startActivity(new Intent(Settings.ACTION_CAPTIONING_SETTINGS));
         return PlayerSetting.isCaption();
-    }
-
-    private void setAudioDecode(View view) {
-        PlayerSetting.putAudioPrefer(!PlayerSetting.isAudioPrefer());
-        mBinding.audioDecodeText.setText(getSwitch(PlayerSetting.isAudioPrefer()));
-    }
-
-    private void setVideoDecode(View view) {
-        PlayerSetting.putVideoPrefer(!PlayerSetting.isVideoPrefer());
-        mBinding.videoDecodeText.setText(getSwitch(PlayerSetting.isVideoPrefer()));
     }
 
     private void onBackground(View view) {

@@ -6,8 +6,8 @@
 
     <padding
         android:bottom="8dp"
-        android:left="14dp"
-        android:right="14dp"
+        android:left="@dimen/spacing_14"
+        android:right="@dimen/spacing_14"
         android:top="8dp" />
 
     <stroke

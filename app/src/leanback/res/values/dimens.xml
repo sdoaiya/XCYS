@@ -1,0 +1,6 @@
+<resources>
+
+    <!-- TV 设置行（对齐影视仓：整行卡片 + 白色焦点描边） -->
+    <dimen name="tv_setting_row_height">56dp</dimen>
+
+</resources>

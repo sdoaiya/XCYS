@@ -2,10 +2,10 @@
 <androidx.appcompat.widget.LinearLayoutCompat xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:theme="@style/ThemeOverlay.XCTV.LightDialog"
+    android:theme="@style/ThemeOverlay.XCTV.DarkDialog"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/shape_one_key_sync_dialog"
+    android:background="@drawable/shape_shell_proxy_dialog_dark"
     android:orientation="vertical"
     android:paddingStart="@dimen/spacing_lg"
     android:paddingTop="22dp"
@@ -88,7 +88,7 @@
                 <androidx.appcompat.widget.LinearLayoutCompat
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="@dimen/spacing_10"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -98,7 +98,7 @@
                         android:layout_height="112dp"
                         android:layout_weight="1"
                         app:cardBackgroundColor="?attr/colorSurfaceVariant"
-                        app:cardCornerRadius="10dp"
+                        app:cardCornerRadius="@dimen/radius_md"
                         app:cardElevation="0dp"
                         app:strokeColor="?attr/colorOutlineVariant"
                         app:strokeWidth="1dp">
@@ -108,8 +108,8 @@
                             android:layout_height="match_parent"
                             android:gravity="center"
                             android:orientation="vertical"
-                            android:paddingStart="10dp"
-                            android:paddingEnd="10dp">
+                            android:paddingStart="@dimen/spacing_10"
+                            android:paddingEnd="@dimen/spacing_10">
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/localIcon"
@@ -134,7 +134,7 @@
                                 android:gravity="center"
                                 android:maxLines="1"
                                 android:text="@string/sync_sender"
-                                android:textColor="@color/theme_green_dark"
+                                android:textColor="?attr/colorPrimary"
                                 android:textAppearance="@style/TextAppearance.WebTV.Caption"
                                 android:textStyle="bold" />
 
@@ -169,8 +169,8 @@
                         android:id="@+id/mode"
                         android:layout_width="74dp"
                         android:layout_height="58dp"
-                        android:layout_marginStart="10dp"
-                        android:layout_marginEnd="10dp"
+                        android:layout_marginStart="@dimen/spacing_10"
+                        android:layout_marginEnd="@dimen/spacing_10"
                         android:background="@drawable/shape_sync_direction"
                         android:drawablePadding="2dp"
                         android:focusable="false"
@@ -188,7 +188,7 @@
                         android:layout_height="112dp"
                         android:layout_weight="1"
                         app:cardBackgroundColor="?attr/colorSurfaceVariant"
-                        app:cardCornerRadius="10dp"
+                        app:cardCornerRadius="@dimen/radius_md"
                         app:cardElevation="0dp"
                         app:strokeColor="?attr/colorOutlineVariant"
                         app:strokeWidth="1dp">
@@ -198,8 +198,8 @@
                             android:layout_height="match_parent"
                             android:gravity="center"
                             android:orientation="vertical"
-                            android:paddingStart="10dp"
-                            android:paddingEnd="10dp">
+                            android:paddingStart="@dimen/spacing_10"
+                            android:paddingEnd="@dimen/spacing_10">
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/remoteIcon"
@@ -224,7 +224,7 @@
                                 android:gravity="center"
                                 android:maxLines="1"
                                 android:text="@string/sync_receiver"
-                                android:textColor="@color/theme_green_dark"
+                                android:textColor="?attr/colorPrimary"
                                 android:textAppearance="@style/TextAppearance.WebTV.Caption"
                                 android:textStyle="bold" />
 
@@ -261,7 +261,7 @@
                     android:id="@+id/pairingBar"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="@dimen/spacing_10"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:visibility="gone"
@@ -291,7 +291,7 @@
                         android:id="@+id/remoteToken"
                         android:layout_width="0dp"
                         android:layout_height="38dp"
-                        android:layout_marginStart="10dp"
+                        android:layout_marginStart="@dimen/spacing_10"
                         android:layout_weight="1.3"
                         android:background="@drawable/shape_quick_search_input"
                         android:ellipsize="end"
@@ -322,8 +322,8 @@
                         android:layout_weight="1.2"
                         android:minWidth="112dp"
                         android:text="@string/sync_start"
-                        android:textColor="@color/dialog_primary_button_text"
-                        app:backgroundTint="@color/dialog_primary_button_bg" />
+                        android:textColor="@color/dark_dialog_primary_button_text"
+                        app:backgroundTint="@color/dark_dialog_primary_button_bg" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/modeButton"
@@ -334,8 +334,8 @@
                         android:layout_weight="1"
                         android:minWidth="0dp"
                         android:text="@string/sync_push"
-                        android:textColor="@color/dialog_tonal_button_text"
-                        app:backgroundTint="@color/dialog_tonal_button_bg" />
+                        android:textColor="@color/dark_dialog_tonal_button_text"
+                        app:backgroundTint="@color/dark_dialog_tonal_button_bg" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/selectAll"
@@ -346,8 +346,8 @@
                         android:layout_weight="1"
                         android:minWidth="0dp"
                         android:text="@string/sync_select_all"
-                        android:textColor="@color/dialog_tonal_button_text"
-                        app:backgroundTint="@color/dialog_tonal_button_bg" />
+                        android:textColor="@color/dark_dialog_tonal_button_text"
+                        app:backgroundTint="@color/dark_dialog_tonal_button_bg" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/changeDevice"
@@ -358,8 +358,8 @@
                         android:layout_weight="1"
                         android:minWidth="0dp"
                         android:text="@string/sync_change_device"
-                        android:textColor="@color/dialog_tonal_button_text"
-                        app:backgroundTint="@color/dialog_tonal_button_bg" />
+                        android:textColor="@color/dark_dialog_tonal_button_text"
+                        app:backgroundTint="@color/dark_dialog_tonal_button_bg" />
 
                 </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -371,10 +371,10 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground"
-                    app:cardBackgroundColor="@color/dialog_card_bg"
-                    app:cardCornerRadius="10dp"
+                    app:cardBackgroundColor="?attr/colorSurfaceVariant"
+                    app:cardCornerRadius="@dimen/radius_md"
                     app:cardElevation="0dp"
-                    app:strokeColor="@color/dialog_card_stroke"
+                    app:strokeColor="?attr/colorOutlineVariant"
                     app:strokeWidth="1dp">
 
                     <androidx.appcompat.widget.LinearLayoutCompat
@@ -420,7 +420,7 @@
                             android:layout_marginStart="@dimen/spacing_12"
                             android:duplicateParentState="true"
                             android:text="@string/sync_paths_edit"
-                            android:textColor="@color/dialog_card_action_text"
+                            android:textColor="?attr/colorPrimary"
                             android:textAppearance="@style/TextAppearance.WebTV.Caption" />
 
                     </androidx.appcompat.widget.LinearLayoutCompat>
@@ -434,7 +434,7 @@
                     android:checked="true"
                     android:text="@string/sync_item_config"
                     android:textColor="?attr/colorOnSurface"
-                    app:buttonTint="@color/dialog_checkbox_tint" />
+                    app:buttonTint="@color/dark_dialog_checkbox_tint" />
 
                 <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/spider"
@@ -443,7 +443,7 @@
                     android:checked="true"
                     android:text="@string/sync_item_spider"
                     android:textColor="?attr/colorOnSurface"
-                    app:buttonTint="@color/dialog_checkbox_tint" />
+                    app:buttonTint="@color/dark_dialog_checkbox_tint" />
 
                 <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/webHome"
@@ -452,7 +452,7 @@
                     android:checked="true"
                     android:text="@string/sync_item_webhome"
                     android:textColor="?attr/colorOnSurface"
-                    app:buttonTint="@color/dialog_checkbox_tint" />
+                    app:buttonTint="@color/dark_dialog_checkbox_tint" />
 
                 <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/search"
@@ -461,7 +461,7 @@
                     android:checked="true"
                     android:text="@string/sync_item_search"
                     android:textColor="?attr/colorOnSurface"
-                    app:buttonTint="@color/dialog_checkbox_tint" />
+                    app:buttonTint="@color/dark_dialog_checkbox_tint" />
 
                 <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/history"
@@ -470,7 +470,7 @@
                     android:checked="true"
                     android:text="@string/sync_item_history"
                     android:textColor="?attr/colorOnSurface"
-                    app:buttonTint="@color/dialog_checkbox_tint" />
+                    app:buttonTint="@color/dark_dialog_checkbox_tint" />
 
                 <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/keep"
@@ -479,7 +479,7 @@
                     android:checked="true"
                     android:text="@string/sync_item_keep"
                     android:textColor="?attr/colorOnSurface"
-                    app:buttonTint="@color/dialog_checkbox_tint" />
+                    app:buttonTint="@color/dark_dialog_checkbox_tint" />
 
                 <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/settings"
@@ -487,7 +487,7 @@
                     android:layout_height="38dp"
                     android:text="@string/sync_item_settings"
                     android:textColor="?attr/colorOnSurface"
-                    app:buttonTint="@color/dialog_checkbox_tint" />
+                    app:buttonTint="@color/dark_dialog_checkbox_tint" />
 
                 <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/loginState"
@@ -496,7 +496,7 @@
                     android:checked="true"
                     android:text="@string/sync_item_login_state"
                     android:textColor="?attr/colorOnSurface"
-                    app:buttonTint="@color/dialog_checkbox_tint" />
+                    app:buttonTint="@color/dark_dialog_checkbox_tint" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -533,7 +533,7 @@
         android:id="@+id/progressWrap"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="@dimen/spacing_10"
         android:orientation="vertical"
         android:visibility="gone"
         tools:visibility="visible">

@@ -27,9 +27,11 @@ public class PermissionCallback implements RequestCallback, ChainTask {
         if (result != null) result.accept(allGranted);
     }
 
+    // finish() means the request chain ended, not that anything was granted. Reporting true
+    // here turned every denial that reached it into a phantom success; the real verdict always
+    // arrives through onResult.
     @Override
     public void finish() {
-        if (result != null) result.accept(true);
     }
 
     @Override

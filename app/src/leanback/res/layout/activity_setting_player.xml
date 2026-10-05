@@ -3,8 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    tools:ignore="NestedWeights">
+    android:fillViewport="true">
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
@@ -13,659 +12,536 @@
         android:orientation="vertical"
         android:padding="@dimen/spacing_lg">
 
-                <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/kernel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal">
-
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_kernel"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/kernelText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="EXO" />
-
-        </androidx.appcompat.widget.LinearLayoutCompat>
-
-<androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/mpvConfig"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal">
-
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_mpv_config"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/mpvConfigText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:gravity="end"
-                android:singleLine="true"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
-
-        </androidx.appcompat.widget.LinearLayoutCompat>
-
-        <androidx.appcompat.widget.LinearLayoutCompat
-        android:id="@+id/osd"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_md"
-        android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-        android:orientation="horizontal">
-
         <com.google.android.material.textview.MaterialTextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/player_osd"
-            android:textColor="@color/white"
-            android:textAppearance="@style/TextAppearance.WebTV.Headline" />
-
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/osdText"
+            style="@style/SettingSectionLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="end"
-            android:textColor="@color/white"
-            android:textAppearance="@style/TextAppearance.WebTV.Headline" />
-
-        </androidx.appcompat.widget.LinearLayoutCompat>
+            android:layout_marginBottom="@dimen/spacing_sm"
+            android:paddingStart="@dimen/spacing_xs"
+            android:text="@string/setting_group_kernel_render"
+            android:textAppearance="@style/TextAppearance.WebTV.Title" />
 
         <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/playerButtons"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
             android:orientation="horizontal">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_button_config"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/kernel"
+                android:layout_width="0dp"
+                android:layout_weight="1">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/playerButtonsText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:gravity="end"
-                android:singleLine="true"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/player_kernel" />
 
-        </androidx.appcompat.widget.LinearLayoutCompat>
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/kernelText"
+                    tools:text="EXO" />
 
-        <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/render"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal">
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_render"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/render"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_sm">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/renderText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="Surface" />
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/player_render" />
 
-        </androidx.appcompat.widget.LinearLayoutCompat>
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/renderText"
+                    tools:text="Surface" />
 
-
-
-        <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/decodeSetting"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:orientation="horizontal">
-
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/player_decode_setting"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
         <androidx.appcompat.widget.LinearLayoutCompat
+            style="@style/TvSettingRow"
             android:id="@+id/performance"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal">
+            android:layout_marginTop="@dimen/spacing_sm">
 
             <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_performance"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+                style="@style/TvSettingLabel"
+                android:text="@string/player_performance" />
 
             <com.google.android.material.textview.MaterialTextView
+                style="@style/TvSettingValue"
                 android:id="@+id/performanceText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:gravity="end"
-                android:singleLine="true"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+                tools:text="Auto" />
+
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/SettingSectionLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:layout_marginBottom="@dimen/spacing_sm"
+            android:paddingStart="@dimen/spacing_xs"
+            android:text="@string/setting_group_decode"
+            android:textAppearance="@style/TextAppearance.WebTV.Title" />
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/tunnel"
+                android:layout_width="0dp"
+                android:layout_weight="1">
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/player_tunnel" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/tunnelText"
+                    tools:text="Off" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/aac"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_sm">
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/player_aac_track" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/aacText"
+                    tools:text="Off" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
         <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/scale"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
             android:orientation="horizontal">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_scale"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/audioPrefer"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="@dimen/spacing_sm">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/scaleText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="16:9" />
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/player_audio_decode" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/audioPreferText"
+                    tools:text="Off" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/videoPrefer"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_sm"
+                android:layout_marginTop="@dimen/spacing_sm">
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/player_video_decode" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/videoPreferText"
+                    tools:text="Off" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
         <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/caption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
             android:orientation="horizontal">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_caption"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/audioPassThrough"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:visibility="gone"
+                tools:visibility="visible">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/captionText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="預設" />
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/player_audio_pass_through" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/audioPassThroughText"
+                    tools:text="Off" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/dolbyVisionOutput"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_sm"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/player_dolby_vision_output" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/dolbyVisionOutputText"
+                    tools:text="Auto" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
         <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/buffer"
+            style="@style/TvSettingRow"
+            android:id="@+id/codec"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal">
+            android:layout_marginTop="@dimen/spacing_sm">
 
             <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_buffer"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+                style="@style/TvSettingLabel"
+                android:text="@string/codec_capability_short" />
 
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/bufferText"
+            <Space
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="1" />
+                android:layout_weight="1" />
 
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/spacing_xs"
-                android:text="@string/times"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+            <androidx.appcompat.widget.AppCompatImageView style="@style/TvSettingArrow" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
-        <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/speed"
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/SettingSectionLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:layout_marginBottom="@dimen/spacing_sm"
+            android:paddingStart="@dimen/spacing_xs"
+            android:text="@string/setting_group_picture"
+            android:textAppearance="@style/TextAppearance.WebTV.Title" />
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:orientation="horizontal">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_speed"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/speedText"
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/scale"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_weight="1">
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/player_scale" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/scaleText"
+                    tools:text="Default" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/caption"
+                android:layout_width="0dp"
                 android:layout_weight="1"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="1" />
+                android:layout_marginStart="@dimen/spacing_sm">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/spacing_xs"
-                android:text="@string/times"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/player_caption" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/captionText"
+                    tools:text="Default" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
         <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/tunnel"
+            style="@style/TvSettingRow"
+            android:id="@+id/background"
+            android:layout_width="match_parent"
+            android:layout_marginTop="@dimen/spacing_sm">
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/TvSettingLabel"
+                android:text="@string/player_background" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/TvSettingValue"
+                android:id="@+id/backgroundText"
+                tools:text="PiP" />
+
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/SettingSectionLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal">
-
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_tunnel"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/tunnelText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="關" />
-
-        </androidx.appcompat.widget.LinearLayoutCompat>
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:layout_marginBottom="@dimen/spacing_sm"
+            android:paddingStart="@dimen/spacing_xs"
+            android:text="@string/setting_group_buffer"
+            android:textAppearance="@style/TextAppearance.WebTV.Title" />
 
         <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/audioDecode"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
             android:orientation="horizontal">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_audio_decode"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/buffer"
+                android:layout_width="0dp"
+                android:layout_weight="1">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/audioDecodeText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="關" />
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/player_buffer" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/bufferText"
+                    tools:text="1" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:layout_marginStart="@dimen/spacing_xs"
+                    android:text="@string/times" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/speed"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_sm">
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/player_speed" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/speedText"
+                    tools:text="1" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:layout_marginStart="@dimen/spacing_xs"
+                    android:text="@string/times" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
         <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/videoDecode"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal">
-
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_video_decode"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/videoDecodeText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="關" />
-
-        </androidx.appcompat.widget.LinearLayoutCompat>
-
-        <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/aac"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal">
-
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_aac_track"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/aacText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="關" />
-
-        </androidx.appcompat.widget.LinearLayoutCompat>
-
-        <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/adblock"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal">
-
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_adblock"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/adblockText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="關" />
-
-        </androidx.appcompat.widget.LinearLayoutCompat>
-
-        <androidx.appcompat.widget.LinearLayoutCompat
+            style="@style/TvSettingRow"
             android:id="@+id/preload"
             android:layout_width="match_parent"
+            android:layout_marginTop="@dimen/spacing_sm">
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/TvSettingLabel"
+                android:text="@string/player_preload" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/TvSettingValue"
+                android:id="@+id/preloadText"
+                tools:text="On" />
+
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
             android:orientation="horizontal">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_preload"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/preloadThreads"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:visibility="gone"
+                tools:visibility="visible">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/preloadText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="關" />
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/player_preload_threads" />
 
-        </androidx.appcompat.widget.LinearLayoutCompat>
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/preloadThreadsText"
+                    tools:text="1" />
 
-        <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/preloadThreads"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal"
-            android:visibility="gone"
-            tools:visibility="visible">
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_preload_threads"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/preloadSize"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_sm"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:visibility="gone"
+                tools:visibility="visible">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/preloadThreadsText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="1" />
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/player_preload_size" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/preloadSizeText"
+                    tools:text="512 MB" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
         <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/preloadSize"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal"
-            android:visibility="gone"
-            tools:visibility="visible">
-
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_preload_size"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/preloadSizeText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="1024 MB" />
-
-        </androidx.appcompat.widget.LinearLayoutCompat>
-
-        <androidx.appcompat.widget.LinearLayoutCompat
+            style="@style/TvSettingRow"
             android:id="@+id/preloadTime"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal"
+            android:layout_marginTop="@dimen/spacing_sm"
             android:visibility="gone"
             tools:visibility="visible">
 
             <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_preload_time"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+                style="@style/TvSettingLabel"
+                android:text="@string/player_preload_time" />
 
             <com.google.android.material.textview.MaterialTextView
+                style="@style/TvSettingValue"
                 android:id="@+id/preloadTimeText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
                 tools:text="20" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
-        <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/background"
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/SettingSectionLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal">
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:layout_marginBottom="@dimen/spacing_sm"
+            android:paddingStart="@dimen/spacing_xs"
+            android:text="@string/setting_group_osd"
+            android:textAppearance="@style/TextAppearance.WebTV.Title" />
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            style="@style/TvSettingRow"
+            android:id="@+id/osd"
+            android:layout_width="match_parent">
 
             <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_background"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+                style="@style/TvSettingLabel"
+                android:text="@string/player_osd" />
 
             <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/backgroundText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="關" />
+                style="@style/TvSettingValue"
+                android:id="@+id/osdText"
+                tools:text="Off" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
         <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/ua"
+            style="@style/TvSettingRow"
+            android:id="@+id/playerButtons"
+            android:layout_width="match_parent"
+            android:layout_marginTop="@dimen/spacing_sm">
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/TvSettingLabel"
+                android:text="@string/player_button_config" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/TvSettingValue"
+                android:id="@+id/playerButtonsText"
+                tools:text="21/21" />
+
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/SettingSectionLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal">
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:layout_marginBottom="@dimen/spacing_sm"
+            android:paddingStart="@dimen/spacing_xs"
+            android:text="@string/setting_group_advanced"
+            android:textAppearance="@style/TextAppearance.WebTV.Title" />
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            style="@style/TvSettingRow"
+            android:id="@+id/ua"
+            android:layout_width="match_parent"
+            android:layout_marginTop="@dimen/spacing_sm">
 
             <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/player_ua"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+                style="@style/TvSettingLabel"
+                android:text="@string/player_ua" />
 
             <com.google.android.material.textview.MaterialTextView
+                style="@style/TvSettingValue"
                 android:id="@+id/uaText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="middle"
-                android:gravity="end"
-                android:singleLine="true"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
                 tools:text="okhttp/4.11.0" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            style="@style/TvSettingRow"
+            android:id="@+id/mpvConfig"
+            android:layout_width="match_parent"
+            android:layout_marginTop="@dimen/spacing_sm">
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/TvSettingLabel"
+                android:text="@string/player_mpv_config" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/TvSettingValue"
+                android:id="@+id/mpvConfigText"
+                tools:text="mpv.conf: default" />
+
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
     </androidx.appcompat.widget.LinearLayoutCompat>
 </androidx.core.widget.NestedScrollView>

@@ -7,6 +7,8 @@
     <dimen name="spacing_lg">24dp</dimen>
     <dimen name="spacing_xl">32dp</dimen>
     <dimen name="spacing_12">12dp</dimen>
+    <dimen name="spacing_10">10dp</dimen>
+    <dimen name="spacing_14">14dp</dimen>
     <dimen name="spacing_20">20dp</dimen>
 
     <!-- corner radius scale -->

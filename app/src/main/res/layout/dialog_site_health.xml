@@ -43,8 +43,8 @@
             android:minHeight="36dp"
             android:minWidth="84dp"
             android:nextFocusDown="@id/dialogSort"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="@dimen/spacing_10"
+            android:paddingEnd="@dimen/spacing_10"
             android:text="@string/setting_enable"
             android:textColor="@color/dialog_tonal_button_text"
             app:backgroundTint="@color/dialog_tonal_button_bg" />
@@ -74,8 +74,8 @@
             android:minHeight="36dp"
             android:minWidth="84dp"
             android:nextFocusDown="@id/negative"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="@dimen/spacing_10"
+            android:paddingEnd="@dimen/spacing_10"
             android:text="@string/setting_disable"
             android:textColor="@color/dialog_tonal_button_text"
             app:backgroundTint="@color/dialog_tonal_button_bg" />

@@ -378,6 +378,14 @@ public class Setting {
         Prefers.put("incognito", incognito);
     }
 
+    public static boolean isLocalPackage() {
+        return Prefers.getBoolean("local_pkg", false);
+    }
+
+    public static void putLocalPackage(boolean value) {
+        Prefers.put("local_pkg", value);
+    }
+
     public static String getLanguage() {
         return DisplaySettings.normalizeLanguage(Prefers.getString("language", DisplaySettings.LANGUAGE_SIMPLIFIED));
     }
@@ -594,12 +602,10 @@ public class Setting {
         Prefers.put("update_github_proxy_mode", mode);
     }
 
+    // No UI switch anymore: toggling had no observable effect for most sources, and both
+    // filter chains (fongmi media3 setAdblock + MpvHlsProxy) keep the historical default.
     public static boolean isAdblock() {
-        return Prefers.getBoolean("adblock", true);
-    }
-
-    public static void putAdblock(boolean adblock) {
-        Prefers.put("adblock", adblock);
+        return true;
     }
 
     public static boolean isZhuyin() {

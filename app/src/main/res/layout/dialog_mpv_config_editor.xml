@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/shape_shell_proxy_dialog"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="@dimen/spacing_14">
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
@@ -20,7 +20,7 @@
             android:background="@drawable/selector_mpv_icon_button"
             android:contentDescription="@string/dialog_negative"
             android:focusable="true"
-            android:padding="10dp"
+            android:padding="@dimen/spacing_10"
             android:src="@drawable/ic_git_cloud_back" />
 
         <androidx.appcompat.widget.LinearLayoutCompat
@@ -35,7 +35,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:textColor="#202124"
+                android:textColor="@color/dialog_light_text_primary"
                 android:textAppearance="@style/TextAppearance.WebTV.Headline"
                 android:textStyle="bold" />
 
@@ -46,7 +46,7 @@
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="1"
-                android:textColor="#80868B"
+                android:textColor="@color/dialog_light_text_disabled"
                 android:textAppearance="@style/TextAppearance.WebTV.Micro" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
@@ -78,7 +78,7 @@
         android:inputType="textMultiLine|textNoSuggestions"
         android:overScrollMode="ifContentScrolls"
         android:scrollbars="vertical|horizontal"
-        android:textColor="#303134"
+        android:textColor="@color/dialog_light_text_primary"
         android:textAppearance="@style/TextAppearance.WebTV.Caption" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
@@ -93,7 +93,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/mpv_config_encoding"
-            android:textColor="#80868B"
+            android:textColor="@color/dialog_light_text_disabled"
             android:textAppearance="@style/TextAppearance.WebTV.Micro" />
 
         <Space
@@ -105,7 +105,7 @@
             android:id="@+id/stats"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#80868B"
+            android:textColor="@color/dialog_light_text_disabled"
             android:textAppearance="@style/TextAppearance.WebTV.Micro" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>

@@ -15,7 +15,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/apk_push_url_progress_title"
-        android:textColor="#E3E7E2"
+        android:textColor="@color/dialog_dark_on_surface"
         android:textAppearance="@style/TextAppearance.WebTV.Display"
         android:textStyle="bold" />
 
@@ -25,7 +25,7 @@
         android:layout_marginTop="@dimen/spacing_sm"
         android:lineSpacingExtra="2dp"
         android:text="@string/apk_push_url_progress_hint"
-        android:textColor="#A9B1A8"
+        android:textColor="@color/dialog_dark_on_surface_variant"
         android:textAppearance="@style/TextAppearance.WebTV.Body" />
 
     <com.google.android.material.textview.MaterialTextView
@@ -34,7 +34,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="22dp"
         android:lineSpacingExtra="4dp"
-        android:textColor="#C9D1C7"
+        android:textColor="@color/download_state"
         android:textAppearance="@style/TextAppearance.WebTV.Body"
         tools:text="正在接收 46% · 61 MB / 133 MB&#10;3.2 MB/s · 剩余 00:23 · 已用 00:12" />
 
@@ -60,6 +60,6 @@
         android:textColor="@color/dark_dialog_primary_button_text"
         android:textAppearance="@style/TextAppearance.WebTV.Body"
         app:backgroundTint="@color/dark_dialog_primary_button_bg"
-        app:cornerRadius="8dp" />
+        app:cornerRadius="@dimen/radius_sm" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

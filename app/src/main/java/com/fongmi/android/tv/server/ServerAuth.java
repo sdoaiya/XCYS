@@ -164,9 +164,13 @@ public class ServerAuth {
             return false;
         }
         if (Math.abs(System.currentTimeMillis() - time) > SIGN_WINDOW_MS) return false;
+        // The sender keys the signature with this device's token, so the expected digest is
+        // hmac(TOKEN, ts, nonce) and must be compared against the provided sign. Comparing the
+        // token itself against the digest (lengths 48 vs 64) always failed and rejected every
+        // signedQuery-based sync with 401.
+        if (!MessageDigest.isEqual(hmac(TOKEN, time, nonce).getBytes(), sign.getBytes())) return false;
         if (REPLAY_NONCES.size() > 8192) REPLAY_NONCES.clear();
-        if (!REPLAY_NONCES.add(nonce)) return false;
-        return MessageDigest.isEqual(TOKEN.getBytes(), hmac(TOKEN, time, nonce).getBytes());
+        return REPLAY_NONCES.add(nonce);
     }
 
     private static String token() {

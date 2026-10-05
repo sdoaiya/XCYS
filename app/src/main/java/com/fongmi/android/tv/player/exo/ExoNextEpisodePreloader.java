@@ -12,14 +12,15 @@ import com.fongmi.android.tv.player.engine.PlaySpec;
 import com.fongmi.android.tv.setting.PreloadSetting;
 import com.github.catvod.net.OkHttp;
 
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /** Pre-caches the next direct-play episode into the shared EXO disk cache. */
 public final class ExoNextEpisodePreloader {
 
     private PreCacheHelper helper;
-    private ExecutorService executor;
+    private ThreadPoolExecutor executor;
 
     public boolean preload(PlaySpec spec, int kernel) {
         release();
@@ -28,7 +29,15 @@ public final class ExoNextEpisodePreloader {
         OkHttpDataSource.Factory http = new OkHttpDataSource.Factory(OkHttp.player());
         http.setDefaultRequestProperties(spec.getHeaders());
         DefaultDataSource.Factory upstream = new DefaultDataSource.Factory(App.get(), http);
-        executor = Executors.newFixedThreadPool(PreloadSetting.getPreloadThreads(kernel));
+        int threads = PreloadSetting.getPreloadThreads(kernel);
+        if (executor == null) {
+            executor = new ThreadPoolExecutor(threads, threads, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
+            executor.allowCoreThreadTimeOut(true);
+        } else {
+            if (threads > executor.getMaximumPoolSize()) executor.setMaximumPoolSize(threads);
+            executor.setCorePoolSize(threads);
+            executor.setMaximumPoolSize(threads);
+        }
         helper = new PreCacheHelper.Factory(App.get(), MediaSourceFactory.getExoCache(), upstream, Looper.getMainLooper())
                 .setDownloadExecutor(executor)
                 .create(item);
@@ -39,7 +48,5 @@ public final class ExoNextEpisodePreloader {
     public void release() {
         if (helper != null) helper.release(false);
         helper = null;
-        if (executor != null) executor.shutdownNow();
-        executor = null;
     }
 }

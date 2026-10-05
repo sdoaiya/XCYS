@@ -10,15 +10,16 @@
 
     <TextView
         android:id="@+id/delete"
-        android:layout_width="match_parent"
+        android:layout_width="96dp"
         android:layout_height="match_parent"
+        android:layout_gravity="end"
         android:background="@color/download_error_surface"
-        android:gravity="center_vertical|end"
-        android:paddingEnd="24dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
         android:text="@string/download_delete_short"
         android:textAppearance="@style/TextAppearance.WebTV.Body"
-        android:textColor="@color/white"
-        android:visibility="invisible" />
+        android:textColor="@color/white" />
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/card"
@@ -85,7 +86,7 @@
                 android:id="@+id/progress"
                 android:layout_width="match_parent"
                 android:layout_height="4dp"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="@dimen/spacing_10"
                 android:indeterminate="false"
                 app:indicatorColor="@color/download_progress"
                 app:trackColor="@color/download_progress_track"

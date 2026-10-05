@@ -241,8 +241,15 @@ public class FileUtil {
     public static String readText(File file) {
         try (FileInputStream fis = new FileInputStream(file)) {
             byte[] data = new byte[(int) file.length()];
-            int read = fis.read(data);
-            return new String(data, 0, read, java.nio.charset.StandardCharsets.UTF_8);
+            // read() is free to return fewer bytes than requested even on a local file;
+            // a single call truncated large EPG XML mid-element.
+            int offset = 0;
+            while (offset < data.length) {
+                int read = fis.read(data, offset, data.length - offset);
+                if (read < 0) break;
+                offset += read;
+            }
+            return new String(data, 0, offset, java.nio.charset.StandardCharsets.UTF_8);
         } catch (Exception e) {
             return "";
         }

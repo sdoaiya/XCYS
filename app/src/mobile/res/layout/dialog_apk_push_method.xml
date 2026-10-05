@@ -9,7 +9,7 @@
     android:paddingStart="@dimen/spacing_20"
     android:paddingTop="18dp"
     android:paddingEnd="@dimen/spacing_20"
-    android:paddingBottom="14dp">
+    android:paddingBottom="@dimen/spacing_14">
 
     <com.google.android.material.textview.MaterialTextView
         android:layout_width="match_parent"
@@ -42,7 +42,7 @@
         android:textAllCaps="false"
         android:textColor="?attr/colorOnSurface"
         app:backgroundTint="@color/white"
-        app:cornerRadius="8dp"
+        app:cornerRadius="@dimen/radius_sm"
         app:icon="@drawable/ic_file"
         app:iconGravity="textStart"
         app:iconPadding="12dp"
@@ -54,14 +54,14 @@
         style="@style/Widget.Material3.Button"
         android:layout_width="match_parent"
         android:layout_height="52dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="@dimen/spacing_10"
         android:gravity="start|center_vertical"
         android:minHeight="52dp"
         android:text="@string/apk_push_method_link"
         android:textAllCaps="false"
         android:textColor="@color/dialog_primary_button_text"
         app:backgroundTint="@color/dialog_primary_button_bg"
-        app:cornerRadius="8dp"
+        app:cornerRadius="@dimen/radius_sm"
         app:icon="@drawable/ic_fab_link"
         app:iconGravity="textStart"
         app:iconPadding="12dp"

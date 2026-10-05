@@ -3,5 +3,5 @@
     <item android:color="@color/white" android:state_focused="true" />
     <item android:color="@color/white" android:state_pressed="true" />
     <item android:color="@color/white" android:state_selected="true" />
-    <item android:color="#5F6368" />
+    <item android:color="@color/dialog_dark_on_surface_variant" />
 </selector>

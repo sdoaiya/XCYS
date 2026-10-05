@@ -4,7 +4,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/shape_shell_proxy_dialog"
+    android:background="@drawable/shape_shell_proxy_dialog_dark"
     android:orientation="vertical"
     android:padding="@dimen/spacing_md">
 
@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/player_osd"
-            android:textColor="#202124"
+            android:textColor="@color/dialog_dark_on_surface"
             android:textAppearance="@style/TextAppearance.WebTV.Headline"
             android:textStyle="bold" />
 
@@ -42,7 +42,7 @@
         android:layout_height="42dp"
         android:layout_marginTop="@dimen/spacing_12"
         android:text="@string/dialog_positive"
-        android:textColor="@color/dialog_tonal_button_text"
-        app:backgroundTint="@color/dialog_tonal_button_bg" />
+        android:textColor="@color/dark_dialog_tonal_button_text"
+        app:backgroundTint="@color/dark_dialog_tonal_button_bg" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

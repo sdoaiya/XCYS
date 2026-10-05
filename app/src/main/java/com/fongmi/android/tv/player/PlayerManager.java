@@ -53,6 +53,7 @@ import com.fongmi.android.tv.setting.DanmakuSetting;
 import com.fongmi.android.tv.setting.DanmakuState;
 import com.fongmi.android.tv.setting.ExoPerformanceSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
+import com.fongmi.android.tv.setting.SpeedSetting;
 import com.fongmi.android.tv.setting.SubtitleSetting;
 import com.fongmi.android.tv.setting.VideoSetting;
 import com.fongmi.android.tv.utils.ImgUtil;
@@ -287,7 +288,7 @@ public class PlayerManager implements ParseCallback {
     }
 
     public String getSpeedText() {
-        return String.format(Locale.getDefault(), "%.2f", getSpeed());
+        return SpeedSetting.format(getSpeed());
     }
 
     public String getDecodeText() {

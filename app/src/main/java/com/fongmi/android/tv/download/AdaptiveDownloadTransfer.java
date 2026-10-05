@@ -116,12 +116,8 @@ final class AdaptiveDownloadTransfer {
             downloader.download((contentLength, bytesDownloaded, percentDownloaded) -> {
                 if (cancelled.getAsBoolean()) downloader.cancel();
                 task.downloaded = bytesDownloaded;
-                if (contentLength > 0) task.total = contentLength;
-                else if (percentDownloaded > 0f && percentDownloaded < 100f) {
-                    double estimate = bytesDownloaded * 100d / percentDownloaded;
-                    task.total = Double.isFinite(estimate) && estimate > bytesDownloaded && estimate < Long.MAX_VALUE
-                            ? Math.round(estimate) : -1;
-                } else if (task.total > 0 && task.total <= bytesDownloaded) task.total = -1;
+                if (contentLength > bytesDownloaded) task.total = contentLength;
+                else task.total = -1;
                 progress.update(task);
             });
             checkCancelled(cancelled);

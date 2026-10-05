@@ -23,11 +23,13 @@ public final class SpeedSettingDialog extends BaseBottomSheetDialog {
     private DialogSpeedSettingBinding binding;
     private PlayerManager player;
     private float speed;
+    private Runnable onSpeedChanged;
 
-    public static void show(FragmentActivity activity, PlayerManager player) {
+    public static void show(FragmentActivity activity, PlayerManager player, Runnable onSpeedChanged) {
         for (Fragment fragment : activity.getSupportFragmentManager().getFragments()) if (fragment instanceof SpeedSettingDialog) return;
         SpeedSettingDialog dialog = new SpeedSettingDialog();
         dialog.player = player;
+        dialog.onSpeedChanged = onSpeedChanged;
         dialog.show(activity.getSupportFragmentManager(), null);
     }
 
@@ -105,6 +107,7 @@ public final class SpeedSettingDialog extends BaseBottomSheetDialog {
         SpeedSetting.putPlayback(speed);
         if (player != null && !player.isReleased()) player.setSpeed(speed);
         updateValue();
+        if (onSpeedChanged != null) onSpeedChanged.run();
     }
 
     private void updateValue() {

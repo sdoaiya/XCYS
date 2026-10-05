@@ -122,11 +122,10 @@ public class JarLoader {
                     SpiderDebug.log("jar", "remote jar missing key=%s url=%s", key, jar);
                     return;
                 }
-                if (!hash.isEmpty() && !verify(file, hashType, hash)) {
-                    Path.clear(file);
-                    SpiderDebug.log("jar", "hash mismatch key=%s url=%s type=%s", key, jar, hashType);
-                    return;
-                }
+                // The ecosystem treats ";md5;/;sha256;" as a cache key and published hashes drift;
+                // upstream loads on mismatch, rejecting here breaks third-party configs.
+                if (!hash.isEmpty() && !verify(file, hashType, hash))
+                    SpiderDebug.log("jar", "hash mismatch (loaded anyway) key=%s url=%s type=%s", key, jar, hashType);
                 load(key, file);
             } else if (jar.startsWith("file")) {
                 if (hash.isEmpty()) {

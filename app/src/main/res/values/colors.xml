@@ -28,7 +28,6 @@
     <color name="black_80">#CC000000</color>
     <color name="black_90">#E6000000</color>
     <color name="white">#FFFFFF</color>
-    <color name="exit_confirm_secondary_text">#99FFFFFF</color>
     <color name="white_05">#0DFFFFFF</color>
     <color name="white_15">#26FFFFFF</color>
     <color name="white_10">#1AFFFFFF</color>
@@ -59,5 +58,15 @@
     <color name="dialog_dark_outline">#3C443C</color>
     <color name="dialog_dark_primary">#8FD694</color>
     <color name="dialog_dark_on_primary">#0E140E</color>
+
+    <!-- Light dialog palette (ThemeOverlay.XCTV.LightDialog family) -->
+    <color name="dialog_light_text_primary">#1B201B</color>
+    <color name="dialog_light_text_secondary">#495249</color>
+    <color name="dialog_light_text_hint">#757D75</color>
+    <color name="dialog_light_text_disabled">#9FA79F</color>
+    <color name="dialog_light_surface_variant">#E4E8E4</color>
+    <color name="dialog_light_outline">#C6CEC6</color>
+    <color name="dialog_light_error">#B3261E</color>
+    <color name="ripple_green">#1A2E7D32</color>
 
 </resources>

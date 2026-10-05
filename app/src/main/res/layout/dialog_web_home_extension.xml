@@ -25,8 +25,8 @@
             android:layout_marginEnd="@dimen/spacing_sm"
             android:minHeight="36dp"
             android:minWidth="64dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="@dimen/spacing_10"
+            android:paddingEnd="@dimen/spacing_10"
             android:text="@string/web_home_extension_add_source"
             android:textColor="@color/dialog_tonal_button_text"
             app:backgroundTint="@color/dialog_tonal_button_bg" />
@@ -39,8 +39,8 @@
             android:layout_marginEnd="@dimen/spacing_sm"
             android:minHeight="36dp"
             android:minWidth="64dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="@dimen/spacing_10"
+            android:paddingEnd="@dimen/spacing_10"
             android:text="@string/web_home_extension_debug"
             android:textColor="@color/dialog_tonal_button_text"
             app:backgroundTint="@color/dialog_tonal_button_bg" />
@@ -53,8 +53,8 @@
             android:layout_marginEnd="@dimen/spacing_sm"
             android:minHeight="36dp"
             android:minWidth="64dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="@dimen/spacing_10"
+            android:paddingEnd="@dimen/spacing_10"
             android:text="@string/web_home_extension_clear_cache"
             android:textColor="@color/dialog_outlined_button_text"
             app:backgroundTint="@color/dialog_outlined_button_bg"
@@ -67,8 +67,8 @@
             android:layout_height="36dp"
             android:minHeight="36dp"
             android:minWidth="84dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="@dimen/spacing_10"
+            android:paddingEnd="@dimen/spacing_10"
             android:text="@string/setting_enable"
             android:textColor="@color/dialog_tonal_button_text"
             app:backgroundTint="@color/dialog_tonal_button_bg" />
@@ -80,14 +80,14 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_sm"
-        android:textColor="#5F6368"
+        android:textColor="@color/dialog_light_text_secondary"
         android:textAppearance="@style/TextAppearance.WebTV.Caption" />
 
     <com.google.android.material.button.MaterialButtonToggleGroup
         android:id="@+id/modeGroup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="@dimen/spacing_10"
         app:selectionRequired="true"
         app:singleSelection="true">
 
@@ -119,7 +119,7 @@
         android:id="@+id/contentScroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="@dimen/spacing_10"
         android:clipToPadding="false"
         android:fillViewport="false"
         android:overScrollMode="never"
@@ -140,7 +140,7 @@
                 android:paddingTop="@dimen/spacing_lg"
                 android:paddingBottom="@dimen/spacing_lg"
                 android:text="@string/web_home_extension_empty"
-                android:textColor="#5F6368"
+                android:textColor="@color/dialog_light_text_secondary"
                 android:textAppearance="@style/TextAppearance.WebTV.Body" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
@@ -151,13 +151,13 @@
         android:id="@+id/jsonLayout"
         android:layout_width="match_parent"
         android:layout_height="420dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="@dimen/spacing_10"
         android:visibility="gone"
         app:boxBackgroundColor="@color/white"
         app:boxCollapsedPaddingTop="0dp"
         app:boxStrokeColor="@color/dialog_outlined_button_stroke"
         app:hintEnabled="false"
-        app:hintTextColor="#5F6368">
+        app:hintTextColor="@color/dialog_light_text_secondary">
 
         <com.fongmi.android.tv.ui.custom.SafeScrollEditText
             android:id="@+id/jsonText"
@@ -174,7 +174,7 @@
             android:scrollbars="none"
             android:selectAllOnFocus="false"
             android:textColor="@color/black"
-            android:textColorHint="#666666" />
+            android:textColorHint="@color/dialog_light_text_hint" />
 
     </com.google.android.material.textfield.TextInputLayout>
 

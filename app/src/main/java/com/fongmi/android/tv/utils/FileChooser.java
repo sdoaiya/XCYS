@@ -104,7 +104,16 @@ public class FileChooser {
         if (DocumentsContract.isDocumentUri(context, uri)) path = getPathFromDocumentUri(context, uri);
         else if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) path = getDataColumn(context, uri);
         else if (ContentResolver.SCHEME_FILE.equalsIgnoreCase(uri.getScheme())) path = uri.getPath();
-        return path != null ? URLDecoder.decode(path, StandardCharsets.UTF_8) : createFileFromUri(context, uri);
+        if (path == null) return createFileFromUri(context, uri);
+        // DATA columns and document ids are already plain paths; decoding them again corrupts
+        // names containing '%' or '+'. Only prefer a decoded variant when it actually exists.
+        if (new File(path).exists()) return path;
+        try {
+            String decoded = URLDecoder.decode(path, StandardCharsets.UTF_8);
+            if (!decoded.equals(path) && new File(decoded).exists()) return decoded;
+        } catch (Exception ignored) {
+        }
+        return path;
     }
 
     private static String getPathFromDocumentUri(Context context, Uri uri) {
@@ -129,7 +138,11 @@ public class FileChooser {
         if (docId.startsWith("raw:")) {
             return docId.replaceFirst("raw:", "");
         } else if (fileName != null) {
-            return Environment.getExternalStorageDirectory() + "/Download/" + fileName;
+            // The Downloads document id carries no usable path on scoped storage; only trust
+            // the Download/ guess when the file is actually there, else let the SAF stream
+            // copy handle it (returning null falls through to createFileFromUri).
+            File guess = new File(Environment.getExternalStorageDirectory(), "Download/" + fileName);
+            return guess.isFile() ? guess.getAbsolutePath() : null;
         } else {
             return getDataColumn(context, ContentUris.withAppendedId(Uri.parse("content://downloads/public_downloads"), Long.parseLong(docId)));
         }

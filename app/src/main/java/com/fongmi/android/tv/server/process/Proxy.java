@@ -32,6 +32,8 @@ public class Proxy implements Process {
     @Override
     public Response doResponse(IHTTPSession session, String url, Map<String, String> files) {
         try {
+            Response forwarded = forwardLoopback(session);
+            if (forwarded != null) return forwarded;
             Map<String, String> params = session.getParms();
             for (Map.Entry<String, String> entry : session.getHeaders().entrySet()) {
                 if (!isSensitive(entry.getKey())) params.put(entry.getKey(), entry.getValue());
@@ -54,6 +56,28 @@ public class Proxy implements Process {
         } catch (Throwable e) {
             SpiderDebug.log("proxy", e);
             return Nano.error(e.getMessage());
+        }
+    }
+
+    /**
+     * Spiders hand out danmaku urls as proxy://<url> and rely on the shell to fetch them
+     * (UrlUtil.convert turns that into /proxy?<url>). Forward the loopback target as-is;
+     * anything non-loopback stays with the jar do= routing below.
+     */
+    private Response forwardLoopback(IHTTPSession session) {
+        try {
+            String query = session.getQueryParameterString();
+            if (query == null) return null;
+            if (!query.startsWith("http://") && !query.startsWith("https://")) return null;
+            String host = okhttp3.HttpUrl.parse(query) == null ? "" : okhttp3.HttpUrl.parse(query).host();
+            if (!"127.0.0.1".equals(host) && !"localhost".equalsIgnoreCase(host) && !"::1".equals(host)) return null;
+            okhttp3.Response response = com.github.catvod.net.OkHttp.newCall(query).execute();
+            Response result = NanoHTTPD.newChunkedResponse(Status.lookup(response.code()), response.header("Content-Type", "application/octet-stream"), response.body().byteStream());
+            result.addHeader("Access-Control-Allow-Origin", "*");
+            return result;
+        } catch (Throwable e) {
+            SpiderDebug.log("proxy", e);
+            return null;
         }
     }
 }

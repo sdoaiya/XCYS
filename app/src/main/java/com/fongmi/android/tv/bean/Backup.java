@@ -90,17 +90,29 @@ public class Backup {
         AppDatabase db = AppDatabase.get();
         // Room forbids clearAllTables() inside a transaction, so the tables are emptied by hand:
         // an aborted restore (process death, insert failure) must not leave a half-cleared database.
+        // A partial/older backup must also not silently erase sections it does not carry, so a
+        // table is only cleared when the backup actually provides that list.
         db.runInTransaction(() -> {
-            db.getSiteDao().delete();
-            db.getLiveDao().delete();
-            db.getKeepDao().deleteAll();
-            db.getConfigDao().delete();
-            db.getHistoryDao().delete();
-            db.getSiteDao().insertOrUpdate(getSite());
-            db.getLiveDao().insertOrUpdate(getLive());
-            db.getKeepDao().insertOrUpdate(getKeep());
-            db.getConfigDao().insertOrUpdate(getConfig());
-            db.getHistoryDao().insertOrUpdate(getHistory());
+            if (site != null) {
+                db.getSiteDao().delete();
+                db.getSiteDao().insertOrUpdate(site);
+            }
+            if (live != null) {
+                db.getLiveDao().delete();
+                db.getLiveDao().insertOrUpdate(live);
+            }
+            if (keep != null) {
+                db.getKeepDao().deleteAll();
+                db.getKeepDao().insertOrUpdate(keep);
+            }
+            if (config != null) {
+                db.getConfigDao().delete();
+                db.getConfigDao().insertOrUpdate(config);
+            }
+            if (history != null) {
+                db.getHistoryDao().delete();
+                db.getHistoryDao().insertOrUpdate(history);
+            }
         });
         for (Map.Entry<String, ?> entry : withoutDeprecated(getPrefers()).entrySet()) Prefers.put(entry.getKey(), entry.getValue());
         Prefers.remove("playback_webhook_privacy_accepted");

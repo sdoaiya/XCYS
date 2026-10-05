@@ -3,6 +3,7 @@ package com.fongmi.android.tv.api.config;
 import android.text.TextUtils;
 
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.CspWarmup;
 import com.fongmi.android.tv.api.Decoder;
 import com.fongmi.android.tv.api.loader.BaseLoader;
@@ -15,6 +16,8 @@ import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.setting.CustomCspSetting;
+import com.fongmi.android.tv.utils.LocalPackageManager;
+import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.fongmi.android.tv.web.ext.WebHomeExtensionRegistry;
 import com.github.catvod.bean.Doh;
@@ -73,6 +76,10 @@ public class VodConfig extends BaseConfig {
         get().clear().config(config).load(callback);
     }
 
+    public void setForceLocal(boolean value) {
+        this.forceLocal = value;
+    }
+
     public VodConfig init() {
         return config(Config.vod());
     }
@@ -117,8 +124,24 @@ public class VodConfig extends BaseConfig {
 
     @Override
     protected void load(Config config) throws Throwable {
-        String json = Decoder.getJson(UrlUtil.convert(config.getUrl()), TAG);
-        checkJson(config, Json.parse(json).getAsJsonObject());
+        String json = null;
+        boolean local = false;
+        if (forceLocal || LocalPackageManager.isLocalMode(config.getUrl())) {
+            json = LocalPackageManager.readConfig(config.getUrl());
+            local = !TextUtils.isEmpty(json);
+        }
+        forceLocal = false;
+        if (!local) json = Decoder.getJson(UrlUtil.convert(config.getUrl()), TAG);
+        localRead = local;
+        JsonObject object = Json.parse(json).getAsJsonObject();
+        checkJson(config, object);
+        if (!local && object.has("sites")) LocalPackageManager.snapshotAsync(config, json);
+        // 本地包模式下后台保鲜：活源的配置/jar 会轮换，冻结的旧快照会让播放地址失效；
+        // 秒开之后拉在线最新，有变化就重写快照并用新快照热重载一次。
+        if (local && object.has("sites")) LocalPackageManager.refreshAsync(config, () -> {
+            Notify.show(R.string.local_pkg_refreshed);
+            load(config, new Callback());
+        });
     }
 
     @Override
@@ -126,7 +149,27 @@ public class VodConfig extends BaseConfig {
         return !getSites().isEmpty();
     }
 
+    /**
+     * Blocks the calling (worker) thread until the config finishes loading, for callers that
+     * raced a cold start (first launch downloads config + spider jar, which takes seconds).
+     * Returns false if still not loaded when the timeout elapses.
+     */
+    public boolean awaitLoaded(long timeoutMs) {
+        long deadline = android.os.SystemClock.elapsedRealtime() + timeoutMs;
+        while (!isLoaded() && android.os.SystemClock.elapsedRealtime() < deadline) {
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        return isLoaded();
+    }
+
     private Config lastGood;
+    private boolean localRead;
+    private boolean forceLocal;
 
     @Override
     protected void beforeLoad() {
@@ -141,6 +184,15 @@ public class VodConfig extends BaseConfig {
 
     @Override
     protected void onLoadFailed(Config failed) {
+        // 在线源失败且存在本地包时，先尝试本地包兜底（localRead 防循环）。
+        if (!localRead && LocalPackageManager.exists(failed.getUrl())) {
+            App.post(() -> {
+                setForceLocal(true);
+                load(failed, new Callback());
+                Notify.show(R.string.local_pkg_fallback);
+            });
+            return;
+        }
         // load() clears in-memory sites before the async fetch; if the fetch fails the home page
         // would stay empty. Fall back to the last configuration that loaded successfully.
         Config previous = lastGood;

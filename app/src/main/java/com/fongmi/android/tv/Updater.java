@@ -9,6 +9,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.View;
 
@@ -56,6 +57,9 @@ public class Updater implements UpdateListener, UpdateTransfer.Callback {
     private UpdateTransfer transfer;
     private boolean downloading;
     private boolean canceled;
+    // The APK that passed validation and is waiting for the user to enable
+    // "install unknown apps"; a second confirm must not re-download it.
+    private File ready;
 
     private Updater() {
     }
@@ -162,6 +166,10 @@ public class Updater implements UpdateListener, UpdateTransfer.Callback {
             onCancel(view);
             return;
         }
+        if (ready != null && ready.exists()) {
+            install(ready);
+            return;
+        }
         List<String> list = buildRoutes(update);
         if (list.isEmpty()) {
             copyAndOpen(Github.getApk(getFlavor()), GITHUB_RELEASE + "/" + getFlavor() + ".apk");
@@ -170,6 +178,7 @@ public class Updater implements UpdateListener, UpdateTransfer.Callback {
         }
         downloading = true;
         canceled = false;
+        ready = null;
         routes = list;
         routeIndex = 0;
         Path.clear(getFile());
@@ -222,6 +231,7 @@ public class Updater implements UpdateListener, UpdateTransfer.Callback {
         if (downloading) {
             canceled = true;
             downloading = false;
+            ready = null;
             if (transfer != null) transfer.cancel();
             transfer = null;
             routes = null;
@@ -276,6 +286,14 @@ public class Updater implements UpdateListener, UpdateTransfer.Callback {
     }
 
     private void install(File file) {
+        // A fresh install on Android 8+ is blocked by the system until "install unknown apps"
+        // is enabled for this app; send the user there once and keep the dialog so the next
+        // confirm retries from the already-validated file instead of re-downloading.
+        if (!canRequestInstall() && openInstallPermissionSettings()) {
+            ready = file;
+            return;
+        }
+        ready = null;
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -292,6 +310,29 @@ public class Updater implements UpdateListener, UpdateTransfer.Callback {
         Notify.show(R.string.update_export_failed);
         copyAndOpen(Github.getApk(getFlavor()), GITHUB_RELEASE + "/" + getFlavor() + ".apk");
         dismiss();
+    }
+
+    private boolean canRequestInstall() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true;
+        try {
+            return App.get().getPackageManager().canRequestPackageInstalls();
+        } catch (Exception e) {
+            SpiderDebug.log(e);
+            return true;
+        }
+    }
+
+    private boolean openInstallPermissionSettings() {
+        try {
+            Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + App.get().getPackageName()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (App.get().getPackageManager().queryIntentActivities(intent, 0).isEmpty()) return false;
+            App.get().startActivity(intent);
+            return true;
+        } catch (Exception e) {
+            SpiderDebug.log(e);
+            return false;
+        }
     }
 
     private String validate(File file, Update update) {

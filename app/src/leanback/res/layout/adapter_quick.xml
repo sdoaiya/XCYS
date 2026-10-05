@@ -24,7 +24,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:singleLine="true"
-        android:textColor="@color/green_a_400"
+        android:textColor="@color/theme_primary"
         android:textAppearance="@style/TextAppearance.WebTV.Body"
         tools:text="泥巴"
         tools:visibility="visible" />

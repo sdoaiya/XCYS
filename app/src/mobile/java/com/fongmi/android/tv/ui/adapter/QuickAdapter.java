@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.AdapterQuickBinding;
 import com.fongmi.android.tv.setting.SiteHealthStore;
+import com.fongmi.android.tv.utils.ImgUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -80,7 +81,10 @@ public class QuickAdapter extends RecyclerView.Adapter<QuickAdapter.ViewHolder> 
         Vod item = mItems.get(position);
         holder.binding.name.setText(item.getName());
         holder.binding.site.setText(item.getSiteName());
+        holder.binding.site.setVisibility(item.getSiteVisible());
         holder.binding.remark.setText(item.getRemarks());
+        holder.binding.remark.setVisibility(item.getRemarkVisible());
+        ImgUtil.load(item.getName(), item.getPic(), holder.binding.image);
         holder.binding.getRoot().setOnClickListener(v -> listener.onItemClick(item));
     }
 

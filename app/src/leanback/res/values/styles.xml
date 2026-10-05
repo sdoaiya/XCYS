@@ -110,4 +110,56 @@
         <item name="android:focusable">true</item>
     </style>
 
+    <!-- TV 设置行：网格卡片（参考影视仓），焦点描边沿用应用绿色语言 -->
+    <style name="TvSettingRow">
+        <item name="android:layout_height">@dimen/tv_setting_row_height</item>
+        <item name="android:background">@drawable/selector_tv_row</item>
+        <item name="android:focusable">true</item>
+        <item name="android:focusableInTouchMode">true</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">@dimen/spacing_md</item>
+        <item name="android:paddingEnd">@dimen/spacing_md</item>
+    </style>
+
+    <style name="TvSettingLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textAppearance">@style/TextAppearance.WebTV.Headline</item>
+        <item name="android:textColor">@color/white</item>
+    </style>
+
+    <style name="TvSettingValue">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/spacing_sm</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:ellipsize">middle</item>
+        <item name="android:gravity">end</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textAppearance">@style/TextAppearance.WebTV.Body</item>
+        <item name="android:textColor">@color/white_70</item>
+    </style>
+
+    <style name="TvSettingArrow">
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:layout_marginStart">@dimen/spacing_xs</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:src">@drawable/ic_keyboard_right</item>
+        <item name="android:tint">@color/white_70</item>
+    </style>
+
+    <style name="TvSettingIcon">
+        <item name="android:layout_width">@dimen/tv_setting_row_height</item>
+        <item name="android:layout_height">@dimen/tv_setting_row_height</item>
+        <item name="android:layout_marginStart">@dimen/spacing_sm</item>
+        <item name="android:background">@drawable/selector_item</item>
+        <item name="android:focusable">true</item>
+        <item name="android:focusableInTouchMode">true</item>
+        <item name="android:padding">@dimen/spacing_md</item>
+        <item name="android:scaleType">centerInside</item>
+    </style>
+
 </resources>

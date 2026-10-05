@@ -48,6 +48,7 @@ public class SettingDanmakuFragment extends BaseFragment implements DanmakuListe
 
     @Override
     protected void initEvent() {
+        mBinding.toolbar.setNavigationOnClickListener(view -> ((com.fongmi.android.tv.ui.activity.HomeActivity) requireActivity()).change(1));
         mBinding.danmakuApi.setOnClickListener(this::onDanmakuApi);
         mBinding.danmakuAuto.setOnClickListener(this::setDanmakuAuto);
         mBinding.danmakuLoad.setOnClickListener(this::setDanmakuLoad);

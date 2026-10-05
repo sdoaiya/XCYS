@@ -23,6 +23,8 @@
     <string name="download_failed">下载失败</string>
     <string name="download_no_episodes">暂无可下载选集</string>
     <string name="download_file_missing">下载文件不存在，请重新下载</string>
+    <string name="download_file_name">文件名：%1$s</string>
+    <string name="download_adaptive_name">缓存分集：%1$s</string>
     <string name="download_overview">下载概览</string>
     <string name="download_active_label">进行中</string>
     <string name="download_completed_label">已完成</string>

@@ -36,8 +36,8 @@
             android:minHeight="36dp"
             android:minWidth="84dp"
             android:nextFocusDown="@id/insertMinus"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="@dimen/spacing_10"
+            android:paddingEnd="@dimen/spacing_10"
             android:text="@string/setting_disable"
             android:textColor="@color/dialog_tonal_button_text"
             app:backgroundTint="@color/dialog_tonal_button_bg" />
@@ -119,8 +119,8 @@
             android:layout_marginStart="@dimen/spacing_sm"
             android:minHeight="40dp"
             android:minWidth="76dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="@dimen/spacing_10"
+            android:paddingEnd="@dimen/spacing_10"
             android:text="@string/setting_custom_csp_add"
             android:textColor="@color/dialog_tonal_button_text"
             app:backgroundTint="@color/dialog_tonal_button_bg" />
@@ -133,8 +133,8 @@
             android:layout_marginStart="@dimen/spacing_sm"
             android:minHeight="40dp"
             android:minWidth="76dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="@dimen/spacing_10"
+            android:paddingEnd="@dimen/spacing_10"
             android:text="@string/setting_custom_csp_recognize"
             android:textColor="@color/dialog_outlined_button_text"
             app:backgroundTint="@color/dialog_outlined_button_bg"
@@ -148,8 +148,8 @@
             android:layout_marginStart="@dimen/spacing_sm"
             android:minHeight="40dp"
             android:minWidth="76dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="@dimen/spacing_10"
+            android:paddingEnd="@dimen/spacing_10"
             android:text="@string/setting_custom_csp_sort"
             android:textColor="@color/dialog_outlined_button_text"
             android:visibility="gone"
@@ -220,7 +220,7 @@
                 app:boxCollapsedPaddingTop="0dp"
                 app:boxStrokeColor="@color/dialog_outlined_button_stroke"
                 app:hintEnabled="false"
-                app:hintTextColor="#5F6368">
+                app:hintTextColor="@color/dialog_light_text_secondary">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/jsonText"
@@ -236,7 +236,7 @@
                     android:scrollHorizontally="true"
                     android:selectAllOnFocus="false"
                         android:textColor="@color/black"
-                    android:textColorHint="#666666" />
+                    android:textColorHint="@color/dialog_light_text_hint" />
 
             </com.google.android.material.textfield.TextInputLayout>
 

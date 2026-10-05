@@ -92,7 +92,7 @@
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="14dp"
+                    android:layout_marginBottom="@dimen/spacing_14"
                     android:text="@string/search_record"
                     android:textColor="@color/white"
                     android:textAppearance="@style/TextAppearance.WebTV.Display" />
@@ -114,7 +114,7 @@
                 android:id="@+id/word"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
+                android:layout_marginBottom="@dimen/spacing_14"
                 android:text="@string/search_hot"
                 android:textColor="@color/white"
                 android:textAppearance="@style/TextAppearance.WebTV.Display" />
@@ -143,7 +143,7 @@
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="14dp"
+                    android:layout_marginBottom="@dimen/spacing_14"
                     android:text="@string/search_hot_tv"
                     android:textColor="@color/white"
                     android:textAppearance="@style/TextAppearance.WebTV.Display" />
@@ -163,7 +163,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_md"
-                    android:layout_marginBottom="14dp"
+                    android:layout_marginBottom="@dimen/spacing_14"
                     android:text="@string/search_hot_movie"
                     android:textColor="@color/white"
                     android:textAppearance="@style/TextAppearance.WebTV.Display" />
@@ -183,7 +183,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_md"
-                    android:layout_marginBottom="14dp"
+                    android:layout_marginBottom="@dimen/spacing_14"
                     android:text="@string/search_hot_variety"
                     android:textColor="@color/white"
                     android:textAppearance="@style/TextAppearance.WebTV.Display" />

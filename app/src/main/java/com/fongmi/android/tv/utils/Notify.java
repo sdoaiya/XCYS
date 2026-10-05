@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Notification;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.widget.Toast;
@@ -43,8 +44,17 @@ public class Notify {
     }
 
     public static void show(Notification notification) {
-        if (ContextCompat.checkSelfPermission(App.get(), Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
+        if (!notificationsEnabled()) return;
         NotificationManagerCompat.from(App.get()).notify(ID, notification);
+    }
+
+    // POST_NOTIFICATIONS does not exist below API 33; asking for it there always reports
+    // denied and would silently drop every notification (EPG reminders on TV boxes).
+    private static boolean notificationsEnabled() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return ContextCompat.checkSelfPermission(App.get(), Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        }
+        return NotificationManagerCompat.from(App.get()).areNotificationsEnabled();
     }
 
     public static void show(int resId) {

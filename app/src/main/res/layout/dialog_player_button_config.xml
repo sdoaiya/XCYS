@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/player_button_config"
-            android:textColor="#202124"
+            android:textColor="@color/dialog_light_text_primary"
             android:textAppearance="@style/TextAppearance.WebTV.Headline"
             android:textStyle="bold" />
 
@@ -29,8 +29,8 @@
             android:layout_width="wrap_content"
             android:layout_height="36dp"
             android:minWidth="56dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="@dimen/spacing_10"
+            android:paddingEnd="@dimen/spacing_10"
             android:text="@string/dialog_reset"
             android:textColor="@color/dialog_tonal_button_text" />
 
@@ -41,7 +41,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:textColor="#5F6368"
+        android:textColor="@color/dialog_light_text_secondary"
         android:textAppearance="@style/TextAppearance.WebTV.Caption" />
 
     <androidx.recyclerview.widget.RecyclerView

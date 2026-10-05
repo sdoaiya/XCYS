@@ -161,6 +161,13 @@
         <item name="android:singleLine">true</item>
     </style>
 
+    <style name="Widget.WebTV.SettingSubLabel" parent="">
+        <item name="android:textAppearance">@style/TextAppearance.WebTV.Body</item>
+        <item name="android:textColor">@color/white_50</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:layout_marginTop">2dp</item>
+    </style>
+
     <style name="Widget.WebTV.SettingValue" parent="">
         <item name="android:textAppearance">@style/TextAppearance.WebTV.Body</item>
         <item name="android:textColor">@color/white</item>

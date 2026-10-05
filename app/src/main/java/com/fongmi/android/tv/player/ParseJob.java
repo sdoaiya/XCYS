@@ -64,8 +64,8 @@ public class ParseJob implements ParseCallback {
 
     public ParseJob startDownload(Result result, boolean useParse) {
         setParse(result, useParse);
-        // Downloads cannot keep a WebView or a shared native extractor alive offline.
-        if (parse.getType() != 1) throw new IllegalArgumentException("下载暂不支持此解析方式，请选择直链或 JSON 解析线路");
+        // Sniffing happens online while resolving the download URL; the sniffed direct URL is
+        // what gets saved, so offline playback never depends on the WebView or the extractor.
         execute(result);
         return this;
     }

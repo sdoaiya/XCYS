@@ -141,6 +141,21 @@
     <string name="setting_group_network">網路與相容性</string>
     <string name="setting_group_data">資料與維護</string>
     <string name="setting_group_about">關於與更新</string>
+    <string name="setting_group_interface">介面</string>
+    <string name="setting_group_kernel_render">核心與渲染</string>
+    <string name="setting_group_decode">解碼</string>
+    <string name="setting_group_picture">畫面與字幕</string>
+    <string name="setting_group_buffer">緩衝與預載</string>
+    <string name="setting_group_osd">顯示與控制項</string>
+    <string name="setting_group_advanced">進階</string>
+    <string name="setting_group_network_proxy">網路與代理</string>
+    <string name="setting_group_webhome">WebHome 主頁</string>
+    <string name="setting_group_sites_data">站點與資料</string>
+    <string name="setting_group_content_appearance">內容與觀感</string>
+    <string name="setting_vod_home">點播首頁</string>
+    <string name="setting_live_home">直播首頁</string>
+    <string name="setting_wall_next">換張壁紙</string>
+    <string name="setting_wall_reload">重新整理壁紙</string>
     <string name="about_message">版本 %1$s (%2$d)
 建置：%3$s / %4$s
 
@@ -305,7 +320,7 @@ XCTV 是播放器外殼，不內建內容源，請使用合法設定。</string>
     <string name="setting_custom_csp_hide">隱藏</string>
     <string name="setting_custom_csp_searchable">搜尋</string>
     <string name="setting_custom_csp_changeable">換源</string>
-    <string name="setting_custom_csp_quick_search">快搜</string>
+    <string name="setting_custom_csp_quick_search">源搜</string>
     <string name="setting_custom_csp_insert">插入位置</string>
     <string name="setting_custom_csp_insert_decrease">減少插入位置</string>
     <string name="setting_custom_csp_insert_increase">增加插入位置</string>
@@ -503,7 +518,6 @@ XCTV 是播放器外殼，不內建內容源，請使用合法設定。</string>
     <string name="player_audio_decode">音訊軟解</string>
     <string name="player_video_decode">視訊軟解</string>
     <string name="player_aac_track">AAC優先</string>
-    <string name="player_adblock">智慧去廣</string>
     <string name="player_tunnel">隧道模式</string>
     <string name="player_buffer">緩衝時間</string>
     <string name="player_speed">長按倍速</string>
@@ -900,6 +914,7 @@ XCTV 是播放器外殼，不內建內容源，請使用合法設定。</string>
         <item>播放進度</item>
         <item>應用程式網路流量</item>
         <item>迷你進度條</item>
+        <item>播放參數</item>
     </string-array>
     <string name="setting_tab_offset">偏移</string>
     <string name="setting_viewing_record_sync">觀影記錄同步</string>
@@ -1114,7 +1129,7 @@ XCTV 是播放器外殼，不內建內容源，請使用合法設定。</string>
     <string name="control_scale">縮放</string>
     <string name="control_speed">倍速</string>
     <string name="control_track">軌道</string>
-    <string name="detail_search">快搜「<xliff:g name="name">%s</xliff:g>」</string>
+    <string name="detail_search">源搜「<xliff:g name="name">%s</xliff:g>」</string>
     <string name="push_play_failed">播放推送失敗</string>
     <string name="push_play_failed_reason">播放推送失敗：%1$s</string>
     <string name="push_play_select_device">推送播放 · 選擇接收裝置</string>
@@ -1335,6 +1350,7 @@ XCTV 是播放器外殼，不內建內容源，請使用合法設定。</string>
     <string name="update_failed">檢查更新失敗</string>
     <string name="update_latest">已是最新版本</string>
     <string name="update_manual_title">下載更新</string>
+    <string name="update_install_permission">安裝更新需要允許本應用「安裝未知應用程式」，請在系統設定中開啟後重試</string>
     <string name="update_manual_msg">複製以下連結到瀏覽器開啟即可下載</string>
     <string-array name="audio_preset_names">
         <item>關閉</item>
@@ -1359,6 +1375,63 @@ XCTV 是播放器外殼，不內建內容源，請使用合法設定。</string>
 
 
     <string name="detail_keep">收藏</string>
+    <string name="detail_cast">投屏</string>
+    <string name="detail_download">下載</string>
+    <string name="detail_cast_not_ready">請先播放後再投屏</string>
+    <string name="error_config_loading">源配置仍在載入，請稍後重試</string>
+    <string name="setting_incognito_hint">開啟後不記錄播放歷史</string>
+    <string name="setting_doh_hint">加密 DNS 查詢，提高片源解析成功率</string>
     <string name="detail_keep_done">已收藏</string>
 
+
+    <string name="local_pkg_title">本地包</string>
+    <string name="local_pkg_state">狀態</string>
+    <string name="local_pkg_live_cache">獨立直播來源快照</string>
+    <string name="local_pkg_live_mode">獨立直播來源模式</string>
+    <string name="local_pkg_none">未生成</string>
+    <string name="local_pkg_generated">已生成 · %s</string>
+    <string name="local_pkg_sources">有效源</string>
+    <string name="local_pkg_untested">未測試</string>
+    <string name="local_pkg_sources_result">%1$d/%2$d 個可用</string>
+    <string name="local_pkg_mode">播放來源</string>
+    <string name="local_pkg_mode_online">線上源</string>
+    <string name="local_pkg_mode_local">本地包</string>
+    <string name="local_pkg_mode_failed">本地包模式切換失敗</string>
+    <string name="local_pkg_switch">切換</string>
+    <string name="local_pkg_actions">操作</string>
+    <string name="local_pkg_generate">生成</string>
+    <string name="local_pkg_generate_desc">重新拉取配置並打包爬蟲到本地</string>
+    <string name="local_pkg_test">測試有效源</string>
+    <string name="local_pkg_test_desc">逐個站點探測可用性</string>
+    <string name="local_pkg_test_progress">測試中：%1$d/%2$d</string>
+    <string name="local_pkg_test_button">測試</string>
+    <string name="local_pkg_test_result">%1$d/%2$d 個可用 · 點擊查看詳情</string>
+    <string name="local_pkg_test_no_sources">本機套件中沒有可探測的來源</string>
+    <string name="local_pkg_test_save_failed">測試已完成，但結果儲存失敗</string>
+    <string name="local_pkg_test_empty_result">首頁沒有返回分類或影片</string>
+    <string name="local_pkg_test_unknown_error">沒有記錄到錯誤詳情</string>
+    <string name="local_pkg_source_available">可用</string>
+    <string name="local_pkg_source_failed">失效</string>
+    <string name="local_pkg_source_cost">耗時 %1$d 毫秒</string>
+    <string name="local_pkg_source_error">原因：%1$s</string>
+    <string name="local_pkg_remove_failed">移除</string>
+    <string name="local_pkg_remove_confirm">確定將「%1$s」從此裝置的本機套件中移除嗎？線上來源不受影響，後續更新本機套件時仍會保留此移除設定。</string>
+    <string name="local_pkg_removed">已從本機套件移除</string>
+    <string name="local_pkg_remove_failed_error">移除來源失敗</string>
+    <string name="local_pkg_delete">刪除</string>
+    <string name="local_pkg_delete_desc">清除已生成的本地檔案</string>
+    <string name="local_pkg_deleted">已刪除</string>
+    <string name="local_pkg_done">本地包已生成</string>
+    <string name="local_pkg_failed">本地包生成失敗</string>
+    <string name="local_pkg_test_done">測試完成：%1$d/%2$d 個源可用</string>
+    <string name="local_pkg_need_generate">請先生成本地包</string>
+    <string name="local_pkg_fallback">線上源載入失敗，已切換本地包</string>
+    <string name="local_pkg_generated_short">已生成 · %s</string>
+    <string name="local_pkg_summary">%1$s · %2$d/%3$d 個可用</string>
+    <string name="local_pkg_mode_badge">本地包模式</string>
+    <string name="local_pkg_choose_title">選擇播放源</string>
+    <string name="local_pkg_choose_edit">變更配置位址…</string>
+    <string name="local_pkg_switched_online">已切換到線上源</string>
+    <string name="local_pkg_switched_local">已切換到本地包</string>
+    <string name="local_pkg_refreshed">本地包已更新</string>
 </resources>

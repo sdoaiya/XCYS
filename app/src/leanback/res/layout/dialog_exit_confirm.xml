@@ -92,7 +92,7 @@
             android:nextFocusRight="@id/positive"
             android:singleLine="true"
             android:text="@string/dialog_negative"
-            android:textColor="@color/exit_confirm_secondary_text"
+            android:textColor="@color/white_60"
             android:textAppearance="@style/TextAppearance.WebTV.Body"
             android:textStyle="bold" />
 

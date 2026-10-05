@@ -8,7 +8,10 @@ public class DisplaySettingsTest {
 
     @Test
     public void normalizesSupportedLanguageTags() {
-        assertEquals("en", DisplaySettings.normalizeLanguage(null));
+        // An unset language falls back to Simplified Chinese by product decision (默认中文),
+        // while unsupported explicit tags fall back to English.
+        assertEquals("zh-CN", DisplaySettings.normalizeLanguage(null));
+        assertEquals("zh-CN", DisplaySettings.normalizeLanguage(""));
         assertEquals("en", DisplaySettings.normalizeLanguage("en-US"));
         assertEquals("zh-CN", DisplaySettings.normalizeLanguage("zh"));
         assertEquals("zh-CN", DisplaySettings.normalizeLanguage("zh_Hans_CN"));

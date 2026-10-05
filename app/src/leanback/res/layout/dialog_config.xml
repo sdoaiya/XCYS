@@ -39,7 +39,7 @@
         android:layout_height="wrap_content"
         android:layout_above="@+id/bottom"
         android:layout_alignStart="@+id/info"
-        android:layout_marginBottom="10dp"
+        android:layout_marginBottom="@dimen/spacing_10"
         android:hint="@string/dialog_config_hint"
         android:imeOptions="actionDone"
         android:importantForAutofill="no"

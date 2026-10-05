@@ -18,17 +18,13 @@
 
     <item
         android:id="@+id/keep"
-        android:icon="@drawable/ic_action_keep"
         android:title="@string/app_keep"
-        app:iconTint="@color/white"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/history"
-        android:icon="@drawable/ic_action_history"
         android:title="@string/app_history"
-        app:iconTint="@color/white"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/downloads"

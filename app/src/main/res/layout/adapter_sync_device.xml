@@ -3,30 +3,30 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/selector_sync_device_item"
+    android:background="@drawable/selector_dialog_row_dark"
     android:clickable="true"
     android:focusable="true"
     android:focusableInTouchMode="false"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="@dimen/spacing_md"
-    android:paddingTop="10dp"
+    android:paddingTop="@dimen/spacing_10"
     android:paddingEnd="@dimen/spacing_md"
-    android:paddingBottom="10dp">
+    android:paddingBottom="@dimen/spacing_10">
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/type"
         android:layout_width="42dp"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:textColor="@color/sync_device_text"
+        android:textColor="@color/dialog_dark_on_surface"
         android:textAppearance="@style/TextAppearance.WebTV.Caption"
         tools:text="TV" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="@dimen/spacing_10"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -36,7 +36,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/sync_device_text"
+            android:textColor="@color/dialog_dark_on_surface"
             android:textAppearance="@style/TextAppearance.WebTV.Body"
             tools:text="Living Room TV" />
 
@@ -47,7 +47,7 @@
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/sync_device_subtext"
+            android:textColor="@color/dialog_dark_on_surface_variant"
             android:textAppearance="@style/TextAppearance.WebTV.Caption"
             tools:text="192.168.1.20:9978" />
 

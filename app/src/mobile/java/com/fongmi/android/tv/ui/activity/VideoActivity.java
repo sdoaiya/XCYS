@@ -64,6 +64,9 @@ import com.fongmi.android.tv.bean.Track;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.ActivityVideoBinding;
 import com.fongmi.android.tv.db.AppDatabase;
+import com.fongmi.android.tv.download.DownloadSecrets;
+import com.fongmi.android.tv.download.DownloadService;
+import com.fongmi.android.tv.download.DownloadTask;
 import com.fongmi.android.tv.event.CastEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.CustomTarget;
@@ -122,6 +125,7 @@ import com.fongmi.android.tv.utils.Traffic;
 import com.fongmi.android.tv.utils.Util;
 import com.github.catvod.crawler.SpiderDebug;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
@@ -154,6 +158,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private ValueAnimator mAnimator;
     private CustomKeyDown mKeyDown;
     private List<String> mBroken;
+    private List<DownloadTask> mDownloadedEpisodes = new ArrayList<>();
     private History mHistory;
     private String preloadContext;
     private boolean fullscreen;
@@ -243,6 +248,17 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         activity.startActivity(intent);
     }
 
+    public static void downloadEpisodes(Activity activity, DownloadTask task, ArrayList<String> episodeIds) {
+        Intent intent = new Intent(activity, VideoActivity.class);
+        intent.putExtra("key", SiteApi.PUSH);
+        intent.putExtra("id", "download:" + task.id);
+        intent.putExtra("name", task.title);
+        intent.putExtra("mark", task.episodeName);
+        intent.putExtra("downloadId", task.id);
+        intent.putStringArrayListExtra("downloadEpisodeIds", episodeIds);
+        activity.startActivity(intent);
+    }
+
     private static boolean isPlayableFilePath(FragmentActivity activity, String path) {
         String value = path.replace('\\', '/');
         if (value.contains("/../") || value.endsWith("/..") || value.contains("/./")) return false;
@@ -324,6 +340,10 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
 
     private boolean isDownloadedPlayback() {
         return !TextUtils.isEmpty(getIntent().getStringExtra("downloadId"));
+    }
+
+    private boolean isDownloadedPlaylistPlayback() {
+        return getIntent().getStringArrayListExtra("downloadEpisodeIds") != null;
     }
 
     private String getHistoryKey() {
@@ -446,14 +466,14 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mBinding.name.setOnClickListener(view -> onName());
         mBinding.more.setOnClickListener(view -> onMore());
         mBinding.actor.setOnClickListener(view -> onActor());
-        mBinding.content.setOnClickListener(view -> onContent());
+        mBinding.contentEntry.setOnClickListener(view -> onContent());
         mBinding.reverse.setOnClickListener(view -> onReverse());
         mBinding.director.setOnClickListener(view -> onDirector());
         mBinding.name.setOnLongClickListener(view -> {
             view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
             return onChange();
         });
-        mBinding.content.setOnLongClickListener(view -> onCopy());
+        mBinding.contentEntry.setOnLongClickListener(view -> onCopy());
         mBinding.widget.error.setOnClickListener(view -> onRefresh());
         mBinding.widget.errorSwitch.setOnClickListener(view -> onSwitchLine());
         mBinding.control.back.setOnClickListener(view -> onBack());
@@ -471,6 +491,18 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
             com.fongmi.android.tv.ui.dialog.DownloadEpisodesDialog.show(this, VodConfig.getCid(), getKey(), getId(), getName(), safeFlag(), safeEpisode(), isUseParse());
         });
+        mBinding.quickSearchPill.setOnClickListener(view -> {
+            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            showQuickSearch(mBinding.name.getText().toString());
+        });
+        mBinding.castPill.setOnClickListener(view -> {
+            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            if (player().isEmpty()) {
+                Notify.show(R.string.detail_cast_not_ready);
+                return;
+            }
+            onCast();
+        });
         mBinding.control.play.setOnClickListener(view -> checkPlay());
         mBinding.control.next.setOnClickListener(view -> checkNext());
         mBinding.control.prev.setOnClickListener(view -> checkPrev());
@@ -486,7 +518,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mBinding.control.action.scale.setOnClickListener(view -> onScale());
         setupActionButtons();
         mBinding.control.action.lut.setOnClickListener(view -> onLut());
-        mBinding.control.action.speed.setOnClickListener(view -> SpeedSettingDialog.show(this, player()));
+        mBinding.control.action.speed.setOnClickListener(view -> SpeedSettingDialog.show(this, player(), this::syncSpeedDisplay));
         mBinding.control.action.reset.setOnClickListener(view -> onReset());
         mBinding.control.action.title.setOnClickListener(view -> onTitle());
         mBinding.control.action.chapter.setOnClickListener(view -> onChapter());
@@ -710,10 +742,70 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private void getDetail() {
+        if (isDownloadedPlaylistPlayback()) {
+            loadDownloadedDetail();
+            return;
+        }
         detailStartTime = System.currentTimeMillis();
         detailHealthRecorded = false;
         SpiderDebug.log("video-flow", "detail start key=%s id=%s name=%s", getKey(), getId(), getName());
         mViewModel.detailContent(getKey(), getId());
+    }
+
+    private void loadDownloadedDetail() {
+        ArrayList<String> ids = getIntent().getStringArrayListExtra("downloadEpisodeIds");
+        if (ids == null || ids.isEmpty()) {
+            showEmpty();
+            return;
+        }
+        String requestedId = getId();
+        Task.execute(() -> {
+            List<DownloadTask> all = AppDatabase.get().getDownloadTaskDao().getAll();
+            Map<String, DownloadTask> byId = new HashMap<>();
+            for (DownloadTask task : all) byId.put(task.id, task);
+            List<DownloadTask> episodes = new ArrayList<>();
+            for (String id : ids) {
+                DownloadTask task = byId.get(id);
+                if (isPlayableDownload(task)) episodes.add(task);
+            }
+            App.post(() -> {
+                if (isFinishing() || isDestroyed() || !requestedId.equals(getId())) return;
+                mDownloadedEpisodes = episodes;
+                if (episodes.isEmpty()) {
+                    Notify.show(R.string.download_file_missing);
+                    finish();
+                    return;
+                }
+                Vod item = new Vod();
+                item.setId(requestedId);
+                item.setName(getName());
+                item.setSite(getSite());
+                Flag flag = Flag.create(getString(R.string.download_title));
+                for (DownloadTask episode : episodes) {
+                    String name = TextUtils.isEmpty(episode.episodeName) ? episode.title : episode.episodeName;
+                    flag.getEpisodes().add(Episode.create(name, "download://" + episode.id));
+                }
+                item.getFlags().add(flag);
+                setDetail(item);
+            });
+        });
+    }
+
+    private boolean isPlayableDownload(DownloadTask task) {
+        if (task == null || !"COMPLETED".equals(task.state)) return false;
+        if (isAdaptiveDownload(task)) {
+            try {
+                return !TextUtils.isEmpty(DownloadSecrets.decrypt(task.sourceUrl));
+            } catch (Exception ignored) {
+                return false;
+            }
+        }
+        File file = DownloadService.completedFile(task);
+        return file != null && file.isFile() && file.length() > 0;
+    }
+
+    private boolean isAdaptiveDownload(DownloadTask task) {
+        return task.mime != null && (task.mime.contains("mpegurl") || task.mime.contains("dash+xml"));
     }
 
     private void getDetail(Vod item) {
@@ -736,9 +828,14 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         SpiderDebug.log("video-flow", "detail finish cost=%dms empty=%s msg=%s", cost, result.getList().isEmpty(), result.getMsg());
         recordDetailHealth(result, cost);
         mBinding.swipeLayout.setRefreshing(false);
-        if (result.getList().isEmpty()) setEmpty(result.hasMsg());
-        else setDetail(result.getVod());
-        Notify.show(result.getMsg());
+        // The msg of a successful detail is source-side noise (e.g. the spider's own danmaku
+        // engine reporting a miss); only surface it when the detail itself failed.
+        if (result.getList().isEmpty()) {
+            setEmpty(result.hasMsg());
+            Notify.show(result.getMsg());
+        } else {
+            setDetail(result.getVod());
+        }
     }
 
     private void setEmpty(boolean finish) {
@@ -788,13 +885,13 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         if (TextUtils.isEmpty(text) && !TextUtils.isEmpty(view.getText())) return;
         view.setText(Sniffer.buildClickable(resId > 0 ? getString(resId, text) : text, this::clickableSpan), TextView.BufferType.SPANNABLE);
         view.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
-        if (view == mBinding.content) setContentVisible();
+        if (view == mBinding.content) setContentEntryVisible();
         view.setLinkTextColor(Color.WHITE);
         CustomMovement.bind(view);
     }
 
-    private void setContentVisible() {
-        mBinding.contentLayout.setVisibility(mBinding.content.getVisibility());
+    private void setContentEntryVisible() {
+        mBinding.contentEntry.setVisibility(mBinding.content.getVisibility());
     }
 
     private ClickableSpan clickableSpan(Result result) {
@@ -823,6 +920,44 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         playerStartTime = System.currentTimeMillis();
         beginPlayHealth();
         if (isDownloadedPlayback()) {
+            if (isDownloadedPlaylistPlayback()) {
+                DownloadTask task = findDownloadedEpisode(episode);
+                if (task == null || !"COMPLETED".equals(task.state)) {
+                    Notify.show(R.string.download_file_missing);
+                    return;
+                }
+                Result result = new Result();
+                result.setFlag(flag.getFlag());
+                if (isAdaptiveDownload(task)) {
+                    try {
+                        String url = DownloadSecrets.decrypt(task.sourceUrl);
+                        Map<String, String> headers = App.gson().fromJson(DownloadSecrets.decrypt(task.sourceHeaders), new com.google.gson.reflect.TypeToken<Map<String, String>>() {}.getType());
+                        getIntent().putExtra("downloadSourceId", task.id)
+                                .putExtra("downloadUrl", url)
+                                .putExtra("downloadFormat", task.mime)
+                                .putExtra("downloadHeaders", App.gson().toJson(headers));
+                        result.setUrl(url);
+                    } catch (Exception error) {
+                        SpiderDebug.log(error);
+                        Notify.show(R.string.download_file_missing);
+                        return;
+                    }
+                } else {
+                    File file = DownloadService.completedFile(task);
+                    if (file == null || !file.isFile() || file.length() <= 0) {
+                        Notify.show(R.string.download_file_missing);
+                        return;
+                    }
+                    getIntent().putExtra("downloadSourceId", "")
+                            .putExtra("downloadUrl", "file://" + file.getAbsolutePath())
+                            .putExtra("downloadFormat", "")
+                            .putExtra("downloadHeaders", "{}");
+                    result.setUrl("file://" + file.getAbsolutePath());
+                }
+                updateHistory(episode);
+                setPlayer(result);
+                return;
+            }
             Result result = new Result();
             result.setUrl(getIntent().getStringExtra("downloadUrl"));
             result.setFlag(flag.getFlag());
@@ -871,11 +1006,12 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
 
     private void startResolvedPlayer(Result result) {
         String downloadId = getIntent().getStringExtra("downloadId");
-        if (TextUtils.isEmpty(downloadId)) {
+        String format = getIntent().getStringExtra("downloadFormat");
+        if (TextUtils.isEmpty(downloadId) || (isDownloadedPlaylistPlayback() && TextUtils.isEmpty(format))) {
             startPlayer(getHistoryKey(), result, isUseParse(), getSite().getTimeout(), buildMetadata());
             return;
         }
-        String format = getIntent().getStringExtra("downloadFormat");
+        String sourceId = isDownloadedPlaylistPlayback() ? getIntent().getStringExtra("downloadSourceId") : downloadId;
         result.setFormat(format != null && format.contains("dash+xml")
                 ? androidx.media3.common.MimeTypes.APPLICATION_MPD : androidx.media3.common.MimeTypes.APPLICATION_M3U8);
         Map<String, String> headers = App.gson().fromJson(getIntent().getStringExtra("downloadHeaders"), new com.google.gson.reflect.TypeToken<Map<String, String>>() {}.getType());
@@ -883,7 +1019,15 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             if (result.getHeader().isEmpty()) result.setHeader(headers);
             else result.getHeader().putAll(headers);
         }
-        startDownloadedPlayer(getHistoryKey(), result, downloadId, getSite().getTimeout(), buildMetadata());
+        startDownloadedPlayer(getHistoryKey(), result, TextUtils.isEmpty(sourceId) ? downloadId : sourceId, getSite().getTimeout(), buildMetadata());
+    }
+
+    private DownloadTask findDownloadedEpisode(Episode episode) {
+        String url = episode.getUrl();
+        if (!url.startsWith("download://")) return null;
+        String id = url.substring("download://".length());
+        for (DownloadTask task : mDownloadedEpisodes) if (task.id.equals(id)) return task;
+        return null;
     }
 
     private String getDanmakuContext() {
@@ -1049,7 +1193,13 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private void onContent() {
-        mBinding.content.setMaxLines(mBinding.content.getMaxLines() == 3 ? Integer.MAX_VALUE : 3);
+        CharSequence content = mBinding.content.getText();
+        if (TextUtils.isEmpty(content)) return;
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.detail_content)
+                .setMessage(content)
+                .setPositiveButton(R.string.dialog_positive, null)
+                .show();
     }
 
     private void onReverse() {
@@ -1214,16 +1364,22 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private void onSpeed() {
-        mBinding.control.action.speed.setText(player().addSpeed());
+        player().addSpeed();
+        syncSpeedDisplay();
         mHistory.setSpeed(player().getSpeed());
         setR1Callback();
     }
 
     private boolean onSpeedLong() {
-        mBinding.control.action.speed.setText(player().toggleSpeed());
+        player().toggleSpeed();
+        syncSpeedDisplay();
         mHistory.setSpeed(player().getSpeed());
         setR1Callback();
         return true;
+    }
+
+    private void syncSpeedDisplay() {
+        mBinding.control.action.speed.setText(player().getSpeedText());
     }
 
     private void onReset() {
@@ -1431,7 +1587,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mBinding.control.setting.setVisibility(mHistory == null || isFullscreen() ? View.GONE : View.VISIBLE);
         mBinding.control.right.rotate.setVisibility(isFullscreen() && !isLock() ? View.VISIBLE : View.GONE);
         mBinding.control.fullscreen.setVisibility(isLock() ? View.GONE : View.VISIBLE);
-        mBinding.control.keep.setVisibility(mHistory == null || isFullscreen() ? View.GONE : View.VISIBLE);
+        mBinding.control.keep.setVisibility(mHistory == null ? View.GONE : View.VISIBLE);
         mBinding.control.parse.setVisibility(isFullscreen() && isUseParse() ? View.VISIBLE : View.GONE);
         mBinding.control.action.getRoot().setVisibility(isFullscreen() ? View.VISIBLE : View.GONE);
         mBinding.control.right.lock.setVisibility(isFullscreen() ? View.VISIBLE : View.GONE);
@@ -1676,7 +1832,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
 
     private void applyHistorySpeed() {
         if (mHistory == null || service() == null) return;
-        mBinding.control.action.speed.setText(player().setSpeed(mHistory.getSpeed()));
+        player().setSpeed(mHistory.getSpeed());
+        syncSpeedDisplay();
     }
 
     @Override
@@ -1908,6 +2065,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private void startSearch(String keyword) {
         mQuickSearchKeyword = keyword;
         mQuickAdapter.clear();
+        mBinding.quickSection.setVisibility(View.GONE);
         if (isQuickSearchVisible()) mQuickSearchDialog.clear();
         List<Site> sites = new ArrayList<>();
         for (Site item : VodConfig.get().getSites()) if (isPass(item)) sites.add(item);
@@ -1918,11 +2076,11 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private void setSearch(Result result) {
         List<Vod> items = result.getList();
         items.removeIf(this::mismatch);
-        mBinding.quick.setVisibility(View.VISIBLE);
         mQuickAdapter.addAll(items);
         if (isQuickSearchVisible()) mQuickSearchDialog.addAll(items);
         if (isInitAuto()) nextSite();
         if (items.isEmpty()) return;
+        mBinding.quickSection.setVisibility(View.VISIBLE);
         App.removeCallbacks(mR4);
     }
 
@@ -2038,13 +2196,15 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         if (!player().isPlaying()) return;
         mBinding.widget.speed.setVisibility(View.VISIBLE);
         mBinding.widget.speed.startAnimation(ResUtil.getAnim(R.anim.forward));
-        mBinding.control.action.speed.setText(player().setSpeed(PlayerSetting.getSpeed()));
+        player().setSpeed(PlayerSetting.getSpeed());
+        syncSpeedDisplay();
     }
 
     @Override
     public void onSpeedEnd() {
         mBinding.widget.speed.clearAnimation();
-        mBinding.control.action.speed.setText(player().setSpeed(mHistory.getSpeed()));
+        player().setSpeed(mHistory.getSpeed());
+        syncSpeedDisplay();
     }
 
     @Override

@@ -79,6 +79,16 @@ android {
         }
     }
 
+    // mpv's native libraries are shipped as assets under src/<abi>/assets, so the universal
+    // flavor (which has no source set of its own) packaged zero of them and MPV could never
+    // initialize on the "unknown architecture" builds. Merge both ABI asset dirs into it;
+    // the two trees are disjoint (mpv-libs/<abi>/) so the merge cannot collide.
+    sourceSets {
+        universal {
+            assets.srcDirs += ['src/arm64_v8a/assets', 'src/armeabi_v7a/assets']
+        }
+    }
+
     buildFeatures {
         buildConfig = true
         viewBinding = true

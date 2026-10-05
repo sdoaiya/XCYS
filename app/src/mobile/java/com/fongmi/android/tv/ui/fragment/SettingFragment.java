@@ -28,12 +28,12 @@ import com.fongmi.android.tv.db.BackupManager;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
-import com.fongmi.android.tv.playback.ViewingRecordSyncStore;
 import com.fongmi.android.tv.impl.ConfigListener;
 import com.fongmi.android.tv.impl.LiveListener;
 import com.fongmi.android.tv.impl.SiteListener;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
+import com.fongmi.android.tv.setting.SiteHealthStore;
 import com.fongmi.android.tv.ui.activity.ConfigCenterActivity;
 import com.fongmi.android.tv.ui.activity.HomeActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
@@ -45,14 +45,19 @@ import com.fongmi.android.tv.ui.dialog.CodecCapabilityDialog;
 import com.fongmi.android.tv.ui.dialog.ConfigDialog;
 import com.fongmi.android.tv.ui.dialog.HistoryDialog;
 import com.fongmi.android.tv.ui.dialog.LiveDialog;
+import com.fongmi.android.tv.ui.dialog.LoginStateLearnDialog;
+import com.fongmi.android.tv.ui.dialog.LocalPackageDialog;
 import com.fongmi.android.tv.ui.dialog.OneKeySyncDialog;
 import com.fongmi.android.tv.ui.dialog.PushPlayDialog;
 import com.fongmi.android.tv.ui.dialog.PushPlayUrlDialog;
 import com.fongmi.android.tv.ui.dialog.RestoreDialog;
 import com.fongmi.android.tv.ui.dialog.SiteBlockDialog;
 import com.fongmi.android.tv.ui.dialog.SiteDialog;
+import com.fongmi.android.tv.ui.dialog.SiteHealthDialog;
 import com.fongmi.android.tv.utils.ConfigImport;
 import com.fongmi.android.tv.utils.FileUtil;
+import com.fongmi.android.tv.utils.LocalPackageManager;
+import com.fongmi.android.tv.utils.LoginStateSync;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -108,34 +113,32 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
     @Override
     protected void initView() {
         EventBus.getDefault().register(this);
-        mBinding.vodUrl.setText(VodConfig.getDesc());
-        mBinding.liveUrl.setText(LiveConfig.getDesc());
+        setLiveDesc();
         mBinding.wallUrl.setText(WallConfig.getDesc());
         mBinding.versionText.setText(BuildConfig.VERSION_NAME);
-        mBinding.recordSyncText.setText(getSwitch(ViewingRecordSyncStore.isEnabled()));
         setOtherText();
-        setCacheText();
+        mBinding.toolbar.inflateMenu(R.menu.menu_setting);
+        mBinding.toolbar.setOnMenuItemClickListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.setting_downloads) com.fongmi.android.tv.ui.activity.DownloadActivity.start(requireActivity());
+            else if (id == R.id.setting_sync) OneKeySyncDialog.create().show(requireActivity());
+            else if (id == R.id.setting_clear_cache) onCache();
+            else return false;
+            return true;
+        });
     }
 
     private void setOtherText() {
+        setVodDesc();
+        setLiveDesc();
         mBinding.dohText.setText(getDohList()[getDohIndex()]);
         mBinding.incognitoText.setText(getSwitch(Setting.isIncognito()));
         mBinding.sizeText.setText((size = ResUtil.getStringArray(R.array.select_size))[PlayerSetting.getSize()]);
         mBinding.languageText.setText((language = ResUtil.getStringArray(R.array.select_language))[Setting.getLanguageIndex()]);
         mBinding.uiScaleText.setText((uiScale = ResUtil.getStringArray(R.array.select_ui_scale))[Setting.getUiScaleIndex()]);
-    }
-
-    private void setCacheText() {
-        FileUtil.getCacheSize(new Callback() {
-            @Override
-            public void success(String result) {
-                mBinding.cacheText.setText(result);
-            }
-        });
-    }
-
-    private void onSync(View view) {
-        OneKeySyncDialog.create().show(requireActivity());
+        mBinding.siteHealthSortText.setText(getSwitch(Setting.isSiteHealthSort()));
+        mBinding.localPkgText.setText(LocalPackageManager.summary(VodConfig.getUrl(), requireContext()));
+        mBinding.loginStateText.setText(getString(LoginStateSync.hasLearningSnapshot() ? R.string.login_state_learning_count : R.string.login_state_count, LoginStateSync.learnedCount(), LoginStateSync.pendingPaths().size()));
     }
 
     private void onApkPush(View view) {
@@ -191,18 +194,17 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         mBinding.size.setOnClickListener(this::setSize);
         mBinding.language.setOnClickListener(this::setLanguage);
         mBinding.uiScale.setOnClickListener(this::setUiScale);
-        mBinding.cache.setOnClickListener(this::onCache);
         mBinding.backup.setOnClickListener(this::onBackup);
         mBinding.enhance.setOnClickListener(this::onEnhance);
         mBinding.player.setOnClickListener(this::onPlayer);
         mBinding.danmaku.setOnClickListener(this::onDanmaku);
-        mBinding.recordSync.setOnClickListener(this::setRecordSync);
-        mBinding.sync.setOnClickListener(this::onSync);
         mBinding.apkPush.setOnClickListener(this::onApkPush);
+        mBinding.localPkg.setOnClickListener(view -> LocalPackageDialog.show(this, this::setOtherText));
         mBinding.pushPlay.setOnClickListener(this::onPushPlay);
         mBinding.siteBlock.setOnClickListener(view -> SiteBlockDialog.show(requireActivity()));
-        mBinding.codec.setOnClickListener(view -> CodecCapabilityDialog.show(requireActivity(), null));
-        mBinding.downloadManager.setOnClickListener(view -> com.fongmi.android.tv.ui.activity.DownloadActivity.start(requireActivity()));
+        mBinding.loginState.setOnClickListener(view -> LoginStateLearnDialog.show(this, this::setOtherText));
+        mBinding.siteHealthSort.setOnClickListener(view -> SiteHealthDialog.show(this, this::setOtherText));
+        mBinding.siteHealthSort.setOnLongClickListener(this::clearSiteHealth);
         mBinding.about.setOnClickListener(view -> AboutDialog.show(requireActivity(), () -> Updater.create().force().start(requireActivity())));
         mBinding.restore.setOnClickListener(this::onRestore);
         mBinding.version.setOnClickListener(this::onVersion);
@@ -285,7 +287,6 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
             @Override
             public void success() {
                 Notify.dismiss();
-                setCacheText();
             }
 
             @Override
@@ -307,11 +308,143 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
     }
 
     private void onVod(View view) {
-        ConfigDialog.create().vod().show(this);
+        // 点播行 = 播放模式入口：本地包 / 在线源 / 改地址，模式归属在此选择。
+        onChooseSource();
+    }
+
+    private void onChooseSource() {
+        new MaterialAlertDialogBuilder(requireActivity())
+                .setTitle(R.string.local_pkg_choose_title)
+                .setItems(new CharSequence[]{getString(R.string.local_pkg_mode_local), getString(R.string.local_pkg_mode_online), getString(R.string.local_pkg_choose_edit)}, (dialog, which) -> {
+                    if (which == 0) switchLocal();
+                    else if (which == 1) switchOnline();
+                    else ConfigDialog.create().vod().show(this);
+                })
+                .setNegativeButton(R.string.dialog_negative, null)
+                .show();
+    }
+
+    private void switchLocal() {
+        Config config = VodConfig.get().getConfig();
+        if (config == null || config.isEmpty()) return;
+        if (!LocalPackageManager.exists(config.getUrl())) {
+            Notify.show(R.string.local_pkg_need_generate);
+            return;
+        }
+        String url = config.getUrl();
+        if (LocalPackageManager.isLocalMode(url)) return;
+        if (!LocalPackageManager.setLocalMode(url, true)) {
+            Notify.show(R.string.local_pkg_mode_failed);
+            return;
+        }
+        VodConfig.load(config, new Callback() {
+            @Override
+            public void success() {
+                Notify.show(R.string.local_pkg_switched_local);
+            }
+
+            @Override
+            public void error(String msg) {
+                if (!msg.isEmpty()) Notify.show(msg);
+            }
+        });
+    }
+
+    private void switchOnline() {
+        Config config = VodConfig.get().getConfig();
+        if (config == null || config.isEmpty()) return;
+        String url = config.getUrl();
+        if (!LocalPackageManager.isLocalMode(url)) return;
+        if (!LocalPackageManager.setLocalMode(url, false)) {
+            Notify.show(R.string.local_pkg_mode_failed);
+            return;
+        }
+        VodConfig.load(config, new Callback() {
+            @Override
+            public void success() {
+                Notify.show(R.string.local_pkg_switched_online);
+            }
+
+            @Override
+            public void error(String msg) {
+                if (!msg.isEmpty()) Notify.show(msg);
+            }
+        });
+    }
+
+    private void setVodDesc() {
+        mBinding.vodUrl.setText(LocalPackageManager.isLocalMode(VodConfig.getUrl()) ? getString(R.string.local_pkg_mode_badge) : VodConfig.getDesc());
     }
 
     private void onLive(View view) {
-        ConfigDialog.create().live().show(this);
+        Config config = LiveConfig.get().getConfig();
+        if (config == null || config.isEmpty()) {
+            ConfigDialog.create().live().show(this);
+            return;
+        }
+        new MaterialAlertDialogBuilder(requireActivity())
+                .setTitle(R.string.local_pkg_choose_title)
+                .setItems(new CharSequence[]{getString(R.string.local_pkg_mode_local), getString(R.string.local_pkg_mode_online), getString(R.string.local_pkg_choose_edit)}, (dialog, which) -> {
+                    if (which == 0) switchLiveLocal();
+                    else if (which == 1) switchLiveOnline();
+                    else ConfigDialog.create().live().show(this);
+                })
+                .setNegativeButton(R.string.dialog_negative, null)
+                .show();
+    }
+
+    private void switchLiveLocal() {
+        Config config = LiveConfig.get().getConfig();
+        if (config == null || config.isEmpty()) return;
+        String url = config.getUrl();
+        if (!LocalPackageManager.exists(url)) {
+            Notify.show(R.string.local_pkg_need_generate);
+            LocalPackageDialog.show(this, this::setOtherText);
+            return;
+        }
+        if (LocalPackageManager.isLocalMode(url)) return;
+        if (!LocalPackageManager.setLocalMode(url, true)) {
+            Notify.show(R.string.local_pkg_mode_failed);
+            return;
+        }
+        LiveConfig.load(config, new Callback() {
+            @Override
+            public void success() {
+                Notify.show(R.string.local_pkg_switched_local);
+            }
+
+            @Override
+            public void error(String msg) {
+                if (!msg.isEmpty()) Notify.show(msg);
+            }
+        });
+    }
+
+    private void switchLiveOnline() {
+        Config config = LiveConfig.get().getConfig();
+        if (config == null || config.isEmpty()) return;
+        String url = config.getUrl();
+        if (!LocalPackageManager.isLocalMode(url)) return;
+        if (!LocalPackageManager.setLocalMode(url, false)) {
+            Notify.show(R.string.local_pkg_mode_failed);
+            return;
+        }
+        LiveConfig.load(config, new Callback() {
+            @Override
+            public void success() {
+                Notify.show(R.string.local_pkg_switched_online);
+            }
+
+            @Override
+            public void error(String msg) {
+                if (!msg.isEmpty()) Notify.show(msg);
+            }
+        });
+    }
+
+    private void setLiveDesc() {
+        String url = LiveConfig.getUrl();
+        mBinding.liveUrl.setText(LocalPackageManager.isLocalMode(url) ? getString(R.string.local_pkg_mode_badge) : LiveConfig.getDesc());
     }
 
     private void onWall(View view) {
@@ -361,9 +494,10 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         getRoot().change(3);
     }
 
-    private void setRecordSync(View view) {
-        ViewingRecordSyncStore.setEnabled(!ViewingRecordSyncStore.isEnabled());
-        mBinding.recordSyncText.setText(getSwitch(ViewingRecordSyncStore.isEnabled()));
+    private boolean clearSiteHealth(View view) {
+        SiteHealthStore.clear();
+        Notify.show(R.string.site_health_clear_done);
+        return true;
     }
 
     private void onVersion(View view) {
@@ -432,11 +566,11 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         mBinding.dohText.setText(doh.getName());
     }
 
-    private void onCache(View view) {
+    private void onCache() {
         FileUtil.clearCache(new Callback() {
             @Override
             public void success() {
-                setCacheText();
+                Notify.show(R.string.web_home_extension_clear_cache);
             }
         });
     }
@@ -480,15 +614,9 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onConfigEvent(ConfigEvent event) {
         if (event.type() != ConfigEvent.Type.COMMON) return;
-        mBinding.vodUrl.setText(VodConfig.getDesc());
-        mBinding.liveUrl.setText(LiveConfig.getDesc());
+        setVodDesc();
+        setLiveDesc();
         mBinding.wallUrl.setText(WallConfig.getDesc());
-    }
-
-    @Override
-    public void onHiddenChanged(boolean hidden) {
-        if (hidden) return;
-        setCacheText();
     }
 
     @Override

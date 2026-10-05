@@ -2,6 +2,8 @@ package com.fongmi.android.tv.api.config;
 
 import android.text.TextUtils;
 
+import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.Decoder;
 import com.fongmi.android.tv.api.LiveApi;
 import com.fongmi.android.tv.api.loader.BaseLoader;
@@ -18,6 +20,8 @@ import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.setting.CustomCspSetting;
 import com.fongmi.android.tv.setting.LiveSetting;
+import com.fongmi.android.tv.utils.LocalPackageManager;
+import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.github.catvod.bean.Header;
 import com.github.catvod.bean.Proxy;
@@ -41,6 +45,8 @@ public class LiveConfig extends BaseConfig {
     private List<Live> lives;
     private List<Rule> rules;
     private List<String> ads;
+    private boolean localRead;
+    private boolean forceLocal;
 
     public static LiveConfig get() {
         return Loader.INSTANCE;
@@ -120,13 +126,40 @@ public class LiveConfig extends BaseConfig {
 
     @Override
     protected void load(Config config) throws Throwable {
+        localRead = false;
         if (config.isEmpty()) {
             initLive(config, new JsonObject());
             return;
         }
-        String json = Decoder.getJson(UrlUtil.convert(config.getUrl()), TAG);
-        if (Json.isObj(json)) checkJson(config, Json.parse(json).getAsJsonObject());
-        else parseText(config, json);
+        String json = null;
+        boolean local = false;
+        if (forceLocal || LocalPackageManager.isLocalMode(config.getUrl())) {
+            json = LocalPackageManager.readConfig(config.getUrl());
+            local = !TextUtils.isEmpty(json);
+        }
+        forceLocal = false;
+        if (!local) json = Decoder.getJson(UrlUtil.convert(config.getUrl()), TAG);
+        localRead = local;
+        if (Json.isObj(json)) {
+            JsonObject object = Json.parse(json).getAsJsonObject();
+            checkJson(config, object);
+            if (!local && object.has("lives")) LocalPackageManager.snapshotAsync(config, json);
+            if (local && object.has("lives")) LocalPackageManager.refreshAsync(config, () -> load(config, new Callback()));
+        } else {
+            parseText(config, json);
+            if (!local) LocalPackageManager.snapshotAsync(config, json);
+            if (local) LocalPackageManager.refreshAsync(config, () -> load(config, new Callback()));
+        }
+    }
+
+    @Override
+    protected void onLoadFailed(Config failed) {
+        if (localRead || !LocalPackageManager.exists(failed.getUrl())) return;
+        App.post(() -> {
+            forceLocal = true;
+            load(failed, new Callback());
+            Notify.show(R.string.local_pkg_fallback);
+        });
     }
 
     @Override

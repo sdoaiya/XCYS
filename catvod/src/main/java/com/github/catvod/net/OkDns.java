@@ -5,8 +5,10 @@ import androidx.annotation.NonNull;
 import com.github.catvod.bean.Doh;
 import com.github.catvod.utils.Util;
 
+import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -50,6 +52,13 @@ public class OkDns implements Dns {
     @NonNull
     @Override
     public List<InetAddress> lookup(@NonNull String hostname) throws UnknownHostException {
-        return (doh != null ? doh : Dns.SYSTEM).lookup(get(hostname));
+        List<InetAddress> list = (doh != null ? doh : Dns.SYSTEM).lookup(get(hostname));
+        // IPv4 优先：盒子/模拟器等环境 IPv6 路由经常不可用，v6 排前会让每个连接
+        // 空等完整 connect 超时（实测 30s/地址）造成播放卡顿；v4 可达时直接连上。
+        return list.stream().sorted(Comparator.comparingInt(OkDns::v6Last)).collect(Collectors.toList());
+    }
+
+    private static int v6Last(InetAddress address) {
+        return address instanceof Inet6Address ? 1 : 0;
     }
 }

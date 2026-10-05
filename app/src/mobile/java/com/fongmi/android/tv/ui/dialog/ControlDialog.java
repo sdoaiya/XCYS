@@ -28,7 +28,7 @@ import com.google.android.material.slider.Slider;
 import java.util.Arrays;
 import java.util.List;
 
-public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter.OnClickListener {
+public class ControlDialog extends BaseSideSheetDialog implements ParseAdapter.OnClickListener {
 
     private final String[] scale;
     private DialogControlBinding binding;
@@ -70,6 +70,14 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
         for (Fragment f : activity.getSupportFragmentManager().getFragments()) if (f instanceof ControlDialog) return this;
         show(activity.getSupportFragmentManager(), null);
         return this;
+    }
+
+    @Override
+    protected int getWidth() {
+        int screen = ResUtil.getScreenWidth();
+        // Portrait: half screen is too narrow for the chip rows; landscape keeps the half-panel.
+        int width = ResUtil.isLand(getActivity()) ? screen / 2 : screen * 84 / 100;
+        return Math.min(ResUtil.dp2px(420), width);
     }
 
     @Override
@@ -125,7 +133,9 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
     }
 
     private void setSpeed(@NonNull Slider slider, float value, boolean fromUser) {
-        parent.control.action.speed.setText(player.setSpeed(value));
+        String speed = player.setSpeed(value);
+        parent.control.action.speed.setText(speed);
+        binding.speedValue.setText(speed);
         if (history != null) history.setSpeed(player.getSpeed());
     }
 
@@ -173,6 +183,7 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
 
     public void setPlayer() {
         binding.speed.setValue(Math.max(player.getSpeed(), 0.5f));
+        binding.speedValue.setText(player.getSpeedText());
         binding.player.setText(parent.control.action.player.getText());
         binding.decode.setVisibility(parent.control.action.decode.getVisibility());
         binding.danmaku.setVisibility(parent.control.action.danmaku.getVisibility());

@@ -1,17 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginStart="4dp"
     android:layout_marginTop="6dp"
     android:layout_marginEnd="4dp"
-    android:layout_marginBottom="6dp"
+    android:layout_marginBottom="6dp">
+
+    <TextView
+        android:id="@+id/delete"
+        android:layout_width="96dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:background="@color/download_error_surface"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="@string/download_delete_short"
+        android:textAppearance="@style/TextAppearance.WebTV.Body"
+        android:textColor="@color/white" />
+
+    <com.google.android.material.card.MaterialCardView
+    android:id="@+id/card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
     app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-    app:cardCornerRadius="16dp"
+    app:cardCornerRadius="@dimen/radius_lg"
     app:cardElevation="0dp"
     app:strokeColor="@color/black_05"
     app:strokeWidth="1dp">
@@ -46,8 +64,8 @@
                 android:layout_marginStart="8dp"
                 android:gravity="center"
                 android:minHeight="28dp"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
+                android:paddingStart="@dimen/spacing_10"
+                android:paddingEnd="@dimen/spacing_10"
                 android:textAppearance="@style/TextAppearance.WebTV.Micro"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -58,7 +76,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:ellipsize="end"
-            android:maxLines="1"
+            android:maxLines="2"
             android:textAppearance="@style/TextAppearance.WebTV.Body"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -66,7 +84,7 @@
             android:id="@+id/progress"
             android:layout_width="match_parent"
             android:layout_height="4dp"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="@dimen/spacing_14"
             android:indeterminate="false"
             app:indicatorColor="@color/download_progress"
             app:trackColor="@color/download_progress_track"
@@ -96,4 +114,5 @@
             android:textAppearance="@style/TextAppearance.WebTV.Caption"
             android:textColor="@color/download_error" />
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+    </com.google.android.material.card.MaterialCardView>
+</FrameLayout>

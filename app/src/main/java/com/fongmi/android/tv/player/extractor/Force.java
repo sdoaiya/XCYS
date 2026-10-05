@@ -8,7 +8,10 @@ import android.os.IBinder;
 import android.os.SystemClock;
 
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.R;
+import com.fongmi.android.tv.exception.ExtractException;
 import com.fongmi.android.tv.player.Source;
+import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.forcetech.Util;
 import com.github.catvod.crawler.SpiderDebug;
@@ -22,6 +25,9 @@ import java.util.regex.Pattern;
 public class Force implements Source.Extractor, ServiceConnection {
 
     private static final Pattern PATTERN = Pattern.compile("(?i)(p[2-9]p|mitv)");
+    // The native engine can fail to load (arm64-only devices get no 32-bit libs from the AAR);
+    // without a deadline this wait pinned the parse worker thread forever.
+    private static final long CONNECT_TIMEOUT_MS = 15_000;
     private final HashSet<String> set = new HashSet<>();
 
     @Override
@@ -37,7 +43,11 @@ public class Force implements Source.Extractor, ServiceConnection {
     public String fetch(String url) throws Exception {
         String scheme = Util.scheme(url);
         if (!set.contains(scheme)) init(scheme);
-        while (!set.contains(scheme)) SystemClock.sleep(10);
+        long deadline = SystemClock.elapsedRealtime() + CONNECT_TIMEOUT_MS;
+        while (!set.contains(scheme)) {
+            if (SystemClock.elapsedRealtime() > deadline) throw new ExtractException(ResUtil.getString(R.string.error_play_url));
+            SystemClock.sleep(10);
+        }
         Uri uri = Uri.parse(url);
         int port = Util.port(scheme);
         String id = uri.getLastPathSegment();

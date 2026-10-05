@@ -11,9 +11,9 @@
         android:color="?attr/colorPrimary" />
 
     <padding
-        android:bottom="10dp"
-        android:left="14dp"
-        android:right="14dp"
-        android:top="10dp" />
+        android:bottom="@dimen/spacing_10"
+        android:left="@dimen/spacing_14"
+        android:right="@dimen/spacing_14"
+        android:top="@dimen/spacing_10" />
 
 </shape>

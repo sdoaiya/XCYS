@@ -101,7 +101,7 @@ final class DownloadResolver {
             try {
                 created.startDownload(result, useParse);
             } catch (Exception e) {
-                error.set("下载暂不支持此解析方式，请选择直链或 JSON 解析线路");
+                error.set("下载地址解析失败，请换线路或重试");
                 created.stop();
                 ready.countDown();
             }

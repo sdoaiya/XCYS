@@ -116,7 +116,9 @@ public class Catchup {
 
     private String formatTime(long millis, String fmt) {
         if (fmt.equals("timestamp")) return String.valueOf(millis / 1000);
-        return DateTimeFormatter.ofPattern(fmt, Locale.getDefault()).format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()));
+        // Locale.ROOT keeps digit/AM-PM rendering stable; a device locale like tr-TR or ar
+        // would otherwise corrupt the timestamp tokens the catchup URL is built from.
+        return DateTimeFormatter.ofPattern(fmt, Locale.ROOT).format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()));
     }
 
     private String format(String group, long start, long end) {

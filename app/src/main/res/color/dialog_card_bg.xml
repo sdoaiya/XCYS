@@ -2,5 +2,5 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:color="@color/theme_green_surface" android:state_focused="true" />
     <item android:color="@color/theme_green_surface" android:state_pressed="true" />
-    <item android:color="#F3F5F7" />
+    <item android:color="@color/dialog_light_surface_variant" />
 </selector>

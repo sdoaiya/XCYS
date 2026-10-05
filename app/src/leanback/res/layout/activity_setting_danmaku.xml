@@ -3,8 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    tools:ignore="NestedWeights">
+    android:fillViewport="true">
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
@@ -13,127 +12,108 @@
         android:orientation="vertical"
         android:padding="@dimen/spacing_lg">
 
-        <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/danmakuLoad"
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/SettingSectionLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
+            android:layout_marginBottom="@dimen/spacing_sm"
+            android:paddingStart="@dimen/spacing_xs"
+            android:text="@string/setting_danmaku"
+            android:textAppearance="@style/TextAppearance.WebTV.Title" />
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:orientation="horizontal">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/danmaku_load"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/danmakuLoad"
+                android:layout_width="0dp"
+                android:layout_weight="1">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/danmakuLoadText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="關" />
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/danmaku_load" />
 
-        </androidx.appcompat.widget.LinearLayoutCompat>
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/danmakuLoadText"
+                    tools:text="Off" />
 
-        <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/danmakuApi"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal"
-            android:visibility="gone"
-            tools:visibility="visible">
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/danmaku_api"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/danmakuApi"
+                android:layout_width="0dp"
+                android:layout_marginStart="@dimen/spacing_sm"
+                android:layout_weight="1"
+                android:visibility="gone"
+                tools:visibility="visible">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/danmakuApiText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="middle"
-                android:gravity="end"
-                android:singleLine="true"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="https://" />
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/danmaku_api" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/danmakuApiText"
+                    tools:text="Yes" />
+
+                <androidx.appcompat.widget.AppCompatImageView style="@style/TvSettingArrow" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
         <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/danmakuAuto"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal"
-            android:visibility="gone"
-            tools:visibility="visible">
+            android:orientation="horizontal">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/danmaku_auto_load"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/danmakuAuto"
+                android:layout_width="0dp"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:layout_weight="1"
+                android:visibility="gone"
+                tools:visibility="visible">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/danmakuAutoText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="關" />
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/danmaku_auto_load" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/danmakuAutoText"
+                    tools:text="On" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/TvSettingRow"
+                android:id="@+id/danmakuSpider"
+                android:layout_width="0dp"
+                android:layout_marginStart="@dimen/spacing_sm"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:layout_weight="1"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingLabel"
+                    android:text="@string/danmaku_spider_first" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TvSettingValue"
+                    android:id="@+id/danmakuSpiderText"
+                    tools:text="Off" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
-        <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/danmakuSpider"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/selector_item"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:orientation="horizontal"
-            android:visibility="gone"
-            tools:visibility="visible">
-
-            <com.google.android.material.textview.MaterialTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_md"
-                android:text="@string/danmaku_spider_first"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/danmakuSpiderText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textColor="@color/white"
-                android:textAppearance="@style/TextAppearance.WebTV.Headline"
-                tools:text="關" />
-
-        </androidx.appcompat.widget.LinearLayoutCompat>
     </androidx.appcompat.widget.LinearLayoutCompat>
 </androidx.core.widget.NestedScrollView>

@@ -25,14 +25,14 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:textColor="#5F6368"
+        android:textColor="@color/dialog_light_text_secondary"
         android:textAppearance="@style/TextAppearance.WebTV.Caption" />
 
     <com.fongmi.android.tv.ui.custom.CustomNestedScrollView
         android:id="@+id/contentScroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="@dimen/spacing_10"
         android:clipToPadding="false"
         android:fillViewport="false"
         android:overScrollMode="never"

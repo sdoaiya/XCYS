@@ -17,7 +17,7 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="#202124"
+        android:textColor="@color/dialog_light_text_primary"
         android:textAppearance="@style/TextAppearance.WebTV.Display"
         android:textStyle="bold"
         tools:text="搜索播放" />
@@ -26,10 +26,10 @@
         android:id="@+id/inputLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="@dimen/spacing_14"
         app:boxBackgroundColor="@color/white"
         app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-        app:hintTextColor="#5F6368"
+        app:hintTextColor="@color/dialog_light_text_secondary"
         tools:hint="搜索关键词">
 
         <com.google.android.material.textfield.TextInputEditText
@@ -40,8 +40,8 @@
             android:importantForAutofill="no"
             android:inputType="textUri"
             android:maxLines="1"
-            android:textColor="#202124"
-            android:textColorHint="#8A8F98" />
+            android:textColor="@color/dialog_light_text_primary"
+            android:textColorHint="@color/dialog_light_text_hint" />
 
     </com.google.android.material.textfield.TextInputLayout>
 
@@ -73,7 +73,7 @@
             style="@style/Widget.Material3.Button"
             android:layout_width="wrap_content"
             android:layout_height="40dp"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="@dimen/spacing_10"
             android:minHeight="40dp"
             android:textColor="@color/dialog_primary_button_text"
             app:backgroundTint="@color/dialog_primary_button_bg"

@@ -24,7 +24,8 @@
     <string name="detail_episode">选集</string>
     <string name="detail_quality">画质</string>
     <string name="detail_content">简介</string>
-    <string name="detail_search">快搜“<xliff:g name="name">%s</xliff:g>”</string>
+    <string name="detail_content_entry">简介+</string>
+    <string name="detail_search">源搜“<xliff:g name="name">%s</xliff:g>”</string>
 
     <!-- Device -->
     <string name="device_select">选择装置</string>

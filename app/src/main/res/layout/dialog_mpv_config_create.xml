@@ -30,7 +30,7 @@
             android:background="@drawable/selector_mpv_icon_button"
             android:contentDescription="@string/mpv_config_close"
             android:focusable="true"
-            android:padding="10dp"
+            android:padding="@dimen/spacing_10"
             android:src="@drawable/ic_dialog_close"
             android:tint="?attr/colorOnSurfaceVariant" />
 
@@ -40,9 +40,9 @@
         android:id="@+id/scriptWarning"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="@dimen/spacing_10"
         android:background="#FFFFE0"
-        android:padding="10dp"
+        android:padding="@dimen/spacing_10"
         android:text="@string/mpv_config_script_warning"
         android:textColor="#7A4E00"
         android:textAppearance="@style/TextAppearance.WebTV.Caption"
@@ -98,13 +98,13 @@
         android:id="@+id/textOption"
         android:layout_width="match_parent"
         android:layout_height="68dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="@dimen/spacing_10"
         android:background="@drawable/selector_mpv_create_action"
         android:clickable="true"
         android:focusable="true"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="14dp"
+        android:paddingStart="@dimen/spacing_14"
         android:paddingEnd="@dimen/spacing_12">
 
         <androidx.appcompat.widget.AppCompatImageView
@@ -155,7 +155,7 @@
         android:focusable="true"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="14dp"
+        android:paddingStart="@dimen/spacing_14"
         android:paddingEnd="@dimen/spacing_12">
 
         <androidx.appcompat.widget.AppCompatImageView
@@ -207,7 +207,7 @@
         android:focusable="true"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="14dp"
+        android:paddingStart="@dimen/spacing_14"
         android:paddingEnd="@dimen/spacing_12">
 
         <androidx.appcompat.widget.AppCompatImageView

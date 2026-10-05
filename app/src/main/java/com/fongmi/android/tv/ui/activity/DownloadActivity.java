@@ -3,6 +3,7 @@ package com.fongmi.android.tv.ui.activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -10,7 +11,6 @@ import android.text.format.Formatter;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -20,20 +20,19 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.ActivityDownloadBinding;
 import com.fongmi.android.tv.databinding.ItemDownloadFolderBinding;
 import com.fongmi.android.tv.databinding.ItemDownloadTaskBinding;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.download.DownloadService;
-import com.fongmi.android.tv.download.DownloadSecrets;
 import com.fongmi.android.tv.download.DownloadTask;
-import com.google.gson.reflect.TypeToken;
+import com.fongmi.android.tv.utils.ResUtil;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -49,11 +48,15 @@ public final class DownloadActivity extends AppCompatActivity {
     private ActivityDownloadBinding binding;
     private final DownloadAdapter adapter = new DownloadAdapter();
     private final FolderAdapter folderAdapter = new FolderAdapter();
-    private final Set<String> revealedFolders = new HashSet<>();
     private final Map<String, long[]> speedSnapshots = new HashMap<>();
-    private float touchStartX;
-    private float touchCardX;
-    private int touchSlop;
+    private final Set<String> revealedFolders = new HashSet<>();
+    private final Set<String> revealedTasks = new HashSet<>();
+    private boolean edgeTouch;
+    private boolean swipeActive;
+    private final Runnable refreshAfterSwipe = () -> {
+        swipeActive = false;
+        showTasks();
+    };
     private List<DownloadTask> tasks = Collections.emptyList();
     private String selectedTitle;
     private int filter = R.id.chip_download_all;
@@ -76,10 +79,11 @@ public final class DownloadActivity extends AppCompatActivity {
         });
         binding.pauseAll.setOnClickListener(v -> DownloadService.pauseAll(this));
         binding.resumeAll.setOnClickListener(v -> DownloadService.resumeAll(this));
-        touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
         binding.taskList.setLayoutManager(new LinearLayoutManager(this));
+        binding.taskList.setItemAnimator(null);
         if (binding.taskList.getAdapter() != folderAdapter) binding.taskList.setAdapter(folderAdapter);
         binding.taskList.setHasFixedSize(true);
+        setupSwipes();
         binding.filters.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (!checkedIds.isEmpty()) {
                 filter = checkedIds.get(0);
@@ -91,10 +95,120 @@ public final class DownloadActivity extends AppCompatActivity {
             if (selectedTitle != null && tasks.stream().noneMatch(task -> selectedTitle.equals(task.title))) {
                 selectedTitle = null;
             }
-            revealedFolders.retainAll(tasks.stream().map(task -> task.title).collect(java.util.stream.Collectors.toSet()));
             updateSummary();
-            showTasks();
+            if (!swipeActive) showTasks();
         });
+    }
+
+    private void setupSwipes() {
+        binding.taskList.addOnItemTouchListener(new RecyclerView.SimpleOnItemTouchListener() {
+            @Override
+            public boolean onInterceptTouchEvent(@NonNull RecyclerView recyclerView, @NonNull MotionEvent event) {
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) edgeTouch = ResUtil.isEdge(DownloadActivity.this, event, ResUtil.dp2px(24));
+                else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) edgeTouch = false;
+                return false;
+            }
+        });
+        new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
+            @Override
+            public void onSelectedChanged(RecyclerView.ViewHolder holder, int actionState) {
+                super.onSelectedChanged(holder, actionState);
+                if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE) {
+                    swipeActive = true;
+                    binding.taskList.removeCallbacks(refreshAfterSwipe);
+                } else if (swipeActive) {
+                    binding.taskList.removeCallbacks(refreshAfterSwipe);
+                    binding.taskList.postDelayed(refreshAfterSwipe, 300);
+                }
+            }
+
+            @Override
+            public int getSwipeDirs(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder holder) {
+                if (edgeTouch) return 0;
+                if (holder instanceof FolderHolder folderHolder) {
+                    DownloadFolder folder = folderAdapter.itemAt(folderHolder.getBindingAdapterPosition());
+                    if (folder == null) return 0;
+                    return revealedFolders.contains(folder.key) ? ItemTouchHelper.RIGHT : ItemTouchHelper.LEFT;
+                }
+                if (holder instanceof DownloadHolder downloadHolder) {
+                    int position = downloadHolder.getBindingAdapterPosition();
+                    if (position < 0 || position >= adapter.getItemCount()) return 0;
+                    DownloadTask task = adapter.itemAt(position);
+                    return revealedTasks.contains(task.id) ? ItemTouchHelper.RIGHT : ItemTouchHelper.LEFT;
+                }
+                return 0;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder holder, int direction) {
+                int position = holder.getBindingAdapterPosition();
+                if (holder instanceof FolderHolder) {
+                    DownloadFolder folder = folderAdapter.itemAt(position);
+                    if (folder != null) {
+                        if (direction == ItemTouchHelper.LEFT) revealedFolders.add(folder.key);
+                        else revealedFolders.remove(folder.key);
+                    }
+                    if (position >= 0) folderAdapter.notifyItemChanged(position);
+                } else if (holder instanceof DownloadHolder) {
+                    DownloadTask task = position < 0 || position >= adapter.getItemCount() ? null : adapter.itemAt(position);
+                    if (task != null) {
+                        if (direction == ItemTouchHelper.LEFT) revealedTasks.add(task.id);
+                        else revealedTasks.remove(task.id);
+                    }
+                    if (position >= 0) adapter.notifyItemChanged(position);
+                }
+            }
+
+            @Override
+            public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder from, @NonNull RecyclerView.ViewHolder to) {
+                return false;
+            }
+
+            @Override
+            public void onChildDraw(@NonNull Canvas canvas, @NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder holder,
+                                    float dX, float dY, int actionState, boolean isCurrentlyActive) {
+                if (actionState != ItemTouchHelper.ACTION_STATE_SWIPE) return;
+                View card = holder instanceof FolderHolder folder ? folder.binding.card
+                        : holder instanceof DownloadHolder download ? download.binding.card : holder.itemView;
+                boolean open = false;
+                if (holder instanceof FolderHolder folderHolder) {
+                    DownloadFolder folder = folderAdapter.itemAt(folderHolder.getBindingAdapterPosition());
+                    open = folder != null && revealedFolders.contains(folder.key);
+                } else if (holder instanceof DownloadHolder downloadHolder) {
+                    DownloadTask task = adapter.itemAt(downloadHolder.getBindingAdapterPosition());
+                    open = task != null && revealedTasks.contains(task.id);
+                }
+                float width = ResUtil.dp2px(96);
+                float offset = open ? Math.max(-width, Math.min(0, -width + dX))
+                        : Math.max(-width, Math.min(0, dX));
+                getDefaultUIUtil().onDraw(canvas, recyclerView, card, offset, 0, actionState, isCurrentlyActive);
+            }
+
+            @Override
+            public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder holder) {
+                View card = holder instanceof FolderHolder folder ? folder.binding.card
+                        : holder instanceof DownloadHolder download ? download.binding.card : holder.itemView;
+                boolean open = false;
+                if (holder instanceof FolderHolder folderHolder) {
+                    DownloadFolder folder = folderAdapter.itemAt(folderHolder.getBindingAdapterPosition());
+                    open = folder != null && revealedFolders.contains(folder.key);
+                } else if (holder instanceof DownloadHolder downloadHolder) {
+                    DownloadTask task = adapter.itemAt(downloadHolder.getBindingAdapterPosition());
+                    open = task != null && revealedTasks.contains(task.id);
+                }
+                getDefaultUIUtil().clearView(card);
+                if (open) card.setTranslationX(-ResUtil.dp2px(96));
+                super.clearView(recyclerView, holder);
+            }
+
+            @Override
+            public float getSwipeThreshold(@NonNull RecyclerView.ViewHolder holder) {
+                int width = holder.itemView.getParent() instanceof RecyclerView recyclerView
+                        ? recyclerView.getWidth() : holder.itemView.getWidth();
+                return Math.min(0.3f, ResUtil.dp2px(96) / (float) Math.max(1, width));
+            }
+        }).attachToRecyclerView(binding.taskList);
     }
 
     private void updateSummary() {
@@ -129,7 +243,7 @@ public final class DownloadActivity extends AppCompatActivity {
             if (folder.filteredCount > 0) filtered.add(folder);
         }
         binding.toolbar.setTitle(R.string.download_title);
-        binding.taskList.setAdapter(folderAdapter);
+        if (binding.taskList.getAdapter() != folderAdapter) binding.taskList.setAdapter(folderAdapter);
         folderAdapter.submitList(filtered);
         showEmptyState(filtered.isEmpty());
     }
@@ -205,20 +319,44 @@ public final class DownloadActivity extends AppCompatActivity {
     }
 
     private void playTask(DownloadTask task) {
-        if (task.mime != null && (task.mime.contains("mpegurl") || task.mime.contains("dash+xml"))) {
-            try {
-                String url = DownloadSecrets.decrypt(task.sourceUrl);
-                java.lang.reflect.Type type = new TypeToken<Map<String, String>>() {}.getType();
-                Map<String, String> headers = App.gson().fromJson(DownloadSecrets.decrypt(task.sourceHeaders), type);
-                VideoActivity.download(this, task.id, url, task.title + " · " + task.episodeName, task.mime, headers);
-            } catch (Exception error) {
-                Toast.makeText(this, R.string.download_file_missing, Toast.LENGTH_SHORT).show();
-            }
-        } else {
-            File file = DownloadService.completedFile(task);
-            if (file != null && file.isFile()) VideoActivity.file(this, file.getAbsolutePath(), task.title + " · " + task.episodeName);
-            else Toast.makeText(this, R.string.download_file_missing, Toast.LENGTH_SHORT).show();
+        List<DownloadTask> episodes = new ArrayList<>();
+        for (DownloadTask candidate : tasks) {
+            if (sameSeries(task, candidate) && isPlayableDownload(candidate)) episodes.add(candidate);
         }
+        if (episodes.stream().noneMatch(candidate -> task.id.equals(candidate.id))) {
+            Toast.makeText(this, R.string.download_file_missing, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        episodes.sort((left, right) -> Long.compare(left.createdAt, right.createdAt));
+        ArrayList<String> ids = new ArrayList<>();
+        for (DownloadTask episode : episodes) ids.add(episode.id);
+        VideoActivity.downloadEpisodes(this, task, ids);
+    }
+
+    private boolean sameSeries(DownloadTask current, DownloadTask candidate) {
+        if (current.configId != candidate.configId || !sameText(current.siteKey, candidate.siteKey)
+                || !sameText(current.flag, candidate.flag)) return false;
+        if (!empty(current.vodId) && !empty(candidate.vodId)) return current.vodId.equals(candidate.vodId);
+        return sameText(current.title, candidate.title);
+    }
+
+    private boolean isPlayableDownload(DownloadTask task) {
+        if (!"COMPLETED".equals(task.state)) return false;
+        if (isAdaptiveDownload(task)) return !empty(task.sourceUrl);
+        File file = DownloadService.completedFile(task);
+        return file != null && file.isFile() && file.length() > 0;
+    }
+
+    private boolean isAdaptiveDownload(DownloadTask task) {
+        return task.mime != null && (task.mime.contains("mpegurl") || task.mime.contains("dash+xml"));
+    }
+
+    private boolean sameText(String left, String right) {
+        return (left == null ? "" : left).equals(right == null ? "" : right);
+    }
+
+    private boolean empty(String value) {
+        return value == null || value.isEmpty();
     }
 
     private final class DownloadAdapter extends ListAdapter<DownloadTask, DownloadHolder> {
@@ -240,6 +378,10 @@ public final class DownloadActivity extends AppCompatActivity {
             });
         }
 
+        DownloadTask itemAt(int position) {
+            return position < 0 || position >= getItemCount() ? null : getItem(position);
+        }
+
         @NonNull
         @Override
         public DownloadHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -251,7 +393,11 @@ public final class DownloadActivity extends AppCompatActivity {
             DownloadTask task = getItem(position);
             ItemDownloadTaskBinding item = holder.binding;
             item.title.setText(task.episodeName.isEmpty() ? task.title : task.episodeName);
-            item.episode.setVisibility(View.GONE);
+            boolean adaptive = isAdaptiveDownload(task);
+            String fileName = adaptive || empty(task.source) ? task.episodeName : new File(task.source).getName();
+            boolean showFileName = selectedTitle != null && !empty(fileName);
+            item.episode.setVisibility(showFileName ? View.VISIBLE : View.GONE);
+            if (showFileName) item.episode.setText(getString(adaptive ? R.string.download_adaptive_name : R.string.download_file_name, fileName));
             item.state.setText(stateLabel(task.state));
             setStateStyle(item.state, task.state);
             boolean completed = "COMPLETED".equals(task.state);
@@ -278,11 +424,13 @@ public final class DownloadActivity extends AppCompatActivity {
             boolean failed = "FAILED".equals(task.state) && task.error != null && !task.error.isEmpty();
             item.error.setText(task.error);
             item.error.setVisibility(failed ? View.VISIBLE : View.GONE);
-            holder.itemView.setOnClickListener(v -> {
+            item.card.setTranslationX(revealedTasks.contains(task.id) ? -ResUtil.dp2px(96) : 0);
+            item.delete.setOnClickListener(v -> confirmTaskDelete(task));
+            item.card.setOnClickListener(v -> {
                 if (completed && selectedTitle != null) playTask(task);
                 else showActions(task);
             });
-            holder.itemView.setOnLongClickListener(v -> {
+            item.card.setOnLongClickListener(v -> {
                 showActions(task);
                 return true;
             });
@@ -329,66 +477,15 @@ public final class DownloadActivity extends AppCompatActivity {
                     : folder.totalBytes > 0 ? (int) Math.min(99, Math.round((double) folder.downloadedBytes * 100 / folder.totalBytes)) : 0;
             item.progress.setProgressCompat(progress, false);
             String downloaded = Formatter.formatFileSize(DownloadActivity.this, folder.downloadedBytes);
-            if (folder.totalBytes > 0) item.size.setText(getString(R.string.download_size_pair, downloaded, Formatter.formatFileSize(DownloadActivity.this, folder.totalBytes)));
+            if (!folder.unknownActive && folder.totalBytes > 0) item.size.setText(getString(R.string.download_size_pair, downloaded, Formatter.formatFileSize(DownloadActivity.this, folder.totalBytes)));
             else if (folder.downloadedBytes > 0) item.size.setText(getString(R.string.download_size_downloaded, downloaded));
             else item.size.setText(R.string.download_size_waiting);
-            boolean revealed = revealedFolders.contains(folder.key);
-            item.delete.setVisibility(revealed ? View.VISIBLE : View.INVISIBLE);
-            item.card.setTranslationX(revealed ? -revealWidth() : 0);
+            item.card.setTranslationX(revealedFolders.contains(folder.key) ? -ResUtil.dp2px(96) : 0);
             item.delete.setOnClickListener(v -> confirmFolderDelete(folder));
-            item.card.setOnTouchListener((v, event) -> handleFolderTouch(holder, v, event));
             item.card.setOnClickListener(v -> {
-                revealedFolders.remove(folder.key);
-                item.card.animate().translationX(0).setDuration(120).start();
-                item.delete.setVisibility(View.INVISIBLE);
                 selectedTitle = folder.key;
                 showTasks();
             });
-        }
-    }
-
-    private int revealWidth() {
-        return (int) (getResources().getDisplayMetrics().density * 96);
-    }
-
-    private boolean handleFolderTouch(FolderHolder holder, View v, MotionEvent event) {
-        switch (event.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                touchStartX = event.getRawX();
-                touchCardX = holder.binding.card.getTranslationX();
-                v.getParent().requestDisallowInterceptTouchEvent(true);
-                return true;
-            case MotionEvent.ACTION_MOVE: {
-                float dx = event.getRawX() - touchStartX;
-                if (Math.abs(dx) <= touchSlop && touchCardX == 0) return false;
-                v.getParent().requestDisallowInterceptTouchEvent(true);
-                float target = Math.max(-revealWidth(), Math.min(0, touchCardX + dx));
-                holder.binding.card.setTranslationX(target);
-                holder.binding.delete.setVisibility(target < 0 ? View.VISIBLE : View.INVISIBLE);
-                return true;
-            }
-            case MotionEvent.ACTION_UP:
-            case MotionEvent.ACTION_CANCEL: {
-                float dx = event.getRawX() - touchStartX;
-                if (Math.abs(dx) <= touchSlop) {
-                    if (event.getActionMasked() == MotionEvent.ACTION_UP) v.performClick();
-                    v.getParent().requestDisallowInterceptTouchEvent(false);
-                    return true;
-                }
-                float target = touchCardX + dx < -revealWidth() / 2f ? -revealWidth() : 0;
-                holder.binding.card.animate().translationX(target).setDuration(120).start();
-                holder.binding.delete.setVisibility(target < 0 ? View.VISIBLE : View.INVISIBLE);
-                int position = holder.getBindingAdapterPosition();
-                DownloadFolder folder = position < 0 ? null : folderAdapter.itemAt(position);
-                if (folder != null) {
-                    if (target < 0) revealedFolders.add(folder.key);
-                    else revealedFolders.remove(folder.key);
-                }
-                v.getParent().requestDisallowInterceptTouchEvent(false);
-                return true;
-            }
-            default:
-                return false;
         }
     }
 
@@ -396,11 +493,20 @@ public final class DownloadActivity extends AppCompatActivity {
         new AlertDialog.Builder(this).setMessage(getString(R.string.download_folder_delete_confirm, folder.count))
                 .setNegativeButton(R.string.dialog_negative, null)
                 .setPositiveButton(R.string.dialog_positive, (d, w) -> {
+                    revealedFolders.remove(folder.key);
                     for (DownloadTask task : new ArrayList<>(tasks)) {
                         if (task.title.equals(folder.key)) DownloadService.delete(this, task.id);
                     }
-                    revealedFolders.remove(folder.key);
                     speedSnapshots.keySet().removeIf(id -> tasks.stream().anyMatch(task -> task.id.equals(id) && task.title.equals(folder.key)));
+                }).show();
+    }
+
+    private void confirmTaskDelete(DownloadTask task) {
+        new AlertDialog.Builder(this).setMessage(R.string.download_delete_confirm)
+                .setNegativeButton(R.string.dialog_negative, null)
+                .setPositiveButton(R.string.dialog_positive, (d, w) -> {
+                    revealedTasks.remove(task.id);
+                    DownloadService.delete(this, task.id);
                 }).show();
     }
 
@@ -410,6 +516,8 @@ public final class DownloadActivity extends AppCompatActivity {
         private int filteredCount;
         private int completed;
         private int active;
+        private int activeFiltered;
+        private int resumableFiltered;
         private long downloadedBytes;
         private long totalBytes;
         private long updatedAt;
@@ -426,7 +534,9 @@ public final class DownloadActivity extends AppCompatActivity {
             if ("QUEUED".equals(task.state) || "RESOLVING".equals(task.state) || "DOWNLOADING".equals(task.state)) {
                 active++;
                 if (task.total <= 0) unknownActive = true;
+                if (matchesFilter) activeFiltered++;
             }
+            if (matchesFilter && ("PAUSED".equals(task.state) || "FAILED".equals(task.state))) resumableFiltered++;
             downloadedBytes += task.downloaded;
             if (task.total > 0) totalBytes += task.total;
             updatedAt = Math.max(updatedAt, task.updatedAt);
@@ -434,6 +544,7 @@ public final class DownloadActivity extends AppCompatActivity {
 
         private boolean sameContent(DownloadFolder other) {
             return count == other.count && filteredCount == other.filteredCount && completed == other.completed && active == other.active
+                    && activeFiltered == other.activeFiltered && resumableFiltered == other.resumableFiltered
                     && downloadedBytes == other.downloadedBytes && totalBytes == other.totalBytes
                     && updatedAt == other.updatedAt && unknownActive == other.unknownActive;
         }
