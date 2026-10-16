@@ -38,11 +38,13 @@
             <androidx.appcompat.widget.AppCompatImageView
                 style="@style/TvSettingIcon"
                 android:id="@+id/vodHome"
+                android:contentDescription="@string/setting_vod_home"
                 android:src="@drawable/ic_setting_home" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 style="@style/TvSettingIcon"
                 android:id="@+id/vodHistory"
+                android:contentDescription="@string/config_center_vod"
                 android:src="@drawable/ic_setting_history" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
@@ -65,11 +67,13 @@
             <androidx.appcompat.widget.AppCompatImageView
                 style="@style/TvSettingIcon"
                 android:id="@+id/liveHome"
+                android:contentDescription="@string/setting_live_home"
                 android:src="@drawable/ic_setting_home" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 style="@style/TvSettingIcon"
                 android:id="@+id/liveHistory"
+                android:contentDescription="@string/config_center_live"
                 android:src="@drawable/ic_setting_history" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>

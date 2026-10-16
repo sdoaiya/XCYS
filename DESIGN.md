@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: "Apple"
-description: "Apple 的 DESIGN.md 中文参考模板，保留原始 design token 与专业术语，覆盖 color system、typography、layout、components、motion 与 interaction states。"
+description: "仅供 docs/index.html 官网页面使用的 Apple 风格 Web 设计参考；不适用于 Android TV 或 mobile 原生界面。保留 design token 与专业术语，覆盖 color system、typography、layout、components、motion 与 interaction states。"
 language: zh-CN
 sourceLanguage: en
 ---

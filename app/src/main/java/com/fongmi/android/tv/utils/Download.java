@@ -10,6 +10,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.util.concurrent.Future;
 
 import okhttp3.Response;
@@ -79,7 +80,7 @@ public class Download {
             int readBytes;
             long totalBytes = 0;
             while ((readBytes = input.read(buffer)) != -1) {
-                if (Thread.interrupted()) return;
+                if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException("Download interrupted");
                 totalBytes += readBytes;
                 if (totalBytes > maxBytes) throw new IOException("Download size limit exceeded");
                 os.write(buffer, 0, readBytes);

@@ -86,7 +86,7 @@ public class PlayerManager implements ParseCallback {
     private Player player;
     private int playerType;
 
-    private boolean initTrack;
+    private String initTrack;
     private int retry;
     private int lastListenerState = Player.STATE_IDLE;
     private int lutApplySeq;
@@ -868,7 +868,7 @@ public class PlayerManager implements ParseCallback {
         setSpeed(userPlaybackSpeed);
         App.post(runnable, timeout);
         callback.onPrepare();
-        initTrack = false;
+        initTrack = null;
     }
 
     private void setDanmakus(List<Danmaku> items) {
@@ -1048,12 +1048,16 @@ public class PlayerManager implements ParseCallback {
 
         @Override
         public void onTracksChanged(@NonNull Tracks tracks) {
-            if (tracks.isEmpty() || initTrack) return;
+            if (tracks.isEmpty()) return;
+            // 轨道集合本身变了才重新初始化：HLS/DASH 切码率流或直播新增音频组后，
+            // 仅按 mediaItem 闩锁会让音轨可见性与副字幕恢复停在旧值上。
+            String signature = trackSignature(tracks);
+            if (signature.equals(initTrack)) return;
+            initTrack = signature;
             setTrack(Track.find(getKey()));
             restoreSecondarySubtitle(tracks);
             setSubtitleSettingStyle();
             callback.onTracksChanged();
-            initTrack = true;
         }
 
         @Override
@@ -1089,6 +1093,16 @@ public class PlayerManager implements ParseCallback {
             }
         }
     };
+
+    private static String trackSignature(Tracks tracks) {
+        StringBuilder sb = new StringBuilder();
+        for (Tracks.Group group : tracks.getGroups()) {
+            sb.append(group.getType()).append(':');
+            for (int i = 0; i < group.length; i++) sb.append(group.getTrackFormat(i).id).append(',');
+            sb.append(';');
+        }
+        return sb.toString();
+    }
 
     private void restoreSecondarySubtitle(Tracks tracks) {
         if (!supportsSecondarySubtitle()) return;

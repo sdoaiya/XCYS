@@ -138,7 +138,7 @@ public final class DownloadTransfer {
                 input.reset();
                 rejectText(prefix);
                 if (offset == 0) requireMedia(prefix);
-                else try (FileInputStream existing = new FileInputStream(part)) { requireMedia(readPrefix(existing)); }
+                else validatePartial(part);
                 checkCancelled(cancelled);
                 try (FileOutputStream output = new FileOutputStream(part, offset > 0)) {
                     task.etag = response.header("ETag", "");
@@ -231,6 +231,20 @@ public final class DownloadTransfer {
         if (text.startsWith("#extm3u") || text.startsWith("<!doctype") || text.startsWith("<html") || text.startsWith("<?xml")
                 || text.startsWith("<mpd") || text.startsWith("{") || text.startsWith("["))
             throw new Failure("此资源不是可下载的单文件媒体");
+    }
+
+    // 最大嗅探窗口：MPEG-TS 需要第 377 字节，短于此的残片无法判定容器类型。
+    private static final int MIN_SNIFF = 377;
+
+    // 续传时已落盘的残片可能比嗅探窗口还短（首块写入前就被杀进程）。此时容器魔数无从判断，
+    // 但 ETag/Last-Modified 校验器已把这段字节绑定到本次资源，文本类内容仍可识别。
+    private static void validatePartial(File part) throws IOException {
+        byte[] head;
+        try (FileInputStream existing = new FileInputStream(part)) {
+            head = readPrefix(existing);
+        }
+        rejectText(head);
+        if (head.length >= MIN_SNIFF) requireMedia(head);
     }
 
     static void requireMedia(byte[] bytes) throws IOException {
