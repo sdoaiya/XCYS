@@ -80,6 +80,6 @@
         android:focusable="true"
         android:padding="9dp"
         android:src="@drawable/ic_action_more_vert"
-        android:tint="#3C4043" />
+        android:tint="@color/dialog_light_text_secondary" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

@@ -1400,6 +1400,8 @@ XCTV is a player shell. It does not include content sources. Please use lawful c
     <string name="error_config_loading">Source config is still loading. Try again shortly</string>
     <string name="setting_incognito_hint">Playback history will not be recorded while enabled</string>
     <string name="setting_doh_hint">Encrypted DNS lookups for more reliable source resolution</string>
+    <string name="doh_failure_title">DNS unavailable</string>
+    <string name="doh_failure_message">The current DNS (%1$s) cannot be reached, so every network request is failing. Open Settings → DoH to switch or turn off encrypted DNS.</string>
     <string name="detail_keep_done">Favorited</string>
 
 
@@ -1454,4 +1456,14 @@ XCTV is a player shell. It does not include content sources. Please use lawful c
     <string name="local_pkg_switched_online">Switched to online source</string>
     <string name="local_pkg_switched_local">Switched to local package</string>
     <string name="local_pkg_refreshed">Local package updated</string>
+    <string name="local_pkg_update">Update</string>
+    <string name="local_pkg_update_desc">Re-fetch latest config and update local package</string>
+    <string name="local_pkg_updated">Local package updated</string>
+    <string name="local_pkg_up_to_date">Local package is already up to date</string>
+    <string name="local_pkg_update_failed">Local package update failed</string>
+    <string name="local_pkg_stale_warning">Online source has updates, consider updating the local package</string>
+    <string name="local_pkg_test_timeout">Timed out</string>
+    <string name="local_pkg_test_done_pruned">Test done: %1$d/%2$d OK · pruned %3$d failed</string>
+    <string name="local_pkg_test_bg_started">Background source test started</string>
+    <string name="local_pkg_test_bg_done">Background test done: %1$d/%2$d OK · pruned %3$d failed</string>
 </resources>

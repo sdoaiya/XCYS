@@ -41,10 +41,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_10"
-        android:background="#FFFFE0"
+        android:background="@color/dialog_light_surface_variant"
         android:padding="@dimen/spacing_10"
         android:text="@string/mpv_config_script_warning"
-        android:textColor="#7A4E00"
+        android:textColor="@color/dialog_light_error"
         android:textAppearance="@style/TextAppearance.WebTV.Caption"
         android:visibility="gone" />
 

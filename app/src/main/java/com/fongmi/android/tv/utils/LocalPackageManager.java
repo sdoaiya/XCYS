@@ -57,6 +57,7 @@ public class LocalPackageManager {
         @SerializedName("localModeSet") public boolean localModeSet;
         @SerializedName("okCount") public int okCount;
         @SerializedName("totalCount") public int totalCount;
+        @SerializedName("stale") public boolean stale;
         @SerializedName("sites")
         public List<Item> sites = new ArrayList<>();
         @SerializedName("excludedSiteKeys")
@@ -113,10 +114,19 @@ public class LocalPackageManager {
 
     /**
      * 已生成 = config 与 manifest 校验和匹配，且配置引用的所有本地 jar 文件真实存在。
-     * 半成品（生成中断、jar 被清理）一律算未生成。
+     * 半成品（生成中断、jar 被清理）一律算未生成。结果缓存 2 秒，写路径主动失效。
      */
     public static boolean exists(String url) {
         if (TextUtils.isEmpty(url)) return false;
+        long now = android.os.SystemClock.elapsedRealtime();
+        long[] cached = existsCache.get(url);
+        if (cached != null && now - cached[0] < 2_000) return cached[1] == 1;
+        boolean result = existsDirect(url);
+        existsCache.put(url, new long[]{now, result ? 1 : 0});
+        return result;
+    }
+
+    private static boolean existsDirect(String url) {
         File config = configFile(url);
         if (!Path.exists(config) || !Path.exists(manifestFile(url))) return false;
         Manifest manifest = info(url);
@@ -185,12 +195,14 @@ public class LocalPackageManager {
         if (TextUtils.isEmpty(url)) return;
         synchronized (WRITE_LOCK) {
             generation(url).incrementAndGet();
+            invalidate(url);
             Path.clear(dir(url));
         }
     }
 
     public static boolean recordTest(String url, String expectedJsonMd5, List<Manifest.Item> items) {
         synchronized (WRITE_LOCK) {
+            invalidate(url);
             if (!exists(url)) return false;
             Manifest manifest = info(url);
             if (manifest == null || !TextUtils.equals(expectedJsonMd5, manifest.jsonMd5)) return false;
@@ -224,11 +236,28 @@ public class LocalPackageManager {
     /** Remove a failed source from this device's package, without changing the online config. */
     public static boolean removeFailedSite(String url, String siteKey, String siteName) {
         synchronized (WRITE_LOCK) {
-            return removeFailedSiteLocked(url, siteKey, siteName);
+            return removeFailedSiteLocked(url, siteKey, siteName, true);
         }
     }
 
-    private static boolean removeFailedSiteLocked(String url, String siteKey, String siteName) {
+    /**
+     * 批量剔除探测失败的源：只改当前包的 config.json，不写入 excludedSiteKeys。
+     * 线上配置下次更新时这些源会随新内容自然回归并重新探测，避免一次瞬时失败被永久屏蔽。
+     */
+    public static int pruneFailedSites(String url, List<Manifest.Item> items) {
+        int pruned = 0;
+        synchronized (WRITE_LOCK) {
+            invalidate(url);
+            if (!exists(url)) return 0;
+            for (Manifest.Item item : items) {
+                if (item == null || item.ok || TextUtils.isEmpty(item.key)) continue;
+                if (removeFailedSiteLocked(url, item.key, item.name, false)) pruned++;
+            }
+        }
+        return pruned;
+    }
+
+    private static boolean removeFailedSiteLocked(String url, String siteKey, String siteName, boolean persistExclusion) {
         if (TextUtils.isEmpty(url) || TextUtils.isEmpty(siteKey) || !exists(url)) return false;
         String previousConfig = read(configFile(url));
         Manifest manifest = info(url);
@@ -267,8 +296,10 @@ public class LocalPackageManager {
                 write(manifestFile(url), previousManifest);
                 return false;
             }
-            if (manifest.excludedSiteKeys == null) manifest.excludedSiteKeys = new ArrayList<>();
-            if (!manifest.excludedSiteKeys.contains(siteKey)) manifest.excludedSiteKeys.add(siteKey);
+            if (persistExclusion) {
+                if (manifest.excludedSiteKeys == null) manifest.excludedSiteKeys = new ArrayList<>();
+                if (!manifest.excludedSiteKeys.contains(siteKey)) manifest.excludedSiteKeys.add(siteKey);
+            }
             for (int i = manifest.sites.size() - 1; i >= 0; i--) {
                 Manifest.Item item = manifest.sites.get(i);
                 if (item != null && (siteKey.equals(item.key) || TextUtils.isEmpty(item.key) && TextUtils.equals(siteName, item.name))) manifest.sites.remove(i);
@@ -280,8 +311,10 @@ public class LocalPackageManager {
             if (!write(manifestFile(url), App.gson().toJson(manifest))) {
                 write(configFile(url), previousConfig);
                 write(manifestFile(url), previousManifest);
+                invalidate(url);
                 return false;
             }
+            invalidate(url);
             return exists(url);
         } catch (Exception e) {
             return false;
@@ -294,8 +327,12 @@ public class LocalPackageManager {
      */
     public static void snapshotAsync(Config config, String json) {
         if (config == null || TextUtils.isEmpty(config.getUrl()) || TextUtils.isEmpty(json)) return;
-        if (config.getUrl().startsWith("file")) return;
         String url = config.getUrl();
+        // 监听契约：所有退出路径都必须回调一次，否则对话框的"生成"会永远停在 busy
+        if (url.startsWith("file")) {
+            notifySnapshotDone(url, false);
+            return;
+        }
         long generation = generation(url).get();
         String jsonMd5 = Util.md5(json);
         synchronized (WRITE_LOCK) {
@@ -326,10 +363,24 @@ public class LocalPackageManager {
     private static final Map<String, Boolean> refreshing = new ConcurrentHashMap<>();
     private static final Map<String, Long> lastRefresh = new ConcurrentHashMap<>();
     private static final Map<String, Long> retryAfter = new ConcurrentHashMap<>();
+    private static final Map<String, Long> staleCheckAt = new ConcurrentHashMap<>();
+    private static final Set<String> staleChecking = new ConcurrentHashMap().newKeySet();
+    /** exists() 结果短 TTL 缓存：exists 要全文 md5 config + 逐 jar 校验，弹窗一次渲染会查 5-6 次，
+     *  测试进度每 tick 都重渲染，不缓存的话 TV 主线程会持续吃文件 IO。写路径一律主动失效。 */
+    private static final Map<String, long[]> existsCache = new ConcurrentHashMap<>();
+
+    private static void invalidate(String url) {
+        if (url != null) existsCache.remove(url);
+    }
 
     /** 快照完成通知：ok=快照已落地（含内容未变化跳过的情况）；false=生成失败。 */
     public interface SnapshotCallback {
         void onDone(boolean ok);
+    }
+
+    /** 刷新结果：success=线上拉取且快照校验通过；changed=快照被重写（内容有更新）。 */
+    public interface RefreshCallback {
+        void onFinished(boolean success, boolean changed);
     }
 
     private static volatile SnapshotCallback listener;
@@ -355,27 +406,95 @@ public class LocalPackageManager {
      * 用新快照热重载一次；内容未变或离线拉取失败时静默结束。
      */
     public static void refreshAsync(Config config, Runnable onRefreshed) {
+        refreshAsyncInternal(config, onRefreshed == null ? null : (success, changed) -> {
+            if (success && changed) onRefreshed.run();
+        }, false);
+    }
+
+    /**
+     * 强制刷新本地包：跳过频率限制，用于用户手动触发的"更新包"操作。
+     * 无论成败都会回调（success=false 表示线上拉取失败），调用方据此区分"更新失败/已是最新/已更新"。
+     */
+    public static void forceRefreshAsync(Config config, RefreshCallback onFinished) {
+        refreshAsyncInternal(config, onFinished, true);
+    }
+
+    /**
+     * 本地包是否过期（线上配置已更新）。以持久的 manifest.stale 为准，
+     * 同时按 5 分钟节流异步比对线上 jsonMd5 并回写标记。
+     */
+    public static boolean isStale(String url) {
+        if (TextUtils.isEmpty(url) || !exists(url)) return false;
+        Manifest manifest = info(url);
+        if (manifest == null || manifest.jsonMd5 == null || manifest.testTime == 0) return false;
+        long now = android.os.SystemClock.elapsedRealtime();
+        Long last = staleCheckAt.get(url);
+        if ((last == null || now - last >= 300_000) && staleChecking.add(url)) {
+            staleCheckAt.put(url, now);
+            checkStaleAsync(url, manifest.jsonMd5);
+        }
+        return manifest.stale;
+    }
+
+    /**
+     * 异步检查本地包是否过期：线上 md5 与本地不同 → stale=true，相同 → 清标记。
+     * 回写持有 WRITE_LOCK，与 recordTest/snapshot 等写路径互斥，避免 last-writer-wins 丢更新。
+     */
+    private static void checkStaleAsync(String url, String localJsonMd5) {
+        Task.executeSerial(() -> {
+            try {
+                String json = com.fongmi.android.tv.api.Decoder.getJson(com.fongmi.android.tv.utils.UrlUtil.convert(url), "localpkg");
+                if (TextUtils.isEmpty(json)) return;
+                boolean stale = !Util.md5(json).equals(localJsonMd5);
+                synchronized (WRITE_LOCK) {
+                    if (!exists(url)) return;
+                    Manifest manifest = info(url);
+                    if (manifest == null || !TextUtils.equals(localJsonMd5, manifest.jsonMd5)) return;
+                    if (manifest.stale != stale) {
+                        manifest.stale = stale;
+                        write(manifestFile(url), App.gson().toJson(manifest));
+                    }
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                staleChecking.remove(url);
+            }
+        });
+    }
+
+    private static void refreshAsyncInternal(Config config, RefreshCallback onFinished, boolean force) {
         if (config == null || TextUtils.isEmpty(config.getUrl())) return;
-        if (config.getUrl().startsWith("file")) return;
         String url = config.getUrl();
+        // file:// 配置没有"线上"可拉，强制路径直接按失败回调，避免调用方悬挂等待
+        if (url.startsWith("file")) {
+            if (force && onFinished != null) App.post(() -> onFinished.onFinished(false, false));
+            return;
+        }
         long generation = generation(url).get();
         long now = android.os.SystemClock.elapsedRealtime();
         Long retry = retryAfter.get(url);
         Long last = lastRefresh.get(url);
-        if (retry != null && now < retry) return;
-        if (last != null && now - last < 60_000) return;
+        if (!force) {
+            if (retry != null && now < retry) return;
+            if (last != null && now - last < 60_000) return;
+        }
         if (refreshing.putIfAbsent(url, Boolean.TRUE) != null) return;
         Task.executeSerial(() -> {
             boolean changed = false;
             boolean success = false;
             try {
-                String json = com.fongmi.android.tv.api.Decoder.getJson(com.fongmi.android.tv.utils.UrlUtil.convert(config.getUrl()), "localpkg");
+                String json = com.fongmi.android.tv.api.Decoder.getJson(com.fongmi.android.tv.utils.UrlUtil.convert(url), "localpkg");
                 if (!TextUtils.isEmpty(json)) {
                     String jsonMd5 = Util.md5(json);
                     Manifest old = info(url);
                     changed = old == null || !jsonMd5.equals(old.jsonMd5) || !exists(url);
                     if (changed) snapshot(config, json, jsonMd5, generation);
                     success = !changed || exists(url);
+                    // 内容一致 = 线上无更新，清掉可能误标的过期标记
+                    if (!changed && old != null && old.stale) {
+                        old.stale = false;
+                        write(manifestFile(url), App.gson().toJson(old));
+                    }
                 }
             } catch (Throwable e) {
                 Log.w("localpkg", "refresh failed [" + causeType(e) + "]");
@@ -390,7 +509,14 @@ public class LocalPackageManager {
                 }
                 refreshing.remove(url);
             }
-            if (success && changed && onRefreshed != null) App.post(onRefreshed);
+            if (onFinished == null) return;
+            boolean ok = success;
+            boolean ch = changed;
+            if (ok && ch) App.post(() -> onFinished.onFinished(true, true));
+            else if (force) {
+                // 强制路径无论成败（含内容未变/拉取失败）都回调，由调用方按 success/changed 分流收尾
+                App.post(() -> onFinished.onFinished(ok, ch));
+            }
         });
     }
 
@@ -452,6 +578,7 @@ public class LocalPackageManager {
             manifest.url = url;
             manifest.name = config.getDesc();
             manifest.time = System.currentTimeMillis();
+            manifest.stale = false;
             manifest.jsonMd5 = jsonMd5;
             manifest.contentType = "json";
             String configMd5 = Util.md5(configJson);
@@ -467,6 +594,7 @@ public class LocalPackageManager {
                 throw new java.io.IOException("local manifest commit failed");
             }
             cleanupUnusedJars(url, object);
+            invalidate(url);
         }
     }
 
@@ -492,6 +620,7 @@ public class LocalPackageManager {
             manifest.url = url;
             manifest.name = config.getDesc();
             manifest.time = System.currentTimeMillis();
+            manifest.stale = false;
             manifest.jsonMd5 = contentMd5;
             manifest.contentType = "text";
             manifest.configMd5 = "pending";
@@ -507,10 +636,12 @@ public class LocalPackageManager {
             }
             File[] jars = dir(url).listFiles((parent, name) -> name.endsWith(".jar"));
             if (jars != null) for (File jar : jars) jar.delete();
+            invalidate(url);
         }
     }
 
     private static void restoreSnapshot(String url, String previousConfig, String previousManifest) {
+        invalidate(url);
         if (!TextUtils.isEmpty(previousManifest) && !TextUtils.isEmpty(previousConfig)) {
             write(configFile(url), previousConfig);
             write(manifestFile(url), previousManifest);
@@ -752,16 +883,6 @@ public class LocalPackageManager {
         } catch (Exception e) {
             return false;
         }
-    }
-
-    public static List<Manifest.Item> sites(String url) {
-        Manifest manifest = info(url);
-        return manifest == null ? new ArrayList<>() : manifest.sites;
-    }
-
-    public static boolean hasTestResult(String url) {
-        Manifest manifest = info(url);
-        return manifest != null && manifest.testTime > 0;
     }
 
     /** 设置行摘要：只显示生成状态和当前播放源模式，探测计数显示在“测试有效源”行。 */

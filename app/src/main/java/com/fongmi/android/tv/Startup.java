@@ -7,6 +7,7 @@ import androidx.startup.Initializer;
 
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.activity.CrashActivity;
+import com.fongmi.android.tv.utils.DohHealth;
 import com.github.catvod.bean.Doh;
 import com.github.catvod.net.OkHttp;
 import com.orhanobut.logger.AndroidLogAdapter;
@@ -29,6 +30,7 @@ public class Startup implements Initializer<Void> {
         Logger.addLogAdapter(new AndroidLogAdapter(PrettyFormatStrategy.newBuilder().methodCount(0).showThreadInfo(false).tag("TV").build()));
         EventBus.getDefault();
         OkHttp.dns().setDoh(Doh.objectFrom(Setting.getDoh()));
+        DohHealth.register();
         return null;
     }
 

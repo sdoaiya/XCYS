@@ -1400,6 +1400,8 @@ XCTV 是播放器壳子，不内置内容源，请使用合法配置。</string>
     <string name="error_config_loading">源配置仍在加载，请稍后重试</string>
     <string name="setting_incognito_hint">开启后不记录播放历史</string>
     <string name="setting_doh_hint">加密 DNS 查询，提高片源解析成功率</string>
+    <string name="doh_failure_title">DNS 无法访问</string>
+    <string name="doh_failure_message">当前 DNS（%1$s）无法访问，导致所有网络请求都失败。请前往「设置 → DoH」更换或关闭加密 DNS。</string>
     <string name="detail_keep_done">已收藏</string>
 
 
@@ -1454,4 +1456,14 @@ XCTV 是播放器壳子，不内置内容源，请使用合法配置。</string>
     <string name="local_pkg_switched_online">已切换到在线源</string>
     <string name="local_pkg_switched_local">已切换到本地包</string>
     <string name="local_pkg_refreshed">本地包已更新</string>
+    <string name="local_pkg_update">更新</string>
+    <string name="local_pkg_update_desc">重新拉取最新配置并更新本地包</string>
+    <string name="local_pkg_updated">本地包已更新</string>
+    <string name="local_pkg_up_to_date">本地包已是最新</string>
+    <string name="local_pkg_update_failed">本地包更新失败</string>
+    <string name="local_pkg_stale_warning">在线源已有更新，建议更新本地包</string>
+    <string name="local_pkg_test_timeout">连接超时</string>
+    <string name="local_pkg_test_done_pruned">测试完成：%1$d/%2$d 个可用，已剔除 %3$d 个失效源</string>
+    <string name="local_pkg_test_bg_started">已开始后台测试有效源</string>
+    <string name="local_pkg_test_bg_done">后台测试完成：%1$d/%2$d 个可用，已剔除 %3$d 个失效源</string>
 </resources>

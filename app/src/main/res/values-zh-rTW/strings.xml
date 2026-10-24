@@ -1434,4 +1434,14 @@ XCTV 是播放器外殼，不內建內容源，請使用合法設定。</string>
     <string name="local_pkg_switched_online">已切換到線上源</string>
     <string name="local_pkg_switched_local">已切換到本地包</string>
     <string name="local_pkg_refreshed">本地包已更新</string>
+    <string name="local_pkg_update">更新</string>
+    <string name="local_pkg_update_desc">重新拉取最新配置並更新本地包</string>
+    <string name="local_pkg_updated">本地包已更新</string>
+    <string name="local_pkg_up_to_date">本地包已是最新</string>
+    <string name="local_pkg_update_failed">本地包更新失敗</string>
+    <string name="local_pkg_stale_warning">線上源已有更新，建議更新本地包</string>
+    <string name="local_pkg_test_timeout">連線逾時</string>
+    <string name="local_pkg_test_done_pruned">測試完成：%1$d/%2$d 個可用，已剔除 %3$d 個失效源</string>
+    <string name="local_pkg_test_bg_started">已開始背景測試有效源</string>
+    <string name="local_pkg_test_bg_done">背景測試完成：%1$d/%2$d 個可用，已剔除 %3$d 個失效源</string>
 </resources>

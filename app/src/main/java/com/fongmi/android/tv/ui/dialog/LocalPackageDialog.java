@@ -133,6 +133,10 @@ public class LocalPackageDialog extends BaseAlertDialog {
         binding.content.removeAllViews();
         binding.content.addView(sectionTitle(R.string.local_pkg_state));
         binding.content.addView(entryRow(getString(R.string.local_pkg_state), has && manifest != null && manifest.time > 0 ? getString(R.string.local_pkg_generated, time(manifest.time)) : getString(R.string.local_pkg_none), 0, false, null));
+        // 本地包过期提示：线上有更新时显示
+        if (has && manifest != null && LocalPackageManager.isStale(url)) {
+            binding.content.addView(entryRow(getString(R.string.local_pkg_stale_warning), "", 0, false, null));
+        }
         Config liveConfig = LiveConfig.get().getConfig();
         String liveUrl = liveConfig == null ? "" : liveConfig.getUrl();
         if (!TextUtils.isEmpty(liveUrl) && !TextUtils.equals(url, liveUrl)) {
@@ -148,13 +152,19 @@ public class LocalPackageDialog extends BaseAlertDialog {
         binding.content.addView(entryRow(getString(R.string.local_pkg_mode), LocalPackageManager.isLocalMode(url) ? getString(R.string.local_pkg_mode_local) : getString(R.string.local_pkg_mode_online), has ? R.string.local_pkg_switch : 0, false, has && !busy ? view -> switchMode(url) : null));
         binding.content.addView(sectionTitle(R.string.local_pkg_actions));
         binding.content.addView(entryRow(getString(R.string.local_pkg_generate), getString(R.string.local_pkg_generate_desc), R.string.local_pkg_generate, false, busy ? null : view -> generate()));
+        binding.content.addView(entryRow(getString(R.string.local_pkg_update), getString(R.string.local_pkg_update_desc), R.string.local_pkg_update, false, busy || !has ? null : view -> update()));
         binding.content.addView(sourceTestRow(has, manifest));
         binding.content.addView(entryRow(getString(R.string.local_pkg_delete), getString(R.string.local_pkg_delete_desc), R.string.local_pkg_delete, true, busy || !has ? null : view -> delete()));
     }
 
     private String summary(boolean has) {
         if (!has) return getString(R.string.local_pkg_none);
-        String mode = LocalPackageManager.isLocalMode(activeUrl()) ? getString(R.string.local_pkg_mode_local) : getString(R.string.local_pkg_mode_online);
+        String url = activeUrl();
+        LocalPackageManager.Manifest manifest = LocalPackageManager.info(url);
+        String mode = LocalPackageManager.isLocalMode(url) ? getString(R.string.local_pkg_mode_local) : getString(R.string.local_pkg_mode_online);
+        if (has && manifest != null && manifest.stale) {
+            return getString(R.string.local_pkg_summary, mode, manifest.okCount, manifest.totalCount) + " · " + getString(R.string.local_pkg_stale_warning);
+        }
         return mode;
     }
 
@@ -181,22 +191,29 @@ public class LocalPackageDialog extends BaseAlertDialog {
     }
 
     private void generateGranted(Config config) {
+        String url = config.getUrl();
+        // 本地模式下 load 直接读本地包、不触发快照——“生成”必须临时切到在线路径强制重建，
+        // 完成后恢复原模式。这正是“本地包坏了要切回在线源重新生成”痛点的修复。
+        boolean wasLocal = LocalPackageManager.isLocalMode(url);
+        if (wasLocal) LocalPackageManager.setLocalMode(url, false);
         pendingSnapshot = true;
         // 快照是异步后台任务：必须等它真正落地（或失败）再提示，load 成功只代表配置拉取成功。
-        LocalPackageManager.setSnapshotListener(config.getUrl(), ok -> {
+        LocalPackageManager.setSnapshotListener(url, ok -> {
             if (!pendingSnapshot) return;
             pendingSnapshot = false;
             busy = false;
+            restoreMode(url, wasLocal);
             refresh();
-            Notify.show(ok && LocalPackageManager.exists(config.getUrl()) ? R.string.local_pkg_done : R.string.local_pkg_failed);
+            Notify.show(ok && LocalPackageManager.exists(url) ? R.string.local_pkg_done : R.string.local_pkg_failed);
         });
         VodConfig.load(config, new Callback() {
             @Override
             public void success() {
-                // load 走本地路径时不会触发快照：包已完整，直接按完成处理
-                if (pendingSnapshot && LocalPackageManager.exists(config.getUrl())) {
+                // 快照监听未触发但包已完整（内容未变跳过等场景）：直接按完成处理
+                if (pendingSnapshot && LocalPackageManager.exists(url)) {
                     pendingSnapshot = false;
                     busy = false;
+                    restoreMode(url, wasLocal);
                     Notify.show(R.string.local_pkg_done);
                     refresh();
                 }
@@ -208,9 +225,95 @@ public class LocalPackageDialog extends BaseAlertDialog {
                     pendingSnapshot = false;
                     LocalPackageManager.setSnapshotListener(null, null);
                     busy = false;
+                    restoreMode(url, wasLocal);
                     refresh();
                 }
                 if (!msg.isEmpty()) Notify.show(msg);
+            }
+        });
+    }
+
+    private void restoreMode(String url, boolean wasLocal) {
+        if (wasLocal) LocalPackageManager.setLocalMode(url, true);
+    }
+
+    private void update() {
+        if (busy) return;
+        Config config = VodConfig.get().getConfig();
+        if (config == null || config.isEmpty()) return;
+        busy = true;
+        render();
+        PermissionUtil.requestFile(this, granted -> {
+            if (!granted) {
+                busy = false;
+                refresh();
+                Notify.show(R.string.local_pkg_permission_required);
+                return;
+            }
+            String url = config.getUrl();
+            LocalPackageManager.forceRefreshAsync(config, (success, changed) -> {
+                if (!success || !LocalPackageManager.exists(url)) {
+                    busy = false;
+                    Notify.show(R.string.local_pkg_update_failed);
+                    refresh();
+                    return;
+                }
+                if (!changed) {
+                    busy = false;
+                    Notify.show(R.string.local_pkg_up_to_date);
+                    refresh();
+                    return;
+                }
+                Notify.show(R.string.local_pkg_updated);
+                // 快照被重写：重载拿新站点表，再后台探测一轮并自动剔除失效源
+                reloadThenTest(url);
+            });
+        });
+    }
+
+    private void reloadThenTest(String url) {
+        Config config = VodConfig.get().getConfig();
+        if (config == null || config.isEmpty()) {
+            busy = false;
+            refresh();
+            return;
+        }
+        VodConfig.load(config, new Callback() {
+            @Override
+            public void success() {
+                busy = false;
+                refresh();
+                autoTestAndPrune(url);
+            }
+
+            @Override
+            public void error(String msg) {
+                busy = false;
+                refresh();
+            }
+        });
+    }
+
+    /** 后台探测本地包全部站点并自动剔除失效源；对话框关掉也能跑完，结果 Toast 通知。 */
+    private void autoTestAndPrune(String url) {
+        LocalPackageManager.Manifest manifest = LocalPackageManager.info(url);
+        if (manifest == null) return;
+        String jsonMd5 = manifest.jsonMd5;
+        List<Site> sites = LocalPackageManager.filterSitesForPackage(url, VodConfig.get().getSites());
+        if (sites.isEmpty()) return;
+        Notify.show(R.string.local_pkg_test_bg_started);
+        SourceTester.test(sites, new SourceTester.Listener() {
+            @Override
+            public void onProgress(int done, int total, String name, boolean ok, String error) {
+            }
+
+            @Override
+            public void onComplete(int okCount, int total, List<LocalPackageManager.Manifest.Item> items) {
+                boolean saved = LocalPackageManager.recordTest(url, jsonMd5, items);
+                int pruned = saved ? LocalPackageManager.pruneFailedSites(url, items) : 0;
+                Notify.show(ResUtil.getString(R.string.local_pkg_test_bg_done, okCount, total, pruned));
+                refresh();
+                if (pruned > 0 && LocalPackageManager.isLocalMode(url)) reload();
             }
         });
     }
@@ -289,12 +392,15 @@ public class LocalPackageDialog extends BaseAlertDialog {
             @Override
             public void onComplete(int okCount, int total, List<LocalPackageManager.Manifest.Item> items) {
                 boolean saved = LocalPackageManager.recordTest(url, testedJsonMd5, items);
+                // 测完即剔：失效源从当前包移除（不永久屏蔽，线上更新后会回归复测）
+                int pruned = saved ? LocalPackageManager.pruneFailedSites(url, items) : 0;
                 busy = false;
                 testing = false;
                 // The probe can finish after the dialog was dismissed; resolve text through
                 // application resources instead of Fragment.getString() on a detached Fragment.
-                Notify.show(saved ? ResUtil.getString(R.string.local_pkg_test_done, okCount, total) : ResUtil.getString(R.string.local_pkg_test_save_failed));
+                Notify.show(saved ? ResUtil.getString(R.string.local_pkg_test_done_pruned, okCount, total, pruned) : ResUtil.getString(R.string.local_pkg_test_save_failed));
                 refresh();
+                if (pruned > 0 && LocalPackageManager.isLocalMode(url)) reload();
             }
         });
     }
