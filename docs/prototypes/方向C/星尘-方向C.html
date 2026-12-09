@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星尘 · 方向 C 编辑部</title>
+<style>
+:root{
+  --c1:#fff;
+  --bg:#0B0B0A;
+  --ink:#F0EEE8;
+  --muted:#8E8B83;
+  --rule:rgba(240,238,232,.14);
+  --accent:#8FD694;
+  --font:"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Source Han Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --s:1;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#080808;color:#E8E6E0;font-family:var(--font);-webkit-font-smoothing:antialiased}
+button{font-family:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+img{display:block}
+
+.shell{display:grid;grid-template-columns:286px 1fr;height:100vh;height:100dvh}
+.rail{border-right:1px solid rgba(255,255,255,.08);padding:30px 24px 22px;display:flex;flex-direction:column;gap:26px;background:#0A0A0A}
+.rail-kicker{font-size:11px;letter-spacing:.18em;color:#6E6C67;text-transform:uppercase}
+.rail-title{margin:10px 0 0;font-size:26px;font-weight:600;letter-spacing:-.01em;color:#F1F0EB}
+.rail-title span{display:block;margin-top:6px;font-size:13px;font-weight:400;color:#8FD694;letter-spacing:.12em}
+.rail-read{margin:14px 0 0;font-size:12.5px;line-height:1.75;color:#8A8880}
+.rail-nav{display:flex;flex-direction:column;gap:2px}
+.rail-nav button{text-align:left;padding:11px 12px;border-radius:8px;font-size:13.5px;color:#9A9891;display:flex;align-items:center;gap:10px;transition:background .18s,color .18s}
+.rail-nav button::before{content:"";width:5px;height:5px;border-radius:50%;background:#3A3A36;transition:background .18s}
+.rail-nav button:hover{background:rgba(255,255,255,.05);color:#E3E2DC}
+.rail-nav button.on{background:rgba(143,214,148,.1);color:#EAF2E9}
+.rail-nav button.on::before{background:#8FD694}
+.rail-tokens{margin-top:auto;display:flex;flex-direction:column;gap:12px}
+.tok{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:#7C7A74}
+.sw{display:flex;gap:6px}
+.sw i{width:16px;height:16px;border-radius:4px;display:block}
+.stage{padding:34px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(1200px 700px at 60% 20%,#0F0F0E 0%,#080808 70%)}
+.sizer{position:relative}
+.device{position:absolute;top:0;left:0;transform-origin:0 0;transform:scale(var(--s));display:none}
+.device.show{display:block}
+
+.ic{width:22px;height:22px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;display:block}
+.ic.s{width:18px;height:18px}
+.ic.xs{width:16px;height:16px;stroke-width:1.7}
+
+.tv{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--ink);font-size:16px}
+.tv-wall{position:absolute;inset:0;background:url(assets/wall-graphite.webp) center 40%/cover no-repeat;opacity:.34}
+.tv-wall::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,11,10,.5),rgba(11,11,10,.94))}
+
+/* top rule */
+.tline{position:absolute;left:96px;right:96px;top:112px;height:1px;background:var(--rule)}
+.tbar{position:absolute;left:96px;right:96px;top:48px;display:flex;align-items:center;gap:16px}
+.tbar img{width:28px;height:auto;opacity:.92}
+.tbar .nm{font-size:19px;font-weight:600;letter-spacing:.02em}
+.tbar .tag{font-size:10.5px;letter-spacing:.26em;color:var(--muted)}
+.tbar .nav{margin-left:56px;display:flex;gap:34px}
+.tbar .nav a{font-size:13.5px;color:var(--muted);letter-spacing:.06em;cursor:pointer;transition:color .16s}
+.tbar .nav a:hover{color:var(--ink)}
+.tbar .nav a.on{color:var(--ink)}
+.tbar .clk{margin-left:auto;font-size:19px;font-weight:300;color:rgba(240,238,232,.6);font-variant-numeric:tabular-nums}
+
+/* hero */
+.ed-hero{position:absolute;left:96px;top:196px;width:760px}
+.kicker{font-size:11px;letter-spacing:.3em;color:var(--muted);margin-bottom:26px}
+.ed-hero h1{margin:0;font-size:98px;line-height:.98;font-weight:700;letter-spacing:-.02em}
+.ed-meta{margin:30px 0 0;display:flex;align-items:center;gap:16px;font-size:14px;color:rgba(240,238,232,.62)}
+.ed-meta i{width:1px;height:11px;background:var(--rule)}
+.ed-note{margin:26px 0 0;font-size:16.5px;line-height:1.95;color:rgba(240,238,232,.52);max-width:560px}
+.ed-prog{margin-top:34px;width:380px}
+.ed-prog .track{height:1px;background:rgba(240,238,232,.22);position:relative}
+.ed-prog .track b{position:absolute;left:0;top:-1px;height:3px;width:62%;background:var(--accent)}
+.ed-prog .cap{display:flex;justify-content:space-between;margin-top:12px;font-size:11px;letter-spacing:.14em;color:var(--muted)}
+.ed-acts{margin-top:36px;display:flex;align-items:center;gap:30px}
+.ed-btn{height:54px;padding:0 36px;border-radius:2px;background:var(--ink);color:#0B0B0A;font-size:14.5px;font-weight:600;
+  letter-spacing:.06em;display:inline-flex;align-items:center;gap:10px;transition:transform .16s,background .16s}
+.ed-btn:hover{background:var(--c1);transform:translateY(-1px)}
+.ed-btn:active{transform:none}
+.ed-link{font-size:13.5px;letter-spacing:.1em;color:rgba(240,238,232,.66);border-bottom:1px solid rgba(240,238,232,.3);padding-bottom:4px}
+.ed-link:hover{color:var(--ink);border-color:var(--ink)}
+
+/* poster column */
+.vrline{position:absolute;left:1240px;top:196px;bottom:120px;width:1px;background:var(--rule)}
+.pcol{position:absolute;left:1320px;top:196px;width:420px}
+.pcol .frame{width:420px;height:630px;background:#151513 center/cover no-repeat;position:relative}
+.pcol .frame::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px rgba(240,238,232,.12)}
+.pcol .cap{margin-top:18px;display:flex;align-items:baseline;justify-content:space-between}
+.pcol .cap b{font-size:17px;font-weight:600;letter-spacing:.02em}
+.pcol .cap span{font-size:12px;color:var(--muted);letter-spacing:.06em}
+
+/* recent list */
+.recent{position:absolute;left:96px;bottom:72px;width:1104px;display:grid;grid-template-columns:1fr 1fr;column-gap:48px}
+.ritem{display:flex;align-items:center;gap:16px;height:76px;border-top:1px solid var(--rule);text-align:left;transition:opacity .16s}
+.ritem:hover{opacity:.72}
+.ritem .th{width:38px;height:56px;flex:0 0 auto;background:#151513 center/cover no-repeat}
+.ritem .tx b{display:block;font-size:15px;font-weight:500;letter-spacing:.02em}
+.ritem .tx span{display:block;margin-top:6px;font-size:11.5px;color:var(--muted);letter-spacing:.04em}
+.ritem .ep{margin-left:auto;font-size:11px;color:var(--muted);letter-spacing:.08em}
+.rh{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;padding-bottom:14px}
+.rh h3{margin:0;font-size:12px;letter-spacing:.26em;color:var(--muted);font-weight:500}
+.rh button{font-size:11.5px;letter-spacing:.1em;color:var(--muted)}
+.rh button:hover{color:var(--ink)}
+
+/* ============ settings ============ */
+.st-head{position:absolute;left:96px;top:56px;display:flex;align-items:baseline;gap:18px}
+.st-head h1{margin:0;font-size:44px;font-weight:600;letter-spacing:-.01em}
+.st-head span{font-size:11.5px;letter-spacing:.2em;color:var(--muted)}
+.st-cols{position:absolute;left:96px;right:96px;top:186px;bottom:84px;display:grid;grid-template-columns:1fr 1fr 1fr;column-gap:80px}
+.col{display:block}
+.st-foot{position:absolute;left:96px;right:96px;bottom:76px;display:flex;justify-content:space-between;
+  padding-top:18px;border-top:1px solid var(--rule);font-size:11.5px;letter-spacing:.14em;color:var(--muted)}
+.col .g+.g{margin-top:64px}
+.col h4{margin:0 0 4px;font-size:11px;letter-spacing:.24em;color:var(--muted);font-weight:500}
+.srow{display:flex;align-items:center;gap:18px;height:70px;
+  border-bottom:1px solid var(--rule);text-align:left;transition:color .16s}
+.srow:hover .sl{color:var(--ink)}
+.srow.focus .sl{color:var(--accent)}
+.srow.focus{border-bottom-color:rgba(143,214,148,.5)}
+.sl{flex:1;font-size:16px;letter-spacing:.02em;color:rgba(240,238,232,.86);transition:color .16s}
+.sv{font-size:12.5px;color:var(--muted);max-width:56%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  letter-spacing:.02em;font-variant-numeric:tabular-nums;text-align:right}
+.sv.st{color:rgba(240,238,232,.62)}
+.sic{display:flex;gap:14px;color:var(--muted);flex:0 0 auto}
+.sic button{color:inherit}
+.sic button:hover{color:var(--ink)}
+
+/* ============ phone ============ */
+.phone{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--bg);color:var(--ink);
+  box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px rgba(0,0,0,.6)}
+.status{height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 22px 6px;
+  font-size:12.5px;font-weight:600;letter-spacing:.02em;position:relative;z-index:3}
+.status .sigs{display:flex;align-items:center;gap:6px;opacity:.9}
+.sig{width:17px;height:11px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round}
+.bat{width:24px;height:12px;stroke:currentColor;stroke-width:1.4;fill:none}
+.bat rect:last-child{fill:currentColor;stroke:none}
+
+.mhead{height:52px;display:flex;align-items:center;gap:10px;padding:0 18px}
+.mhead img{width:24px;height:auto}
+.mhead .site{font-size:21px;font-weight:600;letter-spacing:.02em}
+.mhead .sub{font-size:10px;letter-spacing:.24em;color:var(--muted);margin-top:6px}
+.mhead .sp{margin-left:auto;display:flex;gap:16px;color:rgba(240,238,232,.7)}
+.mhead .sp button:hover{color:var(--c1)}
+.hrule{height:1px;background:var(--rule);margin:0 18px}
+.mcats{display:flex;gap:24px;padding:14px 18px 0;overflow:hidden}
+.mc{font-size:13.5px;color:var(--muted);padding-bottom:9px;border-bottom:1px solid transparent;letter-spacing:.04em;transition:.16s}
+.mc.on{color:var(--ink);border-color:var(--accent)}
+.mc:hover{color:rgba(240,238,232,.9)}
+
+.feat{display:block;position:relative;margin:16px 18px 0;width:calc(100% - 36px);height:196px;overflow:hidden;background:#151513 center 38%/cover no-repeat;text-align:left}
+.feat::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,8,7,.9),rgba(8,8,7,.05) 62%)}
+.feat .ft{position:absolute;left:16px;right:16px;bottom:14px;z-index:2}
+.feat .ft em{font-style:normal;font-size:10px;letter-spacing:.26em;color:rgba(240,238,232,.6)}
+.feat .ft b{display:block;margin-top:8px;font-size:24px;font-weight:700;letter-spacing:-.01em}
+.feat .ft span{display:block;margin-top:6px;font-size:11.5px;color:rgba(240,238,232,.55);letter-spacing:.04em}
+
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:26px 14px;padding:26px 18px 0}
+.mi{text-align:left;transition:opacity .16s}
+.mi:hover{opacity:.75}
+.mi .art{position:relative;aspect-ratio:2/3;background:#151513 center/cover no-repeat}
+.mi .art::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px rgba(240,238,232,.1)}
+.mi b{display:block;margin-top:10px;font-size:13.5px;font-weight:500;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi span{display:block;margin-top:5px;font-size:10.5px;color:var(--muted);letter-spacing:.08em}
+
+.mnav{position:absolute;left:0;right:0;bottom:0;height:70px;display:flex;align-items:center;
+  border-top:1px solid var(--rule);background:linear-gradient(180deg,rgba(11,11,10,.86),#0B0B0A 60%);z-index:5}
+.mn{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10px;letter-spacing:.12em;color:var(--muted)}
+.mn.on{color:var(--accent)}
+.mn:active{opacity:.7}
+
+/* phone detail */
+.player{position:relative;height:219px;background:#000;overflow:hidden}
+.player .vid{position:absolute;inset:0;background:url(assets/poster-wide.jpg) center 42%/cover no-repeat;filter:brightness(.8)}
+.player .sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,0) 38%,rgba(11,11,10,.92))}
+.player .status{position:absolute;left:0;right:0;top:0;z-index:4}
+.ptop{position:absolute;left:0;right:0;top:52px;display:flex;align-items:center;gap:12px;padding:0 14px;z-index:3}
+.ptop .bk{width:32px;height:32px;display:grid;place-items:center;color:var(--c1)}
+.ptop .t{font-size:12px;color:rgba(255,255,255,.86);letter-spacing:.04em}
+.dwrap{padding:22px 18px 0}
+.dwrap h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.01em;line-height:1.15}
+.dsub{margin:14px 0 0;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:12px;letter-spacing:.04em}
+.dsub i{width:1px;height:10px;background:var(--rule)}
+.dacts{display:flex;gap:22px;margin-top:22px;padding-bottom:22px;border-bottom:1px solid var(--rule)}
+.da{display:flex;align-items:center;gap:7px;font-size:12px;color:rgba(240,238,232,.72);letter-spacing:.06em}
+.da:hover{color:var(--c1)}
+.sect{padding:20px 0 4px;border-bottom:1px solid var(--rule)}
+.sect:last-of-type{border-bottom:0}
+.sect h4{margin:0 0 14px;font-size:10.5px;letter-spacing:.26em;color:var(--muted);font-weight:500}
+.syn{margin:0 0 14px;font-size:12.5px;line-height:2;color:rgba(240,238,232,.56)}
+.lns{display:flex;gap:26px;padding-bottom:16px}
+.ln{font-size:13px;color:var(--muted);padding-bottom:6px;border-bottom:1px solid transparent;letter-spacing:.04em}
+.ln.on{color:var(--accent);border-color:var(--accent)}
+.epg{display:grid;grid-template-columns:repeat(6,1fr);gap:0;padding-bottom:10px}
+.epn{height:44px;font-size:13px;color:rgba(240,238,232,.6);display:grid;place-items:center;position:relative;font-variant-numeric:tabular-nums}
+.epn:hover{color:var(--c1)}
+.epn.on{color:var(--accent)}
+.epn.on::after{content:"";position:absolute;bottom:4px;width:14px;height:1px;background:var(--accent)}
+.dcta{position:absolute;left:18px;right:18px;bottom:20px;height:50px;background:var(--ink);color:#0B0B0A;
+  font-size:14px;font-weight:600;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:2px}
+.dcta:active{transform:scale(.995)}
+
+body.bare .rail{display:none}
+body.bare .shell{grid-template-columns:1fr}
+body.bare .stage{padding:0;display:block;background:#000}
+body.bare .sizer{position:absolute;top:0;left:0}
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6"/><path d="M16.1 16.1L21 21"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24"><rect x="2.8" y="5" width="18.4" height="12.6" rx="2.4"/><path d="M10.6 9.3l4 2.9-4 2.9z"/><path d="M8 21h8"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.6l2.7 5.5 6 .9-4.35 4.25 1.03 6-5.38-2.83-5.38 2.83 1.03-6L3.3 10l6-.9z"/></symbol>
+  <symbol id="i-push" viewBox="0 0 24 24"><path d="M12 16.2V3.8"/><path d="M7.6 8.2L12 3.8l4.4 4.4"/><path d="M4.2 15.6v3a1.8 1.8 0 001.8 1.8h12a1.8 1.8 0 001.8-1.8v-3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 4.8l11 7.2-11 7.2z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.6 5.4L8 12l6.6 6.6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5.4" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="18.6" r="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.8v11.4"/><path d="M7.6 10.8L12 15.2l4.4-4.4"/><path d="M4.6 18.4h14.8"/></symbol>
+  <symbol id="i-cast" viewBox="0 0 24 24"><path d="M3 6.4A2.4 2.4 0 015.4 4h13.2A2.4 2.4 0 0121 6.4v11.2a2.4 2.4 0 01-2.4 2.4h-4.2"/><path d="M3 10.6v2.2M3 15v2.2"/><path d="M3 18.4a2 2 0 012 2"/><path d="M7 18.4a6 6 0 00-4-4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.2 13.8a3.6 3.6 0 005.1 0l2.7-2.7a3.6 3.6 0 00-5.1-5.1L11.7 7.2"/><path d="M13.8 10.2a3.6 3.6 0 00-5.1 0l-2.7 2.7a3.6 3.6 0 005.1 5.1l1.2-1.2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 10-2.6 5.9"/><path d="M20.2 6.4v4.4h-4.4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.6L12 4l8 6.6V19a1.6 1.6 0 01-1.6 1.6H5.6A1.6 1.6 0 014 19z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9.4 5.6L15.8 12l-6.4 6.4"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4.4" width="18" height="15.2" rx="2.2"/><path d="M3 9.4h18M3 14.6h18M7.6 4.4v15.2M16.4 4.4v15.2"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="4.6" width="18" height="12.4" rx="2"/><path d="M8.4 20.4h7.2"/><path d="M12 17v3.4"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="rail">
+    <div>
+      <div class="rail-kicker">星尘 · 改造方案</div>
+      <h1 class="rail-title">方向 C<span>编辑部</span></h1>
+      <p class="rail-read">像做一本影视杂志：大字号、细分隔线、不对称栅格；海报退到配角，文案和片名站在前面。</p>
+    </div>
+    <nav class="rail-nav" id="nav">
+      <button data-go="tv-home" class="on">TV 首页</button>
+      <button data-go="tv-set">TV 设置</button>
+      <button data-go="m-home">手机首页</button>
+      <button data-go="m-detail">手机详情</button>
+    </nav>
+    <div class="rail-tokens">
+      <div class="tok"><span>底色 / 纸</span><span class="sw"><i style="background:#0B0B0A"></i><i style="background:#F0EEE8"></i></span></div>
+      <div class="tok"><span>主色</span><span class="sw"><i style="background:#8FD694"></i></span></div>
+      <div class="tok"><span>字阶</span><span>98 / 44 / 16 / 11</span></div>
+    </div>
+  </aside>
+
+  <main class="stage" id="stage">
+    <div class="sizer" id="sizer">
+
+      <!-- ============ TV HOME ============ -->
+      <section class="device tv" data-screen="tv-home" data-dw="1920" data-dh="1080">
+        <div class="tv-wall"></div>
+
+        <div class="tbar">
+          <img src="assets/logo.png" alt="星尘">
+          <span class="nm">嗷呜</span>
+          <span class="tag">短剧</span>
+          <nav class="nav">
+            <a class="on">首页</a>
+            <a>分类</a>
+            <a>直播</a>
+            <a>收藏</a>
+            <a data-go="tv-set">设置</a>
+          </nav>
+          <span class="clk">23:22</span>
+        </div>
+        <div class="tline"></div>
+
+        <div class="ed-hero">
+          <div class="kicker">今晚继续</div>
+          <h1>生万物</h1>
+          <p class="ed-meta"><span>第 8 集</span><i></i><span>已看 22:10</span><i></i><span>嗷呜 · 短剧</span><i></i><span>2026</span></p>
+          <p class="ed-note">鲁南的土地上，一门三兄弟把日子过成了年轮。这一集，老二终于把地契摊在了桌上。</p>
+          <div class="ed-prog">
+            <div class="track"><b></b></div>
+            <div class="cap"><span>已看 62%</span><span>剩余 14:32</span></div>
+          </div>
+          <div class="ed-acts">
+            <button class="ed-btn"><svg class="ic s"><use href="#i-play"/></svg>继续播放</button>
+            <button class="ed-link" data-go="m-detail">查看详情</button>
+          </div>
+        </div>
+
+        <div class="vrline"></div>
+        <div class="pcol">
+          <div class="frame" style="background-image:url(assets/poster-shengwanwu.jpg)"></div>
+          <div class="cap"><b>生万物</b><span>全 36 集 · 更新中</span></div>
+        </div>
+
+        <div class="recent">
+          <div class="rh"><h3>最近</h3><button>全部 12 部</button></div>
+          <button class="ritem"><span class="th" style="background-image:url(assets/poster-wanyao.jpg)"></span><span class="tx"><b>万妖图录传</b><span>看到 00:42</span></span><span class="ep">第 1 集</span></button>
+          <button class="ritem"><span class="th" style="background-image:url(assets/poster-jianzong.jpg)"></span><span class="tx"><b>剑宗团宠小师妹</b><span>看到 18:24</span></span><span class="ep">第 12 集</span></button>
+          <button class="ritem"><span class="th" style="background-image:url(assets/poster-zhujue.jpg)"></span><span class="tx"><b>主角</b><span>看到 31:05</span></span><span class="ep">更新至 48</span></button>
+          <button class="ritem"><span class="th" style="background-image:url(assets/poster-zhuyu.jpg)"></span><span class="tx"><b>逐玉</b><span>看到 12:48</span></span><span class="ep">更新至 40</span></button>
+          <button class="ritem"><span class="th" style="background-image:url(assets/poster-tangchao.jpg)"></span><span class="tx"><b>唐朝诡事录之长安</b><span>看到 05:10</span></span><span class="ep">更新至 34</span></button>
+          <button class="ritem"><span class="th" style="background-image:url(assets/poster-dizhishang.jpg)"></span><span class="tx"><b>低智商犯罪</b><span>看到 44:02</span></span><span class="ep">更新至 24</span></button>
+        </div>
+      </section>
+
+      <!-- ============ TV SETTINGS ============ -->
+      <section class="device tv" data-screen="tv-set" data-dw="1920" data-dh="1080">
+        <div class="tv-wall"></div>
+        <div class="st-head"><h1>设置</h1><span>星尘 TV · 5.12.4</span></div>
+        <div class="tline" style="top:150px"></div>
+
+        <div class="st-cols">
+          <div class="col">
+            <div class="g">
+              <h4>内容配置</h4>
+              <div class="srow focus"><span class="sl">点播</span><span class="sv">aowu.json</span><span class="sic"><button><svg class="ic xs"><use href="#i-home"/></svg></button><button><svg class="ic xs"><use href="#i-refresh"/></svg></button></span></div>
+              <div class="srow"><span class="sl">直播</span><span class="sv">aowu.json</span><span class="sic"><button><svg class="ic xs"><use href="#i-home"/></svg></button><button><svg class="ic xs"><use href="#i-refresh"/></svg></button></span></div>
+              <div class="srow"><span class="sl">壁纸</span><span class="sv">AowuWrapper</span><span class="sic"><button><svg class="ic xs"><use href="#i-home"/></svg></button><button><svg class="ic xs"><use href="#i-refresh"/></svg></button></span></div>
+            </div>
+            <div class="g">
+              <h4>界面</h4>
+              <div class="srow"><span class="sl">图片尺寸</span><span class="sv st">大</span></div>
+              <div class="srow"><span class="sl">语言</span><span class="sv st">简体中文</span></div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="g">
+              <h4>播放与体验</h4>
+              <div class="srow"><span class="sl">播放设置</span><span class="sv">内核 · 渲染 · 缓冲</span></div>
+              <div class="srow"><span class="sl">弹幕设置</span><span class="sv">已开启 · 12 条同屏</span></div>
+              <div class="srow"><span class="sl">增强功能</span><span class="sv">代理 · 调试 · WebHome</span></div>
+              <div class="srow" data-toggle><span class="sl">无痕模式</span><span class="sv st" data-val>关</span></div>
+            </div>
+            <div class="g">
+              <h4>网络与兼容</h4>
+              <div class="srow"><span class="sl">DoH</span><span class="sv st">系统</span></div>
+              <div class="srow"><span class="sl">站点屏蔽</span><span class="sv">已屏蔽 0 个</span></div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="g">
+              <h4>数据与维护</h4>
+              <div class="srow"><span class="sl">一键同步</span><span class="sv">上次 2 小时前</span></div>
+              <div class="srow"><span class="sl">登录态学习</span><span class="sv">已选 0 · 待确认 0</span></div>
+              <div class="srow"><span class="sl">站点健康排序</span><span class="sv st">开</span></div>
+              <div class="srow"><span class="sl">下载管理</span><span class="sv">3 个任务</span></div>
+              <div class="srow"><span class="sl">缓存</span><span class="sv">3.8 MB</span></div>
+              <div class="srow"><span class="sl">备份与恢复</span><span class="sv">10 月 2 日</span></div>
+            </div>
+            <div class="g">
+              <h4>关于与更新</h4>
+              <div class="srow"><span class="sl">关于</span><span class="sv">星尘 TV</span></div>
+              <div class="srow"><span class="sl">版本</span><span class="sv st">5.12.4</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="st-foot"><span>改动会在返回首页后生效</span><span>遥控 确认 / 返回</span></div>
+      </section>
+
+      <!-- ============ PHONE HOME ============ -->
+      <section class="device phone" data-screen="m-home" data-dw="390" data-dh="844">
+        <div class="status"><span>9:41</span><span class="sigs">
+          <svg class="sig" viewBox="0 0 17 11"><path d="M1.5 8.5v1.4M6 6.4v3.5M10.5 4.1v5.8M15 1.6v8.3"/></svg>
+          <svg class="sig" viewBox="0 0 17 12"><path d="M1.6 4.2a10 10 0 0113.8 0M4.2 6.9a6.2 6.2 0 018.6 0M8.5 9.8"/></svg>
+          <svg class="bat" viewBox="0 0 24 12"><rect x="1" y="1.2" width="18" height="9.6" rx="2.4"/><rect x="3" y="3.2" width="13" height="5.6" rx="1.2"/><path d="M21 4.6v2.8"/></svg>
+        </span></div>
+
+        <div class="mhead">
+          <img src="assets/logo.png" alt="星尘">
+          <span class="site">热播</span>
+          <span class="sub">APP</span>
+          <span class="sp">
+            <button><svg class="ic"><use href="#i-search"/></svg></button>
+            <button><svg class="ic"><use href="#i-more"/></svg></button>
+          </span>
+        </div>
+        <div class="hrule"></div>
+
+        <div class="mcats">
+          <button class="mc on">内地</button>
+          <button class="mc">电影</button>
+          <button class="mc">动漫</button>
+          <button class="mc">综艺</button>
+          <button class="mc">韩剧</button>
+        </div>
+
+        <button class="feat" style="background-image:url(assets/poster-wide.jpg)" data-go="m-detail">
+          <span class="ft"><em>今日一片</em><b>生万物</b><span>全 36 集 · 鲁南往事</span></span>
+        </button>
+
+        <div class="mgrid">
+          <button class="mi" data-go="m-detail"><div class="art" style="background-image:url(assets/poster-zhujue.jpg)"></div><b>主角</b><span>更新至 48</span></button>
+          <button class="mi" data-go="m-detail"><div class="art" style="background-image:url(assets/poster-zhuyu.jpg)"></div><b>逐玉</b><span>更新至 40</span></button>
+          <button class="mi" data-go="m-detail"><div class="art" style="background-image:url(assets/poster-tangchao.jpg)"></div><b>唐朝诡事录之长安</b><span>更新至 34</span></button>
+          <button class="mi" data-go="m-detail"><div class="art" style="background-image:url(assets/poster-dizhishang.jpg)"></div><b>低智商犯罪</b><span>更新至 24</span></button>
+          <button class="mi" data-go="m-detail"><div class="art" style="background-image:url(assets/poster-xuwo.jpg)"></div><b>许我耀眼</b><span>更新至 36</span></button>
+          <button class="mi" data-go="m-detail"><div class="art" style="background-image:url(assets/poster-wanyao.jpg)"></div><b>万妖图录传</b><span>第 1 集</span></button>
+        </div>
+
+        <nav class="mnav">
+          <button class="mn on"><svg class="ic"><use href="#i-film"/></svg>点播</button>
+          <button class="mn"><svg class="ic"><use href="#i-tv"/></svg>直播</button>
+          <button class="mn"><svg class="ic"><use href="#i-settings"/></svg>设置</button>
+        </nav>
+      </section>
+
+      <!-- ============ PHONE DETAIL ============ -->
+      <section class="device phone" data-screen="m-detail" data-dw="390" data-dh="844">
+        <div class="player">
+          <div class="vid"></div>
+          <div class="sh"></div>
+          <div class="status"><span>9:41</span><span class="sigs">
+            <svg class="sig" viewBox="0 0 17 11"><path d="M1.5 8.5v1.4M6 6.4v3.5M10.5 4.1v5.8M15 1.6v8.3"/></svg>
+            <svg class="sig" viewBox="0 0 17 12"><path d="M1.6 4.2a10 10 0 0113.8 0M4.2 6.9a6.2 6.2 0 018.6 0M8.5 9.8"/></svg>
+            <svg class="bat" viewBox="0 0 24 12"><rect x="1" y="1.2" width="18" height="9.6" rx="2.4"/><rect x="3" y="3.2" width="13" height="5.6" rx="1.2"/><path d="M21 4.6v2.8"/></svg>
+          </span></div>
+          <div class="ptop">
+            <button class="bk" data-go="m-home"><svg class="ic s"><use href="#i-back"/></svg></button>
+            <span class="t">逐玉 · 第 14 集</span>
+          </div>
+        </div>
+
+        <div class="dwrap">
+          <h1>逐玉</h1>
+          <p class="dsub"><span>更新至 40 集</span><i></i><span>2026</span><i></i><span>古装 / 剧情</span></p>
+
+          <div class="dacts">
+            <button class="da"><svg class="ic xs"><use href="#i-star"/></svg>收藏</button>
+            <button class="da"><svg class="ic xs"><use href="#i-download"/></svg>下载</button>
+            <button class="da"><svg class="ic xs"><use href="#i-link"/></svg>源搜</button>
+            <button class="da"><svg class="ic xs"><use href="#i-cast"/></svg>投屏</button>
+          </div>
+
+          <div class="sect">
+            <h4>简介</h4>
+            <p class="syn">樊长玉与谢征在乱世里并肩，一个守住家业，一个查明旧案。两人从互相试探走到彼此托付，长玉也终于把父亲的冤屈翻到了明面上。</p>
+          </div>
+
+          <div class="sect">
+            <h4>线路</h4>
+            <div class="lns">
+              <button class="ln">线路一</button>
+              <button class="ln">线路二</button>
+              <button class="ln on">线路三</button>
+              <button class="ln">线路四</button>
+            </div>
+          </div>
+
+          <div class="sect">
+            <h4>选集</h4>
+            <div class="epg">
+              <button class="epn">11</button><button class="epn">12</button><button class="epn">13</button><button class="epn on">14</button><button class="epn">15</button><button class="epn">16</button>
+              <button class="epn">17</button><button class="epn">18</button><button class="epn">19</button><button class="epn">20</button><button class="epn">21</button><button class="epn">22</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="dcta"><svg class="ic s"><use href="#i-play"/></svg>从第 14 集开始播放</button>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+  var stage=document.getElementById('stage'), sizer=document.getElementById('sizer'), nav=document.getElementById('nav');
+  var params=new URLSearchParams(location.search), bare=params.get('bare')==='1';
+  if(bare) document.body.classList.add('bare');
+  function show(name){
+    var devs=document.querySelectorAll('.device'), found=false;
+    devs.forEach(function(d){var on=d.dataset.screen===name;d.classList.toggle('show',on);if(on)found=true;});
+    if(!found){devs[0].classList.add('show');name=devs[0].dataset.screen;}
+    nav.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.go===name);});
+    fit();
+  }
+  function fit(){
+    var d=document.querySelector('.device.show'); if(!d) return;
+    var dw=+d.dataset.dw, dh=+d.dataset.dh, s;
+    if(bare){s=1;} else {var r=stage.getBoundingClientRect(); s=Math.min((r.width-68)/dw,(r.height-68)/dh,1);}
+    document.documentElement.style.setProperty('--s',s);
+    sizer.style.width=(dw*s)+'px'; sizer.style.height=(dh*s)+'px';
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target.closest('[data-go]'); if(t){e.preventDefault();show(t.dataset.go);}
+  });
+  document.querySelectorAll('[data-toggle]').forEach(function(r){
+    r.addEventListener('click',function(){var v=r.querySelector('[data-val]');v.textContent=v.textContent.trim()==='关'?'开':'关';});
+  });
+  window.addEventListener('resize',fit);
+  show((location.hash||'').replace('#','')||params.get('screen')||'tv-home');
+})();
+</script>
+</body>
+</html>

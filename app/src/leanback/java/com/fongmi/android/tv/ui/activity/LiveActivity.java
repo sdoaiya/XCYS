@@ -80,47 +80,17 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnClickListener, ChannelAdapter.OnClickListener, EpgDataAdapter.OnClickListener, CustomKeyDownLive.Listener, CustomLiveListView.Callback, TrackDialog.Listener, PassListener, ConfigListener, LiveListener {
+public class LiveActivity extends BaseLiveActivity implements GroupAdapter.OnClickListener, ChannelAdapter.OnClickListener, EpgDataAdapter.OnClickListener, CustomKeyDownLive.Listener, CustomLiveListView.Callback, TrackDialog.Listener, PassListener, ConfigListener, LiveListener {
 
-    private ActivityLiveBinding mBinding;
-    private PlayerOsdController mOsd;
-    private ChannelAdapter mChannelAdapter;
-    private EpgDataAdapter mEpgDataAdapter;
-    private GroupAdapter mGroupAdapter;
-    private Observer<Result> mObserveUrl;
     private CustomKeyDownLive mKeyDown;
-    private Observer<Epg> mObserveEpg;
-    private LiveViewModel mViewModel;
-    private List<Group> mHides;
-    private String mPlaybackKey;
-    private Channel mChannel;
     private View mOldView;
-    private Group mGroup;
     private Runnable mR0;
-    private Runnable mR1;
-    private Runnable mR2;
-    private Runnable mR3;
     private Runnable mR4;
     private Clock mClock;
     private View mFocus2;
-    private int count;
-    private int failedLineStart = -1;
-    private boolean retriedDynamicUrl;
 
     public static void start(Context context) {
         context.startActivity(new Intent(context, LiveActivity.class).putExtra("empty", LiveConfig.isEmpty()));
-    }
-
-    private boolean isEmpty() {
-        return getIntent().getBooleanExtra("empty", true);
-    }
-
-    private Group getKeep() {
-        return mGroupAdapter.get(0);
-    }
-
-    private Live getHome() {
-        return LiveConfig.get().getHome();
     }
 
     @Override
@@ -128,6 +98,14 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         return false;
     }
 
+
+    protected void checkNext() {
+        int current = mChannel.getData(mViewModel.getZoneId()).getInRange();
+        int position = mChannel.getData(mViewModel.getZoneId()).getSelected() + 1;
+        boolean hasNext = position <= current && position > 0;
+        if (hasNext) onItemClick(mChannel.getData(mViewModel.getZoneId()).getList().get(position));
+        else fetch();
+    }
     @Override
     protected ViewBinding getBinding() {
         return mBinding = ActivityLiveBinding.inflate(getLayoutInflater());
@@ -219,7 +197,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         });
     }
 
-    private void setRecyclerView() {
+    protected void setRecyclerView() {
         mBinding.group.setItemAnimator(null);
         mBinding.channel.setItemAnimator(null);
         mBinding.epgData.setItemAnimator(null);
@@ -228,7 +206,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         mBinding.epgData.setAdapter(mEpgDataAdapter = new EpgDataAdapter(this));
     }
 
-    private void setVideoView() {
+    protected void setVideoView() {
         setScale(LiveSetting.getScale());
         findViewById(R.id.timeBar).setNextFocusUpId(R.id.config);
         mBinding.control.action.invert.setSelected(LiveSetting.isInvert());
@@ -236,17 +214,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         mBinding.control.action.change.setSelected(LiveSetting.isChange());
     }
 
-    private void setDecode() {
-        mBinding.control.action.decode.setText(player().getDecodeText());
-    }
-
-    private void setScale(int scale) {
-        LiveSetting.putScale(scale);
-        mBinding.exo.setResizeMode(scale);
-        mBinding.control.action.scale.setText(ResUtil.getStringArray(R.array.select_scale)[scale]);
-    }
-
-    private void setViewModel() {
+    protected void setViewModel() {
         mViewModel = new ViewModelProvider(this).get(LiveViewModel.class);
         mViewModel.url().observe(this, mObserveUrl);
         mViewModel.xml().observe(this, this::setEpg);
@@ -258,15 +226,28 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         });
     }
 
-    private void checkLive() {
-        if (isEmpty()) {
-            LiveConfig.get().init().load(getCallback());
-        } else {
-            getLive();
-        }
+    protected Callback getCallback(Config config) {
+        return new Callback() {
+            @Override
+            public void start() {
+                showProgress();
+            }
+
+            @Override
+            public void success() {
+                setLive(getHome());
+            }
+
+            @Override
+            public void error(String msg) {
+                LiveConfig.load(config, new Callback());
+                Notify.show(msg);
+                hideProgress();
+            }
+        };
     }
 
-    private Callback getCallback() {
+    protected Callback getCallback() {
         return new Callback() {
             @Override
             public void success() {
@@ -280,14 +261,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         };
     }
 
-    private void getLive() {
-        mBinding.control.action.home.setText(LiveConfig.isOnly() ? getString(R.string.live_refresh) : getHome().getName());
-        LiveEpgSetting.apply(getHome());
-        mViewModel.parse(getHome());
-        showProgress();
-    }
-
-    private void setGroup(Live live) {
+    protected void setGroup(Live live) {
         List<Group> items = new ArrayList<>();
         for (Group group : live.getGroups()) (group.isHidden() ? mHides : items).add(group);
         mGroupAdapter.addAll(items);
@@ -329,7 +303,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         });
     }
 
-    private void setPosition(int[] position) {
+    protected void setPosition(int[] position) {
         if (position[0] == -1) return;
         int size = mGroupAdapter.getItemCount();
         if (size == 1 || position[0] >= size) return;
@@ -340,7 +314,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         onItemClick(mGroup.current());
     }
 
-    private void setPosition() {
+    protected void setPosition() {
         if (mChannel == null) return;
         mGroup = mChannel.getGroup();
         int position = mGroupAdapter.indexOf(mGroup);
@@ -369,83 +343,20 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         notifyItemChanged(mBinding.epgData, mEpgDataAdapter);
     }
 
-    private void checkPlay() {
-        if (player().isPlaying()) onPaused();
-        else onPlay();
-    }
-
-    private void onTrack(View view) {
-        TrackDialog.create().type(Integer.parseInt(view.getTag().toString())).player(player()).show(this);
-        hideControl();
-    }
-
-    private void onHome() {
+    protected void onHome() {
         if (LiveConfig.isOnly()) setLive(getHome());
         else LiveDialog.create().show(this);
         hideControl();
     }
 
 
-    private boolean onLiveEpg() {
-        EditText input = new EditText(this);
-        input.setSingleLine(true);
-        input.setHint(R.string.live_epg_hint);
-        input.setText(LiveEpgSetting.getUrl());
-        input.setSelection(input.length());
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.live_epg_select)
-                .setView(input)
-                .setNeutralButton(R.string.live_epg_history, (dialog, which) -> showLiveEpgHistory())
-                .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.live_epg_apply, (dialog, which) -> applyLiveEpg(input.getText().toString()))
-                .show();
-        return true;
-    }
-
-    private void applyLiveEpg(String url) {
-        LiveEpgSetting.putUrl(url);
-        getLive();
-    }
-
-    private void showLiveEpgHistory() {
-        List<String> history = LiveEpgSetting.getHistory();
-        String[] items = new String[history.size() + 1];
-        items[0] = getString(R.string.live_epg_default);
-        for (int i = 0; i < history.size(); i++) items[i + 1] = history.get(i);
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.live_epg_history)
-                .setItems(items, (dialog, which) -> applyLiveEpg(which == 0 ? "" : history.get(which - 1)))
-                .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.live_epg_manage, (dialog, which) -> manageLiveEpgHistory(history))
-                .show();
-    }
-
-    private void manageLiveEpgHistory(List<String> history) {
-        if (history.isEmpty()) return;
-        boolean[] checked = new boolean[history.size()];
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.live_epg_manage)
-                .setMultiChoiceItems(history.toArray(new String[0]), checked, (dialog, which, value) -> checked[which] = value)
-                .setNeutralButton(R.string.live_epg_clear, (dialog, which) -> LiveEpgSetting.clearHistory())
-                .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.live_epg_delete, (dialog, which) -> {
-                    List<String> selected = new ArrayList<>();
-                    for (int i = 0; i < checked.length; i++) if (checked[i]) selected.add(history.get(i));
-                    LiveEpgSetting.removeHistory(selected);
-                }).show();
-    }
-
-    private void onLine() {
-        nextLine(false);
-    }
-
-    private void onScale() {
+    protected void onScale() {
         int index = LiveSetting.getScale();
         String[] array = ResUtil.getStringArray(R.array.select_scale);
         setScale(index == array.length - 1 ? 0 : ++index);
     }
 
-    private void onSpeed() {
+    protected void onSpeed() {
         mBinding.control.action.speed.setText(player().addSpeed());
     }
 
@@ -457,53 +368,48 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         mBinding.control.action.speed.setText(player().subSpeed(0.25f));
     }
 
-    private boolean onSpeedLong() {
+    protected boolean onSpeedLong() {
         mBinding.control.action.speed.setText(player().toggleSpeed());
         return true;
-    }
-
-    private void onConfig() {
-        HistoryDialog.create().live().readOnly().show(this);
-        hideControl();
     }
 
     private void onAction() {
         checkPlay();
     }
 
-    private void onInvert() {
+    protected void onInvert() {
         LiveSetting.putInvert(!LiveSetting.isInvert());
         mBinding.control.action.invert.setSelected(LiveSetting.isInvert());
     }
 
-    private void onAcross() {
+    protected void onAcross() {
         LiveSetting.putAcross(!LiveSetting.isAcross());
         mBinding.control.action.across.setSelected(LiveSetting.isAcross());
     }
 
-    private void onChange() {
+    protected void onChange() {
         LiveSetting.putChange(!LiveSetting.isChange());
         mBinding.control.action.change.setSelected(LiveSetting.isChange());
     }
 
-    private void onChoose() {
+    protected void onChoose() {
         PlayerHelper.choose(this, player().getUrl(), player().getHeaders(), player().isVod(), player().getPosition(), mBinding.widget.title.getText());
         setRedirect(true);
     }
 
-    private void onDecode() {
+    protected void onDecode() {
         player().toggleDecode();
         setDecode();
     }
 
-    private void hideUI() {
+    protected void hideUI() {
         App.removeCallbacks(mR4);
         if (isGone(mBinding.recycler)) return;
         mBinding.recycler.setVisibility(View.GONE);
         setPosition();
     }
 
-    private void showUI() {
+    protected void showUI() {
         if (isVisible(mBinding.recycler) || mGroupAdapter.getItemCount() == 0) return;
         mBinding.recycler.setVisibility(View.VISIBLE);
         setPosition();
@@ -604,26 +510,20 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         mBinding.channel.requestFocus();
     }
 
-    private void showProgress() {
+    protected void showProgress() {
         mBinding.progress.getRoot().setVisibility(View.VISIBLE);
         App.post(mR2, 0);
         hideCenter();
         hideError();
     }
 
-    private void hideProgress() {
-        mBinding.progress.getRoot().setVisibility(View.GONE);
-        App.removeCallbacks(mR2);
-        Traffic.reset();
-    }
-
-    private void showError(String text) {
+    protected void showError(String text) {
         mBinding.widget.error.setVisibility(View.VISIBLE);
         mBinding.widget.text.setText(text);
         hideProgress();
     }
 
-    private void hideError() {
+    protected void hideError() {
         mBinding.widget.error.setVisibility(View.GONE);
         mBinding.widget.text.setText("");
     }
@@ -637,7 +537,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         hideInfo();
     }
 
-    private void hideControl() {
+    protected void hideControl() {
         if (mOsd != null) mOsd.setControlsVisible(false);
         mBinding.control.getRoot().setVisibility(View.GONE);
         mBinding.widget.top.setVisibility(View.GONE);
@@ -649,53 +549,15 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         mBinding.widget.center.setVisibility(View.GONE);
     }
 
-    private void showInfo() {
+    protected void showInfo() {
         mBinding.widget.bottom.setVisibility(View.VISIBLE);
         setR3Callback();
         setInfo();
     }
 
-    private void hideInfo() {
+    protected void hideInfo() {
         mBinding.widget.bottom.setVisibility(View.GONE);
         App.removeCallbacks(mR3);
-    }
-
-    private void setTraffic() {
-        Traffic.setSpeed(mBinding.progress.traffic);
-        App.post(mR2, 1000);
-    }
-
-    private void setR1Callback() {
-        App.post(mR1, Constant.INTERVAL_HIDE);
-    }
-
-    private void setR3Callback() {
-        App.post(mR3, Constant.INTERVAL_HIDE);
-    }
-
-    private void onToggle() {
-        if (isVisible(mBinding.control.getRoot())) hideControl();
-        else if (isVisible(mBinding.recycler)) hideUI();
-        else showUI();
-        hideInfo();
-    }
-
-    private void resetPass() {
-        this.count = 0;
-    }
-
-    private void setArtwork() {
-        ImgUtil.load(this, mChannel.getLogo(), new CustomTarget<>() {
-            @Override
-            public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
-                mBinding.exo.setDefaultArtwork(resource);
-            }
-
-            @Override
-            public void onLoadFailed(@Nullable Drawable errorDrawable) {
-                mBinding.exo.setDefaultArtwork(errorDrawable);
-            }
-        });
     }
 
     @Override
@@ -749,15 +611,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         Notify.show(EpgReminder.toggle(mChannel.getName(), item));
     }
 
-    private void addKeep(Channel item) {
-        getKeep().add(item);
-        Keep keep = new Keep();
-        keep.setKey(item.getName());
-        keep.setType(1);
-        keep.save();
-    }
-
-    private void delKeep(Channel item) {
+    protected void delKeep(Channel item) {
         if (mGroup.isKeep()) mChannelAdapter.remove(item);
         if (mChannelAdapter.getItemCount() == 0) mBinding.group.requestFocus();
         getKeep().getChannel().remove(item);
@@ -771,7 +625,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         showInfo();
     }
 
-    private void setInfo() {
+    protected void setInfo() {
         mViewModel.getEpg(mChannel);
         mBinding.widget.play.setText("");
         mBinding.widget.name.setMaxEms(48);
@@ -786,7 +640,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         mBinding.control.action.line.setVisibility(mChannel.getLineVisible());
     }
 
-    private void setEpg(Epg epg) {
+    protected void setEpg(Epg epg) {
         if (mChannel == null || !mChannel.getTvgId().equals(epg.getKey())) return;
         EpgData data = epg.getEpgData();
         boolean hasTitle = !data.getTitle().isEmpty();
@@ -798,34 +652,12 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         setMetadata();
     }
 
-    private void setEpg(boolean success) {
-        if (!success && LiveEpgSetting.hasCustomXml()) Notify.show(R.string.live_epg_load_failed);
-        if (mChannel != null && success) mViewModel.getEpg(mChannel);
-    }
-
-    private void fetch(EpgData item) {
-        if (mChannel == null) return;
-        mViewModel.getUrl(mChannel, item);
-        player().clear();
-        player().stop();
-        hideUI();
-    }
-
-    private void fetch() {
-        if (mChannel == null) return;
-        LiveConfig.get().setKeep(mChannel);
-        mViewModel.getUrl(mChannel);
-        player().clear();
-        player().stop();
-        showProgress();
-    }
-
-    private void start(Result result) {
+    protected void start(Result result) {
         mPlaybackKey = result.getRealUrl();
         startPlayer(mPlaybackKey, result, false, getHome().getTimeout(), buildMetadata());
     }
 
-    private void resetAdapter() {
+    protected void resetAdapter() {
         mBinding.control.action.line.setVisibility(View.GONE);
         mBinding.widget.title.setText("");
         mEpgDataAdapter.clear();
@@ -848,27 +680,6 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         LiveConfig.load(config, getCallback(current));
     }
 
-    private Callback getCallback(Config config) {
-        return new Callback() {
-            @Override
-            public void start() {
-                showProgress();
-            }
-
-            @Override
-            public void success() {
-                setLive(getHome());
-            }
-
-            @Override
-            public void error(String msg) {
-                LiveConfig.load(config, new Callback());
-                Notify.show(msg);
-                hideProgress();
-            }
-        };
-    }
-
     @Override
     public void setLive(Live item) {
         if (item.isSelected()) item.getGroups().clear();
@@ -886,7 +697,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         unlock(pass);
     }
 
-    private void unlock(String pass) {
+    protected void unlock(String pass) {
         boolean first = true;
         int position = mGroupAdapter.getItemCount();
         Iterator<Group> iterator = mHides.iterator();
@@ -913,52 +724,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         }
     }
 
-    private void checkEnded() {
-        if (player().isLive()) {
-            checkNext();
-        } else {
-            nextChannel();
-        }
-    }
-
-    private void setTrackVisible() {
-        mBinding.control.action.text.setVisibility(player().haveTrack(C.TRACK_TYPE_TEXT) || player().isVod() ? View.VISIBLE : View.GONE);
-        mBinding.control.action.audio.setVisibility(player().haveTrack(C.TRACK_TYPE_AUDIO) ? View.VISIBLE : View.GONE);
-        mBinding.control.action.video.setVisibility(player().haveTrack(C.TRACK_TYPE_VIDEO) ? View.VISIBLE : View.GONE);
-        mBinding.control.action.speed.setVisibility(player().isVod() ? View.VISIBLE : View.GONE);
-    }
-
-    private MediaMetadata buildMetadata() {
-        String artist = mBinding.widget.play.getText().toString();
-        return PlayerManager.buildMetadata(mChannel.getShow(), artist, mChannel.getLogo());
-    }
-
-    private void setMetadata() {
-        player().setMetadata(buildMetadata());
-    }
-
-    private void startFlow() {
-        if (!LiveSetting.isChange() || mChannel == null || mChannel.getUrls().isEmpty()) return;
-        if (!retriedDynamicUrl) {
-            retriedDynamicUrl = true;
-            if (failedLineStart < 0) failedLineStart = mChannel.getIndex();
-            fetch();
-            return;
-        }
-        int next = (mChannel.getIndex() + 1) % mChannel.getUrls().size();
-        if (next == failedLineStart) {
-            failedLineStart = -1;
-            retriedDynamicUrl = false;
-            Notify.show(R.string.live_load_failed);
-            return;
-        }
-        mChannel.setIndex(next);
-        retriedDynamicUrl = false;
-        showInfo();
-        fetch();
-    }
-
-    private void prevChannel() {
+    protected void prevChannel() {
         if (mGroup == null) return;
         int position = mGroup.getPosition() - 1;
         boolean limit = position < 0;
@@ -967,7 +733,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         if (!mGroup.isEmpty()) setChannel(mGroup.current());
     }
 
-    private void nextChannel() {
+    protected void nextChannel() {
         if (mGroup == null) return;
         int position = mGroup.getPosition() + 1;
         boolean limit = position > mChannelAdapter.getItemCount() - 1;
@@ -976,7 +742,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         if (!mGroup.isEmpty()) setChannel(mGroup.current());
     }
 
-    private boolean nextGroup() {
+    protected boolean nextGroup() {
         int position = mBinding.group.getSelectedPosition() + 1;
         if (position > mGroupAdapter.getItemCount() - 1) position = 0;
         if (mGroup.equals(mGroupAdapter.get(position))) return false;
@@ -988,7 +754,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         return true;
     }
 
-    private boolean prevGroup() {
+    protected boolean prevGroup() {
         int position = mBinding.group.getSelectedPosition() - 1;
         if (position < 0) position = mGroupAdapter.getItemCount() - 1;
         if (mGroup.equals(mGroupAdapter.get(position))) return false;
@@ -1000,14 +766,6 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         return true;
     }
 
-    private void checkNext() {
-        int current = mChannel.getData(mViewModel.getZoneId()).getInRange();
-        int position = mChannel.getData(mViewModel.getZoneId()).getSelected() + 1;
-        boolean hasNext = position <= current && position > 0;
-        if (hasNext) onItemClick(mChannel.getData(mViewModel.getZoneId()).getList().get(position));
-        else fetch();
-    }
-
     private void prevLine() {
         if (mChannel == null || mChannel.isOnly()) return;
         failedLineStart = -1;
@@ -1017,27 +775,9 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         fetch();
     }
 
-    private void nextLine(boolean show) {
-        if (mChannel == null || mChannel.isOnly()) return;
-        failedLineStart = -1;
-        retriedDynamicUrl = false;
-        mChannel.switchLine(true);
-        if (show) showInfo();
-        else setInfo();
-        fetch();
-    }
-
     private void seek(long time) {
         mKeyDown.reset();
         seekTo(time);
-    }
-
-    private void onPaused() {
-        controller().pause();
-    }
-
-    private void onPlay() {
-        controller().play();
     }
 
     private View getFocus2() {

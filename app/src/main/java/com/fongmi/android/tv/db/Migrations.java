@@ -6,6 +6,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 
 public class Migrations {
 
+    public static final Migration MIGRATION_40_41 = new Migration(40, 41) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `FollowUpdate` (`key` TEXT NOT NULL, `cid` INTEGER NOT NULL, `remarks` TEXT, `episodes` INTEGER NOT NULL, `seenEpisodes` INTEGER NOT NULL, `checkedAt` INTEGER NOT NULL, `failed` INTEGER NOT NULL, PRIMARY KEY(`cid`, `key`))");
+        }
+    };
+
     public static final Migration MIGRATION_39_40 = new Migration(39, 40) {
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase database) {

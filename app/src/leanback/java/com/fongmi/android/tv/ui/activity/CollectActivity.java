@@ -22,6 +22,7 @@ import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.ActivityCollectBinding;
+import com.fongmi.android.tv.model.SearchProgress;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.setting.SiteHealthStore;
@@ -50,6 +51,7 @@ public class CollectActivity extends BaseActivity implements CollectAdapter.OnCl
     private Runnable mApplyCollect;
     private int mPendingCollectPosition = RecyclerView.NO_POSITION;
     private boolean mScrolling;
+    private boolean mFoundAny;
     private boolean mLeavingForPlayback;
 
     public static void start(Activity activity, String keyword) {
@@ -148,6 +150,7 @@ public class CollectActivity extends BaseActivity implements CollectAdapter.OnCl
         mViewModel = new ViewModelProvider(this).get(SiteViewModel.class).init();
         mViewModel.getSearch().observe(this, this::setCollect);
         mViewModel.getResult().observe(this, this::setSearch);
+        mViewModel.getSearchProgress().observe(this, this::onSearchProgress);
     }
 
     private void saveKeyword() {
@@ -170,6 +173,7 @@ public class CollectActivity extends BaseActivity implements CollectAdapter.OnCl
     }
 
     private void search() {
+        mFoundAny = false;
         removeApplyCollect();
         mCollectAdapter.clear();
         mSearchAdapter.clear();
@@ -195,8 +199,23 @@ public class CollectActivity extends BaseActivity implements CollectAdapter.OnCl
         return (int) (getItemWidth(count) / 0.72f);
     }
 
+    private void onSearchProgress(SearchProgress progress) {
+        if (mLeavingForPlayback || progress == null || progress.total() == 0) return;
+        String title = getString(R.string.collect_result, getKeyword());
+        if (!progress.finished()) {
+            mBinding.result.setText(title + "  " + getString(R.string.search_progress_running, progress.current(), progress.total()));
+        } else if (!mFoundAny) {
+            mBinding.result.setText(getString(R.string.search_empty));
+        } else if (progress.failed() > 0) {
+            mBinding.result.setText(title + "  " + getString(R.string.search_progress_failed, progress.failed()));
+        } else {
+            mBinding.result.setText(title);
+        }
+    }
+
     private void setCollect(Result result) {
         if (mLeavingForPlayback) return;
+        if (result != null && !result.getList().isEmpty()) mFoundAny = true;
         if (result == null || result.getList().isEmpty()) return;
         mCollectAdapter.add(Collect.create(result.getList()));
         mCollectAdapter.add(result.getList());

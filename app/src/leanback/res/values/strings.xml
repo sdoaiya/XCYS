@@ -19,4 +19,22 @@
     <string name="push_clip">Push clipboard content</string>
     <string name="push_info">Scan QR Code or enter the URL in browser\n<xliff:g name="name">%s</xliff:g></string>
 
+    <!-- Follow (追更) -->
+    <string name="home_follow">Following</string>
+    <string name="follow_title">Following</string>
+    <string name="follow_watch_progress">Last watched %1$s</string>
+    <string name="follow_time_just_now">just now</string>
+    <string name="follow_time_minutes">%1$d min ago</string>
+    <string name="follow_time_hours">%1$d h ago</string>
+    <string name="follow_time_days">%1$d d ago</string>
+    <string name="follow_not_watched">Not watched yet</string>
+    <string name="follow_status_pending">Checking for updates…</string>
+    <string name="follow_status_unknown">Update info unavailable</string>
+    <string name="follow_status_latest">Latest: %1$d episodes</string>
+    <string name="follow_single">Single episode</string>
+    <string name="follow_unread">%1$d unwatched</string>
+    <string name="follow_badge_new">+%1$d</string>
+    <string name="follow_remove_title">Remove from following?</string>
+    <string name="follow_remove_message">Stop following “%1$s”? Its update record will be cleared too.</string>
+    <string name="follow_hint_menu">Press MENU to refresh</string>
 </resources>

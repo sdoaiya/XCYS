@@ -3,10 +3,12 @@ package com.fongmi.android.tv.server.process;
 import com.fongmi.android.tv.api.loader.BaseLoader;
 import com.fongmi.android.tv.server.Nano;
 import com.fongmi.android.tv.server.impl.Process;
+import com.fongmi.android.tv.utils.Task;
 import com.github.catvod.crawler.SpiderDebug;
 
 import java.io.InputStream;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 import fi.iki.elonen.NanoHTTPD;
 import fi.iki.elonen.NanoHTTPD.IHTTPSession;
@@ -40,7 +42,8 @@ public class Proxy implements Process {
             }
             params.putAll(files);
             SpiderDebug.log("proxy", "request uri=%s method=%s do=%s keys=%s", url, session.getMethod(), params.get("do"), params.keySet());
-            Object[] rs = BaseLoader.get().proxy(params);
+            // spider.proxy 可能耗时无界（jar/JS 卡死），而 NanoHTTPD 每连接占一线程会无限堆积；统一限时兜底。
+            Object[] rs = Task.call(() -> BaseLoader.get().proxy(params), 15, TimeUnit.SECONDS);
             if (rs == null) {
                 SpiderDebug.log("proxy", "response null do=%s uri=%s", params.get("do"), url);
                 return Nano.error("Proxy response is null");

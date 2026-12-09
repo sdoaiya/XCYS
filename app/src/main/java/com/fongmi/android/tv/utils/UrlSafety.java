@@ -56,6 +56,8 @@ public class UrlSafety {
         }
         if (address instanceof Inet6Address) {
             byte[] bytes = address.getAddress();
+            // IPv6 唯一本地地址 fc00::/7（实际在用的是 fd00::/8）：isSiteLocalAddress 只认已废弃的 fec0::/10。
+            if ((bytes[0] & 0xfe) == 0xfc) return true;
             return bytes[0] == 0 && bytes[1] == 0x64 && bytes[2] == (byte) 0xff && bytes[3] == (byte) 0x9b;
         }
         return false;

@@ -1,11 +1,14 @@
 package com.fongmi.android.tv.api.loader;
 
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.utils.Task;
 import com.fongmi.chaquo.Loader;
 import com.github.catvod.crawler.Spider;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.crawler.SpiderNull;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -13,6 +16,7 @@ public class PyLoader {
 
     private final ConcurrentHashMap<String, Spider> spiders;
     private final Loader loader;
+    private volatile long generation;
     private volatile String recent;
 
     public PyLoader() {
@@ -21,9 +25,20 @@ public class PyLoader {
     }
 
     public void clear() {
-        spiders.values().forEach(Spider::destroy);
+        // 注册表同步清空、立即生效；destroy 基于快照异步执行（Python destroy 可能无界阻塞）。
+        generation++;
+        List<Spider> stale = new ArrayList<>(spiders.values());
         spiders.clear();
         recent = null;
+        Task.execute(() -> {
+            for (Spider spider : stale) {
+                try {
+                    spider.destroy();
+                } catch (Throwable e) {
+                    SpiderDebug.log(e);
+                }
+            }
+        });
     }
 
     public void setRecent(String recent) {
@@ -31,17 +46,22 @@ public class PyLoader {
     }
 
     public Spider getSpider(String key, String api, String ext) {
-        return spiders.computeIfAbsent(key, k -> {
-            try {
-                Spider spider = loader.spider(api);
-                spider.siteKey = key;
-                spider.init(App.get(), ext);
-                return spider;
-            } catch (Throwable e) {
-                SpiderDebug.log(e);
-                return new SpiderNull();
-            }
-        });
+        Spider cached = spiders.get(key);
+        if (cached != null) return cached;
+        long gen = generation;
+        Spider spider;
+        try {
+            spider = loader.spider(api);
+            spider.siteKey = key;
+            spider.init(App.get(), ext);
+        } catch (Throwable e) {
+            // 失败不缓存：瞬时失败可重试，缓存 SpiderNull 会让站点整会话报废。
+            SpiderDebug.log(e);
+            return new SpiderNull();
+        }
+        if (gen != generation) return spider;
+        spiders.putIfAbsent(key, spider);
+        return spider;
     }
 
     public Object[] proxy(Map<String, String> params) throws Exception {

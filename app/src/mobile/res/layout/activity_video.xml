@@ -201,13 +201,13 @@
                             android:gravity="center"
                             android:orientation="horizontal"
                             android:layout_marginEnd="4dp"
-                            android:paddingStart="8dp"
-                            android:paddingEnd="8dp">
+                            android:paddingStart="6dp"
+                            android:paddingEnd="6dp">
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/keepPillIcon"
-                                android:layout_width="18dp"
-                                android:layout_height="18dp"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_control_keep_off" />
 
@@ -215,10 +215,12 @@
                                 android:id="@+id/keepPillText"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="5dp"
+                                android:layout_marginStart="4dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
                                 android:text="@string/detail_keep"
                                 android:textColor="@color/white_70"
-                                android:textAppearance="@style/TextAppearance.WebTV.Body" />
+                                android:textSize="12sp" />
 
                         </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -231,12 +233,12 @@
                             android:background="@drawable/shape_action_pill"
                             android:gravity="center"
                             android:orientation="horizontal"
-                            android:paddingStart="8dp"
-                            android:paddingEnd="8dp">
+                            android:paddingStart="6dp"
+                            android:paddingEnd="6dp">
 
                             <androidx.appcompat.widget.AppCompatImageView
-                                android:layout_width="18dp"
-                                android:layout_height="18dp"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_git_cloud_download"
                                 android:tint="@color/white_70" />
@@ -244,10 +246,12 @@
                             <com.google.android.material.textview.MaterialTextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="5dp"
+                                android:layout_marginStart="4dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
                                 android:text="@string/detail_download"
                                 android:textColor="@color/white_70"
-                                android:textAppearance="@style/TextAppearance.WebTV.Body" />
+                                android:textSize="12sp" />
 
                         </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -260,12 +264,12 @@
                             android:background="@drawable/shape_action_pill"
                             android:gravity="center"
                             android:orientation="horizontal"
-                            android:paddingStart="8dp"
-                            android:paddingEnd="8dp">
+                            android:paddingStart="6dp"
+                            android:paddingEnd="6dp">
 
                             <androidx.appcompat.widget.AppCompatImageView
-                                android:layout_width="18dp"
-                                android:layout_height="18dp"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_action_search"
                                 android:tint="@color/white_70" />
@@ -273,10 +277,12 @@
                             <com.google.android.material.textview.MaterialTextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="5dp"
+                                android:layout_marginStart="4dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
                                 android:text="@string/setting_custom_csp_quick_search"
                                 android:textColor="@color/white_70"
-                                android:textAppearance="@style/TextAppearance.WebTV.Body" />
+                                android:textSize="12sp" />
 
                         </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -288,12 +294,12 @@
                             android:background="@drawable/shape_action_pill"
                             android:gravity="center"
                             android:orientation="horizontal"
-                            android:paddingStart="8dp"
-                            android:paddingEnd="8dp">
+                            android:paddingStart="6dp"
+                            android:paddingEnd="6dp">
 
                             <androidx.appcompat.widget.AppCompatImageView
-                                android:layout_width="18dp"
-                                android:layout_height="18dp"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_control_cast"
                                 android:tint="@color/white_70" />
@@ -301,10 +307,12 @@
                             <com.google.android.material.textview.MaterialTextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="5dp"
+                                android:layout_marginStart="4dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
                                 android:text="@string/detail_cast"
                                 android:textColor="@color/white_70"
-                                android:textAppearance="@style/TextAppearance.WebTV.Body" />
+                                android:textSize="12sp" />
 
                         </androidx.appcompat.widget.LinearLayoutCompat>
 

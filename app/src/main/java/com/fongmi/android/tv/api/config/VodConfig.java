@@ -8,28 +8,30 @@ import com.fongmi.android.tv.api.CspWarmup;
 import com.fongmi.android.tv.api.Decoder;
 import com.fongmi.android.tv.api.loader.BaseLoader;
 import com.fongmi.android.tv.bean.Config;
-import com.fongmi.android.tv.bean.Depot;
 import com.fongmi.android.tv.bean.Parse;
 import com.fongmi.android.tv.bean.Rule;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
+import com.fongmi.android.tv.repair.ConfigRepairer;
 import com.fongmi.android.tv.setting.CustomCspSetting;
 import com.fongmi.android.tv.utils.LocalPackageManager;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.fongmi.android.tv.web.ext.WebHomeExtensionRegistry;
 import com.github.catvod.bean.Doh;
-import com.github.catvod.bean.Header;
-import com.github.catvod.bean.Proxy;
+import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.utils.Json;
 import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -131,8 +133,26 @@ public class VodConfig extends BaseConfig {
             local = !TextUtils.isEmpty(json);
         }
         forceLocal = false;
-        if (!local) json = Decoder.getJson(UrlUtil.convert(config.getUrl()), TAG);
-        localRead = local;
+        if (local) {
+            try {
+                applyJson(config, json, true);
+                localRead = true;
+                return;
+            } catch (Throwable e) {
+                // 本地快照内容根本不是 JSON（例如把 401/HTML 页面当成配置存了下来）才清理；
+                // 合法的本地包即使线上失效也不能删，用户还要靠它继续播放。
+                SpiderDebug.log(TAG, e);
+                if (!Json.isObj(json)) LocalPackageManager.delete(config.getUrl());
+                localBrokenUrls.add(config.getUrl());
+                localRead = false;
+            }
+        }
+        json = Decoder.getJson(UrlUtil.convert(config.getUrl()), TAG);
+        localRead = false;
+        applyJson(config, json, false);
+    }
+
+    private void applyJson(Config config, String json, boolean local) throws Throwable {
         JsonObject object = Json.parse(json).getAsJsonObject();
         checkJson(config, object);
         if (!local && object.has("sites")) LocalPackageManager.snapshotAsync(config, json);
@@ -170,6 +190,8 @@ public class VodConfig extends BaseConfig {
     private Config lastGood;
     private boolean localRead;
     private boolean forceLocal;
+    /** 本次进程里解析失败的本地包 URL：避免兜底时在几份坏包之间来回重试。 */
+    private final Set<String> localBrokenUrls = ConcurrentHashMap.newKeySet();
 
     @Override
     protected void beforeLoad() {
@@ -178,14 +200,25 @@ public class VodConfig extends BaseConfig {
 
     @Override
     protected void onLoadSuccess() {
+        localBrokenUrls.clear();
         lastGood = config;
         CspWarmup.schedule("vod-config-loaded");
+    }
+
+    /** 设备上最近生成、且校验完整的本地包（排除刚失败的 URL，避免反复加载同一份）。 */
+    private LocalPackageManager.Manifest newestLocalPackage(String excludeUrl) {
+        return LocalPackageManager.list().stream()
+                .filter(item -> item != null && !TextUtils.isEmpty(item.url) && !item.url.equals(excludeUrl))
+                .filter(item -> !localBrokenUrls.contains(item.url))
+                .filter(item -> LocalPackageManager.hasSites(item.url))
+                .max(Comparator.comparingLong(item -> item.time))
+                .orElse(null);
     }
 
     @Override
     protected void onLoadFailed(Config failed) {
         // 在线源失败且存在本地包时，先尝试本地包兜底（localRead 防循环）。
-        if (!localRead && LocalPackageManager.exists(failed.getUrl())) {
+        if (!localRead && !localBrokenUrls.contains(failed.getUrl()) && LocalPackageManager.exists(failed.getUrl())) {
             App.post(() -> {
                 setForceLocal(true);
                 load(failed, new Callback());
@@ -193,6 +226,20 @@ public class VodConfig extends BaseConfig {
             });
             return;
         }
+        // 当前源没有本地包，但设备上还有别的本地包（换过源/内置源后 URL 变了）：
+        // 用户的要求是"在线源失效后本地包仍能用"，这里退回最近生成的本地包。
+        LocalPackageManager.Manifest fallback = !localRead ? newestLocalPackage(failed.getUrl()) : null;
+        if (fallback != null) {
+            Config config = Config.create(0).url(fallback.url).name(TextUtils.isEmpty(fallback.name) ? fallback.url : fallback.name);
+            App.post(() -> {
+                setForceLocal(true);
+                load(config, new Callback());
+                Notify.show(R.string.local_pkg_fallback);
+            });
+            return;
+        }
+        // 在线源失效：后台去 E接口 找可用替代接口，找到后提示用户到源体检切换（10 分钟限流）。
+        if (!localRead) ConfigRepairer.autoCheck(failed.getUrl());
         // load() clears in-memory sites before the async fetch; if the fetch fails the home page
         // would stay empty. Fall back to the last configuration that loaded successfully.
         Config previous = lastGood;
@@ -204,23 +251,10 @@ public class VodConfig extends BaseConfig {
         if (object.has("msg")) {
             throw new Exception(object.get("msg").getAsString());
         } else if (object.has("urls")) {
-            parseDepot(config, object);
+            parseDepot(config, object, VOD);
         } else {
             parseConfig(config, object);
         }
-    }
-
-    private void parseDepot(Config config, JsonObject object) throws Throwable {
-        List<Depot> items = Depot.arrayFrom(object.getAsJsonArray("urls").toString());
-        List<Config> configs = new ArrayList<>();
-        for (Depot item : items) configs.add(Config.find(item, VOD));
-        if (configs.isEmpty()) throw new Exception("Depot urls is empty");
-        // A depot pointing at itself (directly or via another depot) would otherwise recurse forever.
-        if (config.getUrl().equals(configs.get(0).getUrl())) throw new Exception("Depot urls loop");
-        load(this.config = configs.get(0));
-        // Only remove the depot row of this config type; delete(url) would also drop live/wall
-        // configs that happen to share the URL.
-        Config.delete(config.getUrl(), VOD);
     }
 
     private void parseConfig(Config config, JsonObject object) throws Exception {
@@ -235,14 +269,11 @@ public class VodConfig extends BaseConfig {
         config.setDanmaku(Json.safeString(object, "danmaku"));
     }
 
-    private void initList(JsonObject object) {
-        setHeaders(Header.arrayFrom(fetchArray(object, "headers")));
-        setProxy(Proxy.arrayFrom(fetchArray(object, "proxy")));
-        setRules(Rule.arrayFrom(fetchArray(object, "rules")));
+    @Override
+    protected void initList(JsonObject object) {
+        super.initList(object);
         setDoh(Doh.arrayFrom(fetchArray(object, "doh")));
         setFlags(Json.safeListString(object, "flags"));
-        setHosts(Json.safeListString(object, "hosts"));
-        setAds(Json.safeListString(object, "ads"));
         setAllowedOrigins(Json.safeListString(object, "allowedOrigins"));
     }
 
@@ -315,7 +346,8 @@ public class VodConfig extends BaseConfig {
         return rules == null ? Collections.emptyList() : rules;
     }
 
-    private void setRules(List<Rule> rules) {
+    @Override
+    protected void setRules(List<Rule> rules) {
         this.rules = rules;
         RuleConfig.get().invalidate();
     }
@@ -342,7 +374,8 @@ public class VodConfig extends BaseConfig {
         return ads == null ? Collections.emptyList() : ads;
     }
 
-    private void setAds(List<String> ads) {
+    @Override
+    protected void setAds(List<String> ads) {
         this.ads = ads;
         RuleConfig.get().invalidate();
     }

@@ -481,6 +481,21 @@
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 style="@style/Widget.WebTV.SettingItem"
+                android:id="@+id/remoteControl"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/Widget.WebTV.SettingLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/spacing_md"
+                    android:text="@string/menu_remote_control" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                style="@style/Widget.WebTV.SettingItem"
                 android:id="@+id/loginState"
                 android:layout_marginTop="@dimen/spacing_sm"
                 android:orientation="horizontal">

@@ -36,7 +36,8 @@ class VodBrowse {
     static final String VOD_SEARCH = "VS:";
 
     private static final int SEARCH_LIMIT = 50;
-    private static final int SEARCH_TIMEOUT = 5;
+    /** 全站搜索共享的总预算（秒），单站点不再各自串行等待固定超时。 */
+    private static final long SEARCH_BUDGET = 10;
     private static final Map<String, Vod> vodCache = new ConcurrentHashMap<>();
     private static final Map<String, String> epNavMap = new ConcurrentHashMap<>();
     private static final Map<String, EpEntry> epEntries = new ConcurrentHashMap<>();
@@ -78,9 +79,13 @@ class VodBrowse {
 
     private static List<MediaItem> collectResults(@NonNull List<ListenableFuture<List<MediaItem>>> futures) {
         List<MediaItem> items = new ArrayList<>();
+        // 全站共享一个总预算：逐个固定 5s 在站点多时线性放大（30 站最坏 150s），且被池拒绝的任务也各白等 5s。
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(SEARCH_BUDGET);
         for (ListenableFuture<List<MediaItem>> future : futures) {
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0) break;
             try {
-                List<MediaItem> result = future.get(SEARCH_TIMEOUT, TimeUnit.SECONDS);
+                List<MediaItem> result = future.get(remaining, TimeUnit.NANOSECONDS);
                 if (result != null) items.addAll(result);
                 if (items.size() >= SEARCH_LIMIT) break;
             } catch (Exception ignored) {
@@ -146,7 +151,7 @@ class VodBrowse {
         History existing = History.find(historyKey);
         if (existing != null) return resolveWithHistory(historyKey, existing);
         VodConfig.get().ensureLoaded();
-        Vod vod = SiteApi.detailContent(siteKey, vodId).getVod();
+        Vod vod = Task.call(() -> SiteApi.detailContent(siteKey, vodId), 30, TimeUnit.SECONDS).getVod();
         if (TextUtils.isEmpty(vod.getId()) || vod.getFlags().isEmpty()) return null;
         vodCache.put(historyKey, vod);
         History history = createHistory(historyKey, vod);

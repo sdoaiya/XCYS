@@ -8,6 +8,7 @@ import com.fongmi.android.tv.bean.Live;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.utils.Task;
 import com.github.catvod.crawler.Spider;
+import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.crawler.SpiderNull;
 import com.github.catvod.utils.Util;
 
@@ -48,11 +49,23 @@ public class BaseLoader {
     }
 
     public void clear() {
-        Task.execute(() -> {
+        // 各 loader 的 clear 只做立即生效的注册表清理（销毁/odex 清理在其内部异步快照执行），
+        // 因此这里同步调用即可保证 clear→load 顺序：迟到的清理 lambda 不会再误伤新装载的 loader。
+        try {
             jarLoader.clear();
+        } catch (Throwable e) {
+            SpiderDebug.log(e);
+        }
+        try {
             pyLoader.clear();
+        } catch (Throwable e) {
+            SpiderDebug.log(e);
+        }
+        try {
             jsLoader.clear();
-        });
+        } catch (Throwable e) {
+            SpiderDebug.log(e);
+        }
     }
 
     public Spider getSpider(String key, String api, String ext, String jar) {

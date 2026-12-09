@@ -391,6 +391,25 @@
         </androidx.appcompat.widget.LinearLayoutCompat>
 
         <androidx.appcompat.widget.LinearLayoutCompat
+            style="@style/TvSettingRow"
+            android:id="@+id/sourceHealth"
+            android:layout_width="match_parent"
+            android:layout_marginTop="@dimen/spacing_sm">
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/TvSettingLabel"
+                android:text="@string/health_title" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1" />
+
+            <androidx.appcompat.widget.AppCompatImageView style="@style/TvSettingArrow" />
+
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
+        <androidx.appcompat.widget.LinearLayoutCompat
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_sm"

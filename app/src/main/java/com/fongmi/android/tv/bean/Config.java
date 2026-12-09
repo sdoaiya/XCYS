@@ -87,7 +87,8 @@ public class Config {
         AppDatabase.get().getConfigDao().delete(url, type);
     }
 
-    public static final String DEFAULT_VOD_URL = "https://9763.kstore.space/aowu.json";
+    // 嗷呜官方域名 itv666.cc 已跳转到停放页，这里用同源镜像（86 站点、spider 相同）。
+    public static final String DEFAULT_VOD_URL = "https://9763.kstore.vip/aowu.json";
 
     public static Config vod() {
         Config item = AppDatabase.get().getConfigDao().findOne(0);
@@ -278,7 +279,6 @@ public class Config {
     public Config update() {
         if (isEmpty()) return this;
         setTime(System.currentTimeMillis());
-        Prefers.put("config_" + getType(), getUrl());
         return save();
     }
 

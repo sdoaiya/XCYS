@@ -66,6 +66,7 @@ public class HomeWebController {
     private Site site;
     private String documentStartKey;
     private String homePage;
+    private volatile boolean destroyed;
     private volatile String trustedOrigin = "";
     private long pauseAt;
     private long lastKeyAt;
@@ -157,6 +158,8 @@ public class HomeWebController {
     }
 
     public void evaluate(String script, ValueCallback<String> callback) {
+        // bridge 异步结果回填时页面可能已销毁（activity 退出），在已销毁 WebView 上调用会崩。
+        if (destroyed) return;
         webView.post(() -> webView.evaluateJavascript(script, callback));
     }
 
@@ -321,6 +324,7 @@ public class HomeWebController {
     }
 
     public void destroy() {
+        destroyed = true;
         removeDocumentStartScripts();
         rawAdapter = null;
         webView.stopLoading();
@@ -428,6 +432,7 @@ public class HomeWebController {
     }
 
     private void dispatchLifecycle(String event, String detail) {
+        if (destroyed) return;
         String script = "(function(){try{window.dispatchEvent(new CustomEvent('" + event + "',{detail:" + detail + "}));}catch(e){}})();";
         webView.post(() -> webView.evaluateJavascript(script, null));
     }

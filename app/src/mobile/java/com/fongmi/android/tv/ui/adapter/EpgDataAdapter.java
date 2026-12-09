@@ -55,8 +55,15 @@ public class EpgDataAdapter extends RecyclerView.Adapter<EpgDataAdapter.ViewHold
     }
 
     public void setSelected(int position) {
-        for (int i = 0; i < mItems.size(); i++) mItems.get(i).setSelected(i == position);
-        notifyItemRangeChanged(0, getItemCount());
+        // 只重绑新旧两行：EPG 可达数千行，全表 notify 是滚动掉帧主源。
+        int previous = -1;
+        for (int i = 0; i < mItems.size(); i++) {
+            EpgData item = mItems.get(i);
+            if (item.isSelected()) previous = i;
+            item.setSelected(i == position);
+        }
+        if (previous >= 0) notifyItemChanged(previous);
+        if (position >= 0 && position < mItems.size() && position != previous) notifyItemChanged(position);
     }
 
     @Override

@@ -113,9 +113,13 @@ public class ParseJob implements ParseCallback {
                 jsonParse(parse, webUrl, true);
                 break;
             case 2:
+                // jsonExt 的解析类取自 recent jar：消费线程从不设置 recent，全靠全局变量残留值，
+                // 并发浏览其他站点时会用错 jar。显式按当前站点设置一次。
+                VodConfig.get().getSite(key).recent();
                 jsonExtend(webUrl);
                 break;
             case 3:
+                VodConfig.get().getSite(key).recent();
                 jsonMix(webUrl, flag);
                 break;
             case 4:

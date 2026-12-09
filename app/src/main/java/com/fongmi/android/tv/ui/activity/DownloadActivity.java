@@ -25,7 +25,11 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import android.view.MenuItem;
+
 import com.fongmi.android.tv.R;
+import com.fongmi.android.tv.setting.Setting;
+import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.databinding.ActivityDownloadBinding;
 import com.fongmi.android.tv.databinding.ItemDownloadFolderBinding;
 import com.fongmi.android.tv.databinding.ItemDownloadTaskBinding;
@@ -65,12 +69,29 @@ public final class DownloadActivity extends AppCompatActivity {
         context.startActivity(new Intent(context, DownloadActivity.class));
     }
 
+    /** 工具栏菜单：看完自动删除已下载（下载页是唯一管理入口，开关放这里最贴场景）。 */
+    private void setupToolbarMenu() {
+        binding.toolbar.inflateMenu(R.menu.menu_download);
+        MenuItem autoClean = binding.toolbar.getMenu().findItem(R.id.auto_clean);
+        autoClean.setChecked(Setting.isAutoCleanDownloaded());
+        binding.toolbar.setOnMenuItemClickListener(selected -> {
+            if (selected.getItemId() == R.id.auto_clean) {
+                Setting.putAutoCleanDownloaded(!Setting.isAutoCleanDownloaded());
+                selected.setChecked(Setting.isAutoCleanDownloaded());
+                Notify.show(Setting.isAutoCleanDownloaded() ? R.string.download_auto_clean_on : R.string.download_auto_clean_off);
+                return true;
+            }
+            return false;
+        });
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityDownloadBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         binding.toolbar.setNavigationOnClickListener(v -> navigateBack());
+        setupToolbarMenu();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {

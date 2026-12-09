@@ -29,6 +29,7 @@ import com.fongmi.android.tv.utils.NsdDeviceDiscovery;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.PreviousProcessExitLogger;
+import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.utils.EpgReminder;
 import com.fongmi.android.tv.utils.EngineJanitor;
 import com.fongmi.hook.Hook;
@@ -196,6 +197,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
             if (!"main".equals(thread.getName()) && isSpiderCrash(throwable)) {
                 Log.e("SpiderCrashGuard", "Swallowed spider thread crash on " + thread.getName(), throwable);
+                DebugLogStore.add("SpiderCrashGuard", "swallowed crash on " + thread.getName() + ": " + throwable);
                 return;
             }
             if (previous != null) previous.uncaughtException(thread, throwable);
@@ -234,7 +236,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
 
     private void startBackgroundServices() {
         SpiderDebug.log("startup", "background services start cost=%sms", System.currentTimeMillis() - time);
-        Server.get().start();
+        // Server.start() 里有 NanoHTTPD bind 和端口扫描，丢到后台线程执行，避免启动期主线程抖动。
+        Task.execute(() -> Server.get().start());
         History.cleanExpired();
         if (LocalNetworkPermission.isGranted(this)) NsdDeviceDiscovery.register();
         EpgReminder.rebuildFromStorage();

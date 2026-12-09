@@ -15,6 +15,7 @@ import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.player.Source;
 import com.fongmi.android.tv.setting.LiveEpgSetting;
 import com.fongmi.android.tv.utils.Formatters;
+import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.net.OkHttp;
 
 import java.time.LocalDate;
@@ -72,7 +73,8 @@ public class LiveApi {
         try {
             EpgParser.start(item, url);
             return true;
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            SpiderDebug.log("epg", "xml epg start failed url=%s error=%s", url, e);
             return false;
         }
     }

@@ -9,6 +9,7 @@ import com.fongmi.quickjs.method.Local;
 import com.fongmi.quickjs.utils.Async;
 import com.fongmi.quickjs.utils.JSUtil;
 import com.fongmi.quickjs.utils.Module;
+import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.utils.Asset;
 import com.github.catvod.utils.Json;
 import com.github.catvod.utils.UriUtil;
@@ -28,6 +29,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import dalvik.system.DexClassLoader;
 
@@ -52,7 +54,9 @@ public class Spider extends com.github.catvod.crawler.Spider {
     }
 
     private Object call(String func, Object... args) throws Exception {
-        return submit(() -> Async.run(jsObject, func, args)).get().get();
+        // 两段限时：外层等任务起跑、内层等 promise 兑现。promise 卡死时否则线程永久阻塞，
+        // destroy() 排在卡死任务后面也跟着永久阻塞，配置热重载被整体卡住。
+        return submit(() -> Async.run(jsObject, func, args)).get(30, TimeUnit.SECONDS).get(30, TimeUnit.SECONDS);
     }
 
     @Override
@@ -144,7 +148,7 @@ public class Spider extends com.github.catvod.crawler.Spider {
             jsObject.release();
             ctx.destroy();
             return null;
-        }).get();
+        }).get(5, TimeUnit.SECONDS);
     }
 
     private void initializeJS() throws Exception {
@@ -178,8 +182,13 @@ public class Spider extends com.github.catvod.crawler.Spider {
         try {
             Global.create(ctx, executor);
             Class<?> clz = dex.loadClass("com.github.catvod.js.Function");
-            clz.getDeclaredConstructor(QuickJSContext.class).newInstance(ctx);
-        } catch (Throwable ignored) {
+            try {
+                clz.getDeclaredConstructor(QuickJSContext.class).newInstance(ctx);
+            } catch (NoSuchMethodException e) {
+                clz.getDeclaredConstructor(com.fongmi.quickjs.QuickJSContext.class).newInstance(new com.fongmi.quickjs.QuickJSContext(ctx));
+            }
+        } catch (Throwable e) {
+            SpiderDebug.log(e);
         }
     }
 

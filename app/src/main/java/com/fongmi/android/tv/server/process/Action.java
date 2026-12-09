@@ -1,6 +1,12 @@
 package com.fongmi.android.tv.server.process;
 
+import android.app.Activity;
+import android.content.Context;
+import android.media.AudioManager;
+import android.os.SystemClock;
 import android.text.TextUtils;
+import android.view.InputDevice;
+import android.view.KeyEvent;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.Constant;
@@ -98,6 +104,10 @@ public class Action implements Process {
             }
             case "control" -> {
                 onControl(params);
+                yield Nano.ok();
+            }
+            case "key" -> {
+                onKey(params);
                 yield Nano.ok();
             }
             case "danmaku" -> {
@@ -256,6 +266,41 @@ public class Action implements Process {
         PlaybackService service = Server.get().getService();
         if (service == null || TextUtils.isEmpty(text)) return;
         App.post(() -> service.player().sendDanmaku(text));
+    }
+
+    /**
+     * 手机遥控：导航键投递到前台 Activity 的 dispatchKeyEvent（与实体遥控同一处理链路），
+     * 音量/静音走系统 AudioManager。HOME 键是系统级意图无法用 dispatchKeyEvent 模拟，不提供。
+     */
+    private void onKey(Map<String, String> params) {
+        String key = params.get("key");
+        if (TextUtils.isEmpty(key)) return;
+        App.post(() -> {
+            switch (key) {
+                case "up" -> injectKey(KeyEvent.KEYCODE_DPAD_UP);
+                case "down" -> injectKey(KeyEvent.KEYCODE_DPAD_DOWN);
+                case "left" -> injectKey(KeyEvent.KEYCODE_DPAD_LEFT);
+                case "right" -> injectKey(KeyEvent.KEYCODE_DPAD_RIGHT);
+                case "ok" -> injectKey(KeyEvent.KEYCODE_ENTER);
+                case "back" -> injectKey(KeyEvent.KEYCODE_BACK);
+                case "menu" -> injectKey(KeyEvent.KEYCODE_MENU);
+                case "vol_up" -> audio().adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI);
+                case "vol_down" -> audio().adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI);
+                case "mute" -> audio().adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI);
+            }
+        });
+    }
+
+    private void injectKey(int code) {
+        Activity activity = App.activity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        long now = SystemClock.uptimeMillis();
+        activity.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0, 0, 0, 0, 0, InputDevice.SOURCE_CLASS_BUTTON));
+        activity.dispatchKeyEvent(new KeyEvent(now, now + 20, KeyEvent.ACTION_UP, code, 0, 0, 0, 0, 0, InputDevice.SOURCE_CLASS_BUTTON));
+    }
+
+    private AudioManager audio() {
+        return (AudioManager) App.get().getSystemService(Context.AUDIO_SERVICE);
     }
 
     private void onCast(Map<String, String> params) {

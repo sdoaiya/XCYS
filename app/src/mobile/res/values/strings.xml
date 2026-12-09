@@ -62,4 +62,28 @@
 
     <string name="live_program_empty">No program guide</string>
     <string name="live_program_current">Live</string>
+    <string name="follow_title">Following</string>
+    <string name="follow_watch_progress">Last watched %1$s</string>
+    <string name="follow_time_just_now">just now</string>
+    <string name="follow_time_minutes">%1$d min ago</string>
+    <string name="follow_time_hours">%1$d h ago</string>
+    <string name="follow_time_days">%1$d d ago</string>
+    <string name="follow_not_watched">Not watched yet</string>
+    <string name="follow_status_pending">Checking for updates…</string>
+    <string name="follow_status_unknown">Update info unavailable</string>
+    <string name="follow_status_latest">Latest: %1$d episodes</string>
+    <string name="follow_single">Single episode</string>
+    <string name="follow_unread">%1$d unwatched</string>
+    <string name="follow_badge_new">+%1$d</string>
+    <string name="follow_refresh">Refresh</string>
+    <string name="follow_remove_title">Remove from following?</string>
+    <string name="follow_remove_message">Stop following “%1$s”? Its update record will be cleared too.</string>
+    <string name="menu_remote_control">Remote TV</string>
+    <string name="remote_title">Remote</string>
+    <string name="remote_back">Back</string>
+    <string name="remote_menu">Menu</string>
+    <string name="remote_vol_up">Vol +</string>
+    <string name="remote_vol_down">Vol −</string>
+    <string name="remote_mute">Mute</string>
+    <string name="remote_send_failed">Command failed (pairing token missing or device offline)</string>
 </resources>

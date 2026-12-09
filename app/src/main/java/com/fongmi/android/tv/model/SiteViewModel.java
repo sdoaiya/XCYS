@@ -146,6 +146,7 @@ public class SiteViewModel extends ViewModel {
         }
         int total = tasks.size();
         AtomicInteger completed = new AtomicInteger();
+        AtomicInteger failed = new AtomicInteger();
         searchProgress.postValue(SearchProgress.start(total));
         for (Site site : tasks) {
             long start = System.currentTimeMillis();
@@ -156,13 +157,14 @@ public class SiteViewModel extends ViewModel {
                         if (searchEpoch.get() != epoch) return;
                         SiteHealthStore.recordSearch(site, true, result.getList().size(), System.currentTimeMillis() - start, "");
                         postSearchResult(epoch, result);
-                        postSearchProgress(epoch, completed, total);
+                        postSearchProgress(epoch, completed, failed, total);
                     },
                     error -> {
                         if (searchEpoch.get() != epoch) return;
                         if (error instanceof CancellationException) return;
                         SiteHealthStore.recordSearch(site, false, 0, System.currentTimeMillis() - start, error.getMessage());
-                        postSearchProgress(epoch, completed, total);
+                        failed.incrementAndGet();
+                        postSearchProgress(epoch, completed, failed, total);
                         error.printStackTrace();
                     }
             ), MoreExecutors.directExecutor());
@@ -175,9 +177,9 @@ public class SiteViewModel extends ViewModel {
         });
     }
 
-    private void postSearchProgress(int epoch, AtomicInteger completed, int total) {
+    private void postSearchProgress(int epoch, AtomicInteger completed, AtomicInteger failed, int total) {
         if (searchEpoch.get() != epoch) return;
-        searchProgress.postValue(SearchProgress.of(completed.incrementAndGet(), total));
+        searchProgress.postValue(SearchProgress.of(completed.incrementAndGet(), total, failed.get()));
     }
 
     private void execute(TaskType type, MutableLiveData<Result> liveData, Callable<Result> callable) {

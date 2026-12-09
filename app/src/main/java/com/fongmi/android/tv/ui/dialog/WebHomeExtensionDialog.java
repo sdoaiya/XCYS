@@ -37,6 +37,7 @@ import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.databinding.DialogWebHomeExtensionBinding;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.utils.FileChooser;
+import com.fongmi.android.tv.Product;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.web.HomeWebController;
@@ -147,6 +148,9 @@ public class WebHomeExtensionDialog extends BaseAlertDialog {
             updateEnabledText();
         });
         binding.add.setOnClickListener(view -> addDefaultSource());
+        // 扫码导入依赖 ScanActivity（仅 mobile flavor 提供），TV 端隐藏入口
+        binding.scan.setVisibility(Product.getDeviceType() == 1 ? View.VISIBLE : View.GONE);
+        binding.scan.setOnClickListener(view -> scanLauncher.launch(new Intent().setClassName(requireContext(), "com.fongmi.android.tv.ui.activity.ScanActivity")));
         binding.debug.setOnClickListener(view -> WebHomeExtensionDebugDialog.show(requireActivity(), callback));
         binding.modeGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (!isChecked) return;
@@ -328,6 +332,9 @@ public class WebHomeExtensionDialog extends BaseAlertDialog {
         actions.addView(toggle, actionLayout(0));
 
         if (source != null) {
+            MaterialButton share = sourceActionButton(R.string.web_home_extension_share, false, false);
+            share.setOnClickListener(view -> shareSource(source));
+            actions.addView(share, actionLayout(8));
             MaterialButton delete = sourceActionButton(R.string.setting_delete, false, true);
             delete.setOnClickListener(view -> deleteSource(source));
             actions.addView(delete, actionLayout(8));
@@ -702,6 +709,32 @@ public class WebHomeExtensionDialog extends BaseAlertDialog {
         String name = getString(R.string.web_home_extension_local_code_default, WebHomeExtensionSourceStore.list().size() + 1);
         WebHomeExtensionSourceStore.saveCode("", name, "GM_log('ready');\n", true, currentSiteKey(null));
         onSourceSaved();
+    }
+
+    /** 扫码导入：扫描到的 URL 直接落成 link 型用户扩展（name 由 manifest 标题推断）。 */
+    private final ActivityResultLauncher<Intent> scanLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) return;
+        String url = result.getData().getStringExtra("address");
+        if (TextUtils.isEmpty(url)) return;
+        try {
+            WebHomeExtensionSourceStore.saveLink("", "", WebHomeExtension.RUN_AT_END, url, "", true, currentSiteKey(null));
+            onSourceSaved();
+            Notify.show(R.string.web_home_extension_scan_done);
+        } catch (Exception e) {
+            Notify.show(R.string.web_home_extension_scan_failed);
+        }
+    });
+
+    /** 导出分享：链接型分享 URL，代码/文件型分享代码全文，走系统分享面板。 */
+    private void shareSource(WebHomeExtensionSourceStore.Entry source) {
+        FormFields fields = formFields(source);
+        String payload = !TextUtils.isEmpty(fields.link) ? fields.link : fields.code;
+        if (TextUtils.isEmpty(payload)) {
+            Notify.show(R.string.web_home_extension_share_empty);
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, payload);
+        startActivity(Intent.createChooser(intent, getString(R.string.web_home_extension_share)));
     }
 
     private void chooseFile(SourceEditor editor) {

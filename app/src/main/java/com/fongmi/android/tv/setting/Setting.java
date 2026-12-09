@@ -6,6 +6,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.net.Uri;
 import android.os.Build;
 import android.os.LocaleList;
@@ -91,14 +92,6 @@ public class Setting {
 
     public static void putKeyword(String keyword) {
         Prefers.put("keyword", keyword);
-    }
-
-    public static String getHot() {
-        return Prefers.getString("hot");
-    }
-
-    public static void putHot(String hot) {
-        Prefers.put("hot", hot);
     }
 
     public static String getHotTv() {
@@ -206,14 +199,6 @@ public class Setting {
 
     public static void putReset(int reset) {
         Prefers.put("reset", reset);
-    }
-
-    public static int getSiteMode() {
-        return Prefers.getInt("site_mode");
-    }
-
-    public static void putSiteMode(int mode) {
-        Prefers.put("site_mode", mode);
     }
 
     public static int getSyncMode() {
@@ -394,6 +379,20 @@ public class Setting {
         String value = DisplaySettings.normalizeLanguage(language);
         Prefers.put("language", value);
         applyLanguage(value);
+        updateAppLocale(value);
+    }
+
+    // Activities are recreated on language change, but ResUtil and other callers read
+    // the Application context, whose locale is fixed at process start. Without this,
+    // home labels resolved through ResUtil stay in the old language until the process
+    // dies — which on a TV "restart" from the launcher never happens.
+    private static void updateAppLocale(String language) {
+        Resources res = App.get().getResources();
+        Configuration config = new Configuration(res.getConfiguration());
+        Locale locale = Locale.forLanguageTag(language);
+        config.setLocale(locale);
+        config.setLocales(new LocaleList(locale));
+        res.updateConfiguration(config, res.getDisplayMetrics());
     }
 
     public static int getLanguageIndex() {
@@ -469,6 +468,15 @@ public class Setting {
 
     public static void putSiteHealthSort(boolean sort) {
         Prefers.put("site_health_sort", sort);
+    }
+
+    /** 看完自动删除已下载（下载播放自然播完时清理任务与文件，默认关，批量连播模式不生效）。 */
+    public static boolean isAutoCleanDownloaded() {
+        return Prefers.getBoolean("auto_clean_downloaded", false);
+    }
+
+    public static void putAutoCleanDownloaded(boolean value) {
+        Prefers.put("auto_clean_downloaded", value);
     }
 
     public static boolean isSiteHealthDialogSort() {
@@ -569,6 +577,19 @@ public class Setting {
         Prefers.put("update", update);
     }
 
+    /**
+     * DLNA renderers that cannot read HLS playlists need the phone to concatenate .ts segments
+     * into one continuous MPEG-TS stream. Off by default: it disables seeking and keeps the
+     * phone in the stream path, so it would be a regression for HLS-capable devices.
+     */
+    public static boolean getCastTsCompat() {
+        return Prefers.getBoolean("cast_ts_compat", false);
+    }
+
+    public static void putCastTsCompat(boolean compat) {
+        Prefers.put("cast_ts_compat", compat);
+    }
+
     public static String getMirror() {
         return Prefers.getString("update_mirror", "auto");
     }
@@ -635,7 +656,4 @@ public class Setting {
         return read == PackageManager.PERMISSION_GRANTED && write == PackageManager.PERMISSION_GRANTED;
     }
 
-    public static boolean hasFileManager() {
-        return false;
-    }
 }

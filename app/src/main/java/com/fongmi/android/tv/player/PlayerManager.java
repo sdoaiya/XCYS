@@ -29,6 +29,7 @@ import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Sub;
 import com.fongmi.android.tv.bean.Track;
 import com.fongmi.android.tv.impl.ParseCallback;
+import com.fongmi.android.tv.player.danmaku.BlockDanmakuParser;
 import com.fongmi.android.tv.player.danmaku.JsonDanmakuParser;
 import com.fongmi.android.tv.player.engine.ExoPlayerEngine;
 import com.fongmi.android.tv.player.engine.IjkPlayerEngine;
@@ -553,7 +554,7 @@ public class PlayerManager implements ParseCallback {
         danmakuController = controller;
         if (danmakuController == null) return;
         danmakuController.setOkHttpClient(OkHttp.player());
-        danmakuController.registerParser(new JsonDanmakuParser());
+        danmakuController.registerParser(new BlockDanmakuParser());
         danmakuController.setListener(new DanmakuController.Listener() {
             @Override
             public void onLoadCompleted(Uri uri, int count) {

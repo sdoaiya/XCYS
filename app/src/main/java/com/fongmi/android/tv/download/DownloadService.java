@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Episode;
+import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.ui.activity.DownloadActivity;
 import com.fongmi.android.tv.utils.Notify;
@@ -409,6 +410,7 @@ public final class DownloadService extends Service {
             else if (task.total <= 0) task.total = task.downloaded;
             task.updatedAt = System.currentTimeMillis();
             save(task);
+            ensureHistory(task);
         } catch (Throwable error) {
             task.updatedAt = System.currentTimeMillis();
             if (isExpectedInterruption(error) || cancelled.getAsBoolean()) task.state = "PAUSED";
@@ -435,6 +437,38 @@ public final class DownloadService extends Service {
 
     private void save(DownloadTask task) {
         AppDatabase.get().getDownloadTaskDao().update(task);
+    }
+
+    /**
+     * 下载完成自动入历史：历史页/追更页可直接看到并续播该下载剧集。按 task.configId 精确
+     * 读写（用户可能已切换配置）；episodeUrl 解密回原始 URL 以便历史匹配剧集列表，失败存空。
+     */
+    private void ensureHistory(DownloadTask task) {
+        if (TextUtils.isEmpty(task.siteKey) || TextUtils.isEmpty(task.vodId)) return;
+        Task.execute(() -> {
+            try {
+                String key = task.siteKey + AppDatabase.SYMBOL + task.vodId;
+                History history = AppDatabase.get().getHistoryDao().find(task.configId, key);
+                if (history == null) {
+                    history = new History();
+                    history.setCid(task.configId);
+                    history.setKey(key);
+                    history.setVodName(task.title);
+                    history.setVodFlag(task.flag);
+                }
+                String episodeUrl = "";
+                try {
+                    episodeUrl = DownloadSecrets.decrypt(task.episodeUrl);
+                } catch (Throwable ignored) {
+                }
+                history.setVodRemarks(task.episodeName);
+                history.setEpisodeUrl(episodeUrl);
+                history.setCreateTime(System.currentTimeMillis());
+                AppDatabase.get().getHistoryDao().insertOrUpdate(history);
+            } catch (Throwable e) {
+                com.github.catvod.crawler.SpiderDebug.log("download", "ensureHistory failed: " + e);
+            }
+        });
     }
 
     private void updateNotification(DownloadTask task) {

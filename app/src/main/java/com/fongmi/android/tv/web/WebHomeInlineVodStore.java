@@ -13,19 +13,29 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.common.net.HttpHeaders;
 
+import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 public class WebHomeInlineVodStore {
 
     public static final String KEY = "webhome_inline";
     private static final String HLS_FORMAT = "application/x-mpegURL";
+    // 三个静态表只增不减会把 Activity/WebView 钉死到进程结束：TTL + 容量上限双重逐出。
+    private static final long TTL_MS = TimeUnit.HOURS.toMillis(2);
+    private static final int MAX_ITEMS = 16;
+    private static final int MAX_URL_SPECS = 64;
 
     private static final Map<String, Entry> ITEMS = new ConcurrentHashMap<>();
     private static final Map<String, HeaderSpec> URL_HEADERS = new ConcurrentHashMap<>();
     private static final Map<String, EpisodeSpec> URL_EPISODES = new ConcurrentHashMap<>();
+
+    private interface Timestamped {
+        long createdAt();
+    }
 
     public static String put(JsonObject payload) {
         return put(payload, null);
@@ -36,14 +46,16 @@ public class WebHomeInlineVodStore {
         if (vod == null) vod = new Vod();
         String id = first(vod.getId(), Json.safeString(payload, "vodId"), Json.safeString(payload, "id"), "webhome-" + UUID.randomUUID());
         Map<String, String> headers = HeaderPolicy.withDefaultUa(HeaderPolicy.parse(payload.get("headers")));
-        HeaderSpec headerSpec = new HeaderSpec(headers, "include".equals(Json.safeString(payload, "credentials")));
-        String playUrl = playUrl(payload.get("episodes"), headerSpec, resolver);
+        long now = System.currentTimeMillis();
+        HeaderSpec headerSpec = new HeaderSpec(headers, "include".equals(Json.safeString(payload, "credentials")), now);
+        String playUrl = playUrl(payload.get("episodes"), headerSpec, resolver, now);
         vod.setId(id);
         if (vod.getName().isEmpty()) vod.setName(first(Json.safeString(payload, "vodName"), Json.safeString(payload, "title"), id));
         if (vod.getPic().isEmpty()) vod.setPic(first(Json.safeString(payload, "vodPic"), Json.safeString(payload, "pic")));
         if (vod.getPlayFrom().isEmpty()) vod.setPlayFrom(first(Json.safeString(payload, "vodPlayFrom"), Json.safeString(payload, "playFrom"), "XCTV"));
         if (vod.getPlayUrl().isEmpty()) vod.setPlayUrl(playUrl);
-        ITEMS.put(id, new Entry(App.gson().toJson(vod), headerSpec, resolver));
+        evict(ITEMS, MAX_ITEMS);
+        ITEMS.put(id, new Entry(App.gson().toJson(vod), headerSpec, resolver == null ? null : new WeakReference<>(resolver), now));
         return id;
     }
 
@@ -69,7 +81,7 @@ public class WebHomeInlineVodStore {
             headerSpec = resolved.headerSpec;
         }
         if (headerSpec == null && entry != null) headerSpec = entry.headerSpec;
-        if (headerSpec == null) headerSpec = new HeaderSpec(new HashMap<>(), false);
+        if (headerSpec == null) headerSpec = new HeaderSpec(new HashMap<>(), false, System.currentTimeMillis());
         Result result = new Result();
         result.setUrl(url);
         result.setParse(0);
@@ -94,7 +106,7 @@ public class WebHomeInlineVodStore {
         return result;
     }
 
-    private static String playUrl(JsonElement element, HeaderSpec defaultSpec, Resolver resolver) {
+    private static String playUrl(JsonElement element, HeaderSpec defaultSpec, Resolver resolver, long now) {
         if (element == null || !element.isJsonArray()) return "";
         StringBuilder builder = new StringBuilder();
         JsonArray array = element.getAsJsonArray();
@@ -106,12 +118,14 @@ public class WebHomeInlineVodStore {
             String rawUrl = child != null && child.isJsonPrimitive() ? child.getAsString() : Json.safeString(object, "url");
             String url = first(mediaUrl, pageUrl, rawUrl);
             if (TextUtils.isEmpty(url)) continue;
-            HeaderSpec episodeHeaders = episodeHeaders(object, defaultSpec);
+            HeaderSpec episodeHeaders = episodeHeaders(object, defaultSpec, now);
+            evict(URL_HEADERS, MAX_URL_SPECS);
             URL_HEADERS.put(url, episodeHeaders);
             if (child != null && child.isJsonObject()) {
                 boolean resolve = bool(object, "resolve") || (!TextUtils.isEmpty(pageUrl) && TextUtils.isEmpty(mediaUrl));
                 String format = first(Json.safeString(object, "format"), isHls(mediaUrl) ? HLS_FORMAT : "");
-                URL_EPISODES.put(url, new EpisodeSpec(object.deepCopy(), episodeHeaders, resolver, resolve, mediaUrl, format));
+                evict(URL_EPISODES, MAX_URL_SPECS);
+                URL_EPISODES.put(url, new EpisodeSpec(object.deepCopy(), episodeHeaders, resolver == null ? null : new WeakReference<>(resolver), resolve, mediaUrl, format, now));
                 if (!TextUtils.isEmpty(mediaUrl)) URL_HEADERS.put(mediaUrl, episodeHeaders);
             }
             String name = first(Json.safeString(object, "name"), Json.safeString(object, "label"), Json.safeString(object, "title"), String.format("%02d", i + 1));
@@ -121,13 +135,13 @@ public class WebHomeInlineVodStore {
         return builder.toString();
     }
 
-    private static HeaderSpec episodeHeaders(JsonObject object, HeaderSpec defaultSpec) {
+    private static HeaderSpec episodeHeaders(JsonObject object, HeaderSpec defaultSpec, long now) {
         Map<String, String> result = new HashMap<>(defaultSpec.headers);
         if (object != null && object.has("headers")) result.putAll(HeaderPolicy.parse(object.get("headers")));
         String referer = object == null ? "" : Json.safeString(object, "referer");
         if (!TextUtils.isEmpty(referer)) result.put(HttpHeaders.REFERER, referer);
         boolean includeCookies = defaultSpec.includeCookies || (object != null && "include".equals(Json.safeString(object, "credentials")));
-        return new HeaderSpec(result, includeCookies);
+        return new HeaderSpec(result, includeCookies, now);
     }
 
     private static ResolveResult resolve(Entry entry, String id, EpisodeSpec episodeSpec) throws Exception {
@@ -135,7 +149,9 @@ public class WebHomeInlineVodStore {
             SpiderDebug.log("webhome-inline", "resolve cached id=%s url=%s", id, episodeSpec.mediaUrl);
             return new ResolveResult(episodeSpec.mediaUrl, episodeSpec.headerSpec, episodeSpec.format);
         }
-        Resolver resolver = entry != null ? entry.resolver : episodeSpec.resolver;
+        Resolver resolver = null;
+        if (entry != null && entry.resolver != null) resolver = entry.resolver.get();
+        if (resolver == null && episodeSpec.resolver != null) resolver = episodeSpec.resolver.get();
         if (!episodeSpec.resolve || resolver == null) {
             String url = Json.safeString(episodeSpec.payload, "url");
             SpiderDebug.log("webhome-inline", "resolve direct id=%s url=%s resolve=%s resolver=%s", id, url, episodeSpec.resolve, resolver != null);
@@ -148,8 +164,10 @@ public class WebHomeInlineVodStore {
         if (TextUtils.isEmpty(url)) throw new IllegalStateException("XCTV inline episode resolve failed");
         HeaderSpec headerSpec = resolvedHeaders(resolved, episodeSpec.headerSpec);
         String format = first(Json.safeString(resolved, "format"), isHls(url) ? HLS_FORMAT : episodeSpec.format);
+        evict(URL_HEADERS, MAX_URL_SPECS);
         URL_HEADERS.put(url, headerSpec);
-        URL_EPISODES.put(id, new EpisodeSpec(episodeSpec.payload.deepCopy(), headerSpec, resolver, false, url, format));
+        evict(URL_EPISODES, MAX_URL_SPECS);
+        URL_EPISODES.put(id, new EpisodeSpec(episodeSpec.payload.deepCopy(), headerSpec, episodeSpec.resolver, false, url, format, System.currentTimeMillis()));
         SpiderDebug.log("webhome-inline", "resolve episode ok cost=%sms id=%s url=%s", System.currentTimeMillis() - start, id, url);
         return new ResolveResult(url, headerSpec, format);
     }
@@ -160,7 +178,23 @@ public class WebHomeInlineVodStore {
         String referer = resolved == null ? "" : Json.safeString(resolved, "referer");
         if (!TextUtils.isEmpty(referer)) headers.put(HttpHeaders.REFERER, referer);
         boolean includeCookies = fallback.includeCookies || (resolved != null && "include".equals(Json.safeString(resolved, "credentials")));
-        return new HeaderSpec(headers, includeCookies);
+        return new HeaderSpec(headers, includeCookies, System.currentTimeMillis());
+    }
+
+    private static <V extends Timestamped> void evict(Map<String, V> map, int max) {
+        long now = System.currentTimeMillis();
+        map.values().removeIf(value -> now - value.createdAt() > TTL_MS);
+        while (map.size() > max) {
+            String oldestKey = null;
+            long oldest = Long.MAX_VALUE;
+            for (Map.Entry<String, V> entry : map.entrySet()) {
+                if (entry.getValue().createdAt() >= oldest) continue;
+                oldest = entry.getValue().createdAt();
+                oldestKey = entry.getKey();
+            }
+            if (oldestKey == null) break;
+            map.remove(oldestKey);
+        }
     }
 
     private static void addBrowserCodeHeader(Map<String, String> headers) {
@@ -206,13 +240,14 @@ public class WebHomeInlineVodStore {
         JsonObject resolve(JsonObject payload) throws Exception;
     }
 
-    private record Entry(String vod, HeaderSpec headerSpec, Resolver resolver) {
+    // resolver 弱引用：宿主页面销毁后自动失效，resolve 落到直连分支，静态表不再钉住 Activity/WebView。
+    private record Entry(String vod, HeaderSpec headerSpec, WeakReference<Resolver> resolver, long createdAt) implements Timestamped {
     }
 
-    private record HeaderSpec(Map<String, String> headers, boolean includeCookies) {
+    private record HeaderSpec(Map<String, String> headers, boolean includeCookies, long createdAt) implements Timestamped {
     }
 
-    private record EpisodeSpec(JsonObject payload, HeaderSpec headerSpec, Resolver resolver, boolean resolve, String mediaUrl, String format) {
+    private record EpisodeSpec(JsonObject payload, HeaderSpec headerSpec, WeakReference<Resolver> resolver, boolean resolve, String mediaUrl, String format, long createdAt) implements Timestamped {
     }
 
     private record ResolveResult(String url, HeaderSpec headerSpec, String format) {

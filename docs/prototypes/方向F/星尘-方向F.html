@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星尘 · 方向 F 拼图台</title>
+<style>
+:root{
+  --bg:#101312;
+  --ink:#F1EFE9;
+  --ink2:rgba(241,239,233,.62);
+  --ink3:rgba(241,239,233,.48);
+  --acc:#8FD694;
+  --accdim:rgba(143,214,148,.14);
+  --accline:rgba(143,214,148,.52);
+  --onacc:#0D130E;
+  --sur1:#1A201C;
+  --sur2:#141A16;
+  --sur3:#0E1310;
+  --line:rgba(241,239,233,.08);
+  --r:12px;
+  --gap:12px;
+  --font:"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Source Han Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --s:1;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#0A0C0B;color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+button{font-family:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+img{display:block}
+h1,h2,h3,h4,p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+svg.ic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- shell ---------- */
+.shell{display:grid;grid-template-columns:286px 1fr;height:100vh;height:100dvh}
+.rail{
+  border-right:1px solid rgba(241,239,233,.07);padding:30px 24px 22px;
+  display:flex;flex-direction:column;gap:26px;background:#0C0F0D;
+}
+.rail-kicker{font-size:11px;letter-spacing:.18em;color:#6E756F;text-transform:uppercase}
+.rail-title{margin-top:10px;font-size:26px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
+.rail-title span{display:block;margin-top:6px;font-size:13px;font-weight:500;color:var(--acc);letter-spacing:.14em}
+.rail-read{margin-top:14px;font-size:12.5px;line-height:1.8;color:#8A928B}
+.rail-nav{display:flex;flex-direction:column;gap:2px}
+.rail-nav button{
+  text-align:left;padding:11px 12px;border-radius:8px;font-size:13.5px;color:#9AA19B;
+  display:flex;align-items:center;gap:10px;transition:background .18s,color .18s;
+}
+.rail-nav button::before{content:"";width:5px;height:5px;border-radius:50%;background:#3A403B;transition:background .18s}
+.rail-nav button:hover{background:rgba(255,255,255,.05);color:#E3E8E2}
+.rail-nav button.on{background:var(--accdim);color:#EAF2E9}
+.rail-nav button.on::before{background:var(--acc)}
+.rail-tokens{margin-top:auto;display:flex;flex-direction:column;gap:11px}
+.tok{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:#7C837D}
+.sw{display:flex;gap:6px}
+.sw i{width:16px;height:16px;border-radius:4px;display:block;border:1px solid rgba(255,255,255,.1)}
+.stage{padding:34px;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(1100px 640px at 62% 14%,#161B18 0%,#0A0C0B 68%)}
+.sizer{position:relative}
+.device{
+  position:absolute;top:0;left:0;transform-origin:0 0;transform:scale(var(--s));
+  overflow:hidden;background:var(--bg);
+  border-radius:8px;box-shadow:0 30px 80px rgba(0,0,0,.55);
+}
+.device:not(.show){display:none}
+.device.tv{width:1920px;height:1080px}
+.device.phone{width:390px;height:844px}
+
+/* ---------- tiles & focus ---------- */
+.tile{position:relative;border-radius:var(--r);overflow:hidden}
+.bgi{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity .2s ease}
+.c6>.bgi,.mhero .bgi,.mplayer .bgi{background-size:auto 128%;background-position:center 72%}
+.foc{transition:transform .18s ease,box-shadow .18s ease}
+.foc::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:2;pointer-events:none;
+  background:linear-gradient(180deg,rgba(143,214,148,.10),rgba(143,214,148,0) 52%);opacity:0;transition:opacity .18s}
+.foc:hover{transform:scale(1.016);box-shadow:inset 0 0 0 2px var(--acc),0 16px 36px rgba(0,0,0,.5);z-index:3}
+.foc:hover::after{opacity:1}
+.tile:active{transform:scale(.985)}
+
+/* ---------- tv home ---------- */
+.tvh{padding:32px 48px 28px}
+.band1{height:512px;display:grid;grid-template-columns:repeat(12,1fr);gap:var(--gap)}
+.c3{grid-column:span 3}
+.c6{grid-column:span 6}
+.stack{display:flex;flex-direction:column;gap:var(--gap)}
+.stack>*{flex:1}
+.hinfo{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:64px 28px 22px;
+  background:linear-gradient(180deg,rgba(16,19,18,0) 0%,rgba(16,19,18,.6) 42%,rgba(12,15,13,.94) 100%)}
+.htag{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--acc);letter-spacing:.1em;font-weight:500}
+.htag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.htitle{margin-top:9px;font-size:40px;font-weight:650;line-height:1.15;letter-spacing:.01em}
+.hmeta{margin-top:8px;font-size:15px;color:var(--ink2)}
+.hbarwrap{margin-top:13px;display:flex;align-items:center;gap:12px;width:430px}
+.hbar{flex:1;height:4px;border-radius:2px;background:rgba(241,239,233,.16);overflow:hidden}
+.hbar i{display:block;height:100%;border-radius:2px;background:var(--acc)}
+.hpct{font-size:13px;color:var(--ink2)}
+.swap{
+  position:absolute;top:18px;right:18px;z-index:4;height:34px;padding:0 14px 0 11px;border-radius:17px;
+  display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink);
+  background:rgba(12,15,13,.55);border:1px solid rgba(241,239,233,.2);transition:color .16s,border-color .16s,transform .12s;
+}
+.swap:hover{color:var(--acc);border-color:var(--accline)}
+.swap:active{transform:scale(.95)}
+.ptcap{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:48px 18px 16px;
+  background:linear-gradient(180deg,rgba(16,19,18,0) 0%,rgba(12,15,13,.9) 100%)}
+.ptcap b{display:block;font-size:19px;font-weight:600;letter-spacing:.01em}
+.ptcap span{display:block;margin-top:4px;font-size:12.5px;color:var(--ink2)}
+.ptcap.sm{padding:36px 18px 15px}
+.ptcap.sm b{font-size:16px}
+.itile{background:var(--sur2);display:flex;flex-direction:column;padding:20px 22px}
+.irow1{display:flex;align-items:center;gap:10px}
+.irow1 img{height:26px;width:auto}
+.irow1 b{font-size:15px;font-weight:600;letter-spacing:.02em}
+.clock{margin-top:auto;font-size:44px;font-weight:300;line-height:1;letter-spacing:.02em}
+.chips{display:flex;gap:8px;margin-top:15px}
+.chip{height:30px;padding:0 13px;border-radius:15px;font-size:12.5px;color:var(--ink2);
+  background:rgba(241,239,233,.05);border:1px solid var(--line);transition:color .16s,border-color .16s,background .16s}
+.chip:hover{color:var(--acc);border-color:var(--accline);background:var(--accdim)}
+.band2{height:320px;margin-top:var(--gap)}
+.strip{background:var(--sur2);display:flex;align-items:center;padding:0 16px;gap:20px}
+.slabel{width:290px;flex:0 0 auto}
+.slabel h3{font-size:20px;font-weight:650;letter-spacing:.02em}
+.slabel p{margin-top:9px;font-size:12px;color:var(--ink3);display:flex;align-items:center;gap:5px}
+.swin{flex:1;height:300px;overflow:hidden;display:flex;gap:var(--gap);
+  -webkit-mask-image:linear-gradient(90deg,#000 84%,transparent 99%);
+  mask-image:linear-gradient(90deg,#000 84%,transparent 99%)}
+.sitem{flex:0 0 200px;width:200px;border-radius:var(--r)}
+.spic{position:relative;height:248px;border-radius:var(--r);overflow:hidden}
+.scap{padding:8px 2px 0}
+.scap b{display:block;font-size:14.5px;font-weight:600;letter-spacing:.01em}
+.scap span{display:block;margin-top:3px;font-size:11.5px;color:var(--ink2)}
+.sright{width:340px;flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:11px}
+.allbtn{height:38px;padding:0 16px;border-radius:19px;border:1px solid var(--line);
+  display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2);transition:color .16s,border-color .16s}
+.allbtn:hover{color:var(--acc);border-color:var(--accline)}
+.allbtn:active{transform:scale(.96)}
+.sright .cnt{font-size:12.5px;color:var(--ink3)}
+.band3{height:164px;margin-top:var(--gap);display:grid;grid-template-columns:repeat(4,1fr);gap:var(--gap)}
+.btile .ptcap{padding:30px 16px 13px}
+.btile .ptcap b{font-size:15px}
+.btile .ptcap span{margin-top:2px;font-size:11.5px}
+
+/* ---------- tv set ---------- */
+.sets{padding:48px;display:flex;gap:24px;align-items:flex-start}
+.scol{width:900px;display:flex;flex-direction:column;gap:24px}
+.setcard{background:var(--sur1);border-radius:var(--r);overflow:hidden}
+.shead{height:56px;display:flex;align-items:center;gap:12px;padding:0 20px;cursor:pointer;user-select:none}
+.shead::before{content:"";width:3px;height:16px;border-radius:2px;background:var(--acc)}
+.shead b{font-size:17px;font-weight:650;letter-spacing:.02em}
+.shead .chev{margin-left:auto;color:var(--ink3);transition:transform .2s}
+.setcard.fold .chev{transform:rotate(-90deg)}
+.setcard.fold .sbody{display:none}
+.srow{height:54px;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:0 20px;border-top:1px solid rgba(241,239,233,.06)}
+.srow .lb{font-size:17px;flex:0 0 auto}
+.srow .vl{font-size:15px;color:var(--ink2);display:flex;align-items:center;gap:10px;text-align:right;min-width:0}
+.srow .vl.url{font-size:13px;overflow:hidden}
+.srow .vl .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vops{display:flex;gap:8px;flex:0 0 auto}
+.ibtn{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;
+  color:var(--ink2);transition:color .16s,border-color .16s,background .16s,transform .12s}
+.ibtn:hover{color:var(--acc);border-color:var(--accline);background:var(--accdim)}
+.ibtn:active{transform:scale(.93)}
+.wbody{display:flex;gap:12px;padding:4px 20px 20px}
+.wsw{flex:1;height:150px;border-radius:10px;position:relative;overflow:hidden;
+  background-size:cover;background-position:center;border:1px solid var(--line);transition:border-color .16s,transform .16s}
+.wsw:hover{border-color:var(--accline);transform:translateY(-2px)}
+.wsw em{position:absolute;left:12px;bottom:10px;font-style:normal;font-size:12.5px;color:rgba(241,239,233,.88);
+  text-shadow:0 1px 8px rgba(0,0,0,.7)}
+
+/* ---------- m home ---------- */
+.mh{display:flex;flex-direction:column}
+.mtop{height:46px;flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:0 16px}
+.mtop img{height:22px;width:auto}
+.mtop b{font-size:13px;font-weight:600;letter-spacing:.03em}
+.sbtn{margin-left:auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink2)}
+.sbtn:hover{color:var(--acc);background:rgba(241,239,233,.06)}
+.sbtn:active{transform:scale(.92)}
+.mbody{flex:1;overflow:hidden;padding:10px 12px 0}
+.bento{display:flex;flex-direction:column;gap:var(--gap)}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.mhero{height:210px}
+.mhero .hinfo{padding:46px 16px 13px}
+.mhero .htitle{font-size:24px;line-height:1.2}
+.mhero .hmeta{margin-top:6px;font-size:12px}
+.mhero .hbarwrap{margin-top:9px;width:150px}
+.mhero .hbar{height:3px}
+.mhero .swap{top:12px;right:12px;height:30px;padding:0 12px 0 9px;border-radius:15px;font-size:12px}
+.mplay{position:absolute;right:14px;bottom:14px;z-index:3;width:44px;height:44px;border-radius:50%;
+  background:var(--acc);color:var(--onacc);display:grid;place-items:center;transition:transform .12s}
+.mplay:active{transform:scale(.92)}
+.mmid{height:240px}
+.mmid .ptcap{padding:56px 14px 13px}
+.mmid .ptcap b{font-size:15px}
+.mmid .ptcap span{font-size:11.5px}
+.mwide{height:88px;background:var(--sur1);display:flex;align-items:center;gap:14px;padding:0 14px 0 16px}
+.mwide .wtag{flex:0 0 auto;font-size:12.5px;font-weight:600;letter-spacing:.05em;color:var(--acc)}
+.mwide .vd{width:1px;height:40px;background:var(--line);flex:0 0 auto}
+.mwide .wt{flex:1;min-width:0}
+.mwide .wt b{display:block;font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mwide .wt span{display:block;margin-top:3px;font-size:11.5px;color:var(--ink2)}
+.mplay.sm{position:static;flex:0 0 auto;width:36px;height:36px;background:transparent;
+  border:1.5px solid var(--accline);color:var(--acc)}
+.msmall{height:96px;background:var(--sur3);border:1px solid var(--line);padding:14px 16px;
+  display:flex;flex-direction:column;transition:border-color .16s,background .16s}
+.msmall .mic{align-self:flex-end;color:var(--ink3)}
+.msmall b{margin-top:auto;font-size:27px;font-weight:700;letter-spacing:.08em;line-height:1}
+.msmall:hover{border-color:var(--accline);background:#121814}
+.msmall:hover .mic{color:var(--acc)}
+.msmall:active{transform:scale(.98)}
+.mlast{height:150px}
+.mlast .ptcap{padding:34px 13px 12px}
+.mlast .ptcap b{font-size:14px}
+.mlast .ptcap span{margin-top:2px;font-size:11px}
+.mnav{height:60px;flex:0 0 auto;display:flex;border-top:1px solid var(--line);background:#0E1110}
+.navi{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  font-size:10.5px;color:var(--ink3);position:relative;transition:color .16s}
+.navi.on{color:var(--acc)}
+.navi.on::before{content:"";position:absolute;top:-1px;left:50%;transform:translateX(-50%);
+  width:18px;height:2px;border-radius:2px;background:var(--acc)}
+.navi:active{opacity:.7}
+
+/* ---------- m detail ---------- */
+.md{display:flex;flex-direction:column}
+.mplayer{height:219px;flex:0 0 auto;position:relative;overflow:hidden;background:#000}
+.mplayer .bgi{filter:brightness(.82)}
+.mgrad{position:absolute;inset:0;z-index:1;
+  background:linear-gradient(180deg,rgba(0,0,0,.52) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 55%,rgba(0,0,0,.74) 100%)}
+.stat{position:absolute;top:0;left:0;right:0;z-index:3;height:30px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 18px;font-size:12px;font-weight:600;color:#fff}
+.stat .sic{display:flex;align-items:center;gap:6px}
+.ptop{position:absolute;top:38px;left:0;right:0;z-index:3;display:flex;align-items:center;gap:10px;padding:0 12px}
+.pback{width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.35);display:grid;place-items:center;color:#fff}
+.pback:active{transform:scale(.92)}
+.pttl{font-size:13px;font-weight:500;color:rgba(255,255,255,.94)}
+.pbig{position:absolute;left:50%;top:53%;transform:translate(-50%,-50%);z-index:3;width:52px;height:52px;
+  border-radius:50%;background:rgba(10,13,11,.4);border:1px solid rgba(255,255,255,.35);color:#fff;display:grid;place-items:center}
+.pbot{position:absolute;left:14px;right:14px;bottom:10px;z-index:3}
+.pbar2{height:2px;border-radius:1px;background:rgba(255,255,255,.26);overflow:hidden}
+.pbar2 i{display:block;height:100%;width:0;background:var(--acc)}
+.ptime{display:flex;justify-content:space-between;margin-top:6px;font-size:10.5px;color:rgba(255,255,255,.66)}
+.mdbody{position:relative;flex:1;overflow:hidden;padding:12px 12px 0;display:flex;flex-direction:column;gap:var(--gap)}
+.mdbody .dtile{flex-shrink:0}
+.mdbody::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40px;z-index:5;pointer-events:none;
+  background:linear-gradient(180deg,rgba(16,19,18,0) 0%,#101312 92%)}
+.dtile{background:var(--sur1);border-radius:var(--r)}
+.dinfo{height:110px;display:flex;gap:12px;padding:12px}
+.dinfo .th{flex:0 0 auto;width:62px;height:86px;border-radius:8px;background-size:cover;background-position:center}
+.dinfo .dt{flex:1;min-width:0;display:flex;flex-direction:column}
+.dinfo .dt b{font-size:20px;font-weight:650;line-height:1.2}
+.dinfo .m1{margin-top:5px;font-size:12px;color:var(--ink2)}
+.dinfo .m2{margin-top:3px;font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dinfo .m3{margin-top:auto;font-size:11.5px;color:var(--acc)}
+.dops{height:66px;display:grid;grid-template-columns:repeat(4,1fr)}
+.dop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  font-size:11px;color:var(--ink2);transition:color .15s}
+.dop+.dop{border-left:1px solid rgba(241,239,233,.06)}
+.dop:hover{color:var(--acc)}
+.dop:active{opacity:.6}
+.dlines{height:58px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px}
+.ln{border-radius:8px;display:grid;place-items:center;font-size:13px;color:var(--ink2);
+  background:rgba(241,239,233,.05);border:1px solid transparent;transition:color .15s,border-color .15s}
+.ln:hover:not(.on){color:var(--ink)}
+.ln.on{background:var(--accdim);border-color:var(--accline);color:var(--acc)}
+.deps{padding:14px 14px 16px}
+.dh{display:flex;align-items:baseline;justify-content:space-between;height:22px;margin-bottom:15px}
+.dh b{font-size:14px;font-weight:650}
+.dh span{font-size:11.5px;color:var(--ink3)}
+.eps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.ep{height:38px;border-radius:8px;display:grid;place-items:center;font-size:13px;color:var(--ink2);
+  background:rgba(241,239,233,.05);font-variant-numeric:tabular-nums;transition:background .15s,color .15s}
+.ep:hover{background:rgba(241,239,233,.1);color:var(--ink)}
+.ep.on{background:var(--accdim);box-shadow:inset 0 0 0 1px var(--accline);color:var(--acc)}
+.mdock{height:76px;flex:0 0 auto;padding:14px 16px 18px}
+.cta{width:100%;height:44px;border-radius:var(--r);background:var(--ink);color:#101312;
+  font-size:15px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s}
+.cta:active{transform:scale(.985)}
+
+/* ---------- bare (screenshot) mode ---------- */
+body.bare .rail{display:none}
+body.bare .shell{grid-template-columns:1fr}
+body.bare .stage{padding:0;display:block;background:var(--bg)}
+body.bare .sizer{position:absolute;top:0;left:0}
+body.bare .device{border-radius:0;box-shadow:none}
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M15.9 15.9L21 21"/></symbol>
+  <symbol id="i-playf" viewBox="0 0 24 24"><path d="M8.6 5.9v12.2c0 .9.98 1.44 1.72.96l9.5-6.1a1.14 1.14 0 000-1.92l-9.5-6.1c-.74-.48-1.72.05-1.72.96z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.34-5.66"/><path d="M20.4 4.6v4.2h-4.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.4 4.4L19 7.4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 4.2l2.35 4.9 5.4.72-3.95 3.78.98 5.36L12 16.4l-4.78 2.56.98-5.36-3.95-3.78 5.4-.72z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10.4"/><path d="M7.8 10.6l4.2 4.2 4.2-4.2"/><path d="M5 19h14"/></symbol>
+  <symbol id="i-cast" viewBox="0 0 24 24"><path d="M3 6.9A1.9 1.9 0 014.9 5h14.2A1.9 1.9 0 0121 6.9v10.2a1.9 1.9 0 01-1.9 1.9h-5.3"/><path d="M3 11.6a7.4 7.4 0 017.4 7.4"/><path d="M3 15.1a3.9 3.9 0 013.9 3.9"/><circle cx="3.6" cy="18.9" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.2"/><path d="M3 9.5h18M3 14.5h18M7.5 4.5v15M16.5 4.5v15"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 17.5v3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4.2 9.2a8 8 0 0113.6-2.5"/><path d="M18.4 3.2v3.7h-3.7"/><path d="M19.8 14.8a8 8 0 01-13.6 2.5"/><path d="M5.6 20.8v-3.7h3.7"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 2"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9.5 5.5l6.5 6.5-6.5 6.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.6c.62 4 2.4 5.78 6.4 6.4-4 .62-5.78 2.4-6.4 6.4-.62-4-2.4-5.78-6.4-6.4 4-.62 5.78-2.4 6.4-6.4z"/><path d="M18.6 15.4c.3 1.94 1.16 2.8 3.1 3.1-1.94.3-2.8 1.16-3.1 3.1-.3-1.94-1.16-2.8-3.1-3.1 1.94-.3 2.8-1.16 3.1-3.1z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.8l8 4.4-8 4.4-8-4.4z"/><path d="M4.4 12.6l7.6 4.2 7.6-4.2"/><path d="M4.4 16.1l7.6 4.2 7.6-4.2"/></symbol>
+  <symbol id="i-sig" viewBox="0 0 24 24"><path d="M4.5 19v-2.6M9 19v-5.2M13.5 19v-7.8M18 19V8.6"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M4 10.4a11.6 11.6 0 0116 0"/><path d="M7 13.7a7 7 0 0110 0"/><path d="M10 16.9a3.2 3.2 0 014 0"/><circle cx="12" cy="19.2" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-bat" viewBox="0 0 24 24"><rect x="3" y="8" width="16" height="8" rx="2"/><path d="M21.6 11v2"/><rect x="5.2" y="10.2" width="7" height="3.6" rx="1" fill="currentColor" stroke="none"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="rail">
+    <div>
+      <div class="rail-kicker">星尘 · 第二轮提案</div>
+      <h1 class="rail-title">方向 F<span>拼图台 BENTO</span></h1>
+      <p class="rail-read">首页是一块不等格 mosaic 台面：主推、更新、分类、海报各占一格，12px 缝隙像一块块拼接的板；层级只用同一色相的明度差，绿色只标动作。</p>
+    </div>
+    <nav class="rail-nav" id="nav">
+      <button data-go="tv-home" class="on">TV 首页</button>
+      <button data-go="tv-set">TV 设置</button>
+      <button data-go="m-home">手机首页</button>
+      <button data-go="m-detail">手机详情</button>
+    </nav>
+    <div class="rail-tokens">
+      <div class="tok"><span>底色 / 面板</span><span class="sw"><i style="background:#101312"></i><i style="background:#1A201C"></i><i style="background:#0E1310"></i></span></div>
+      <div class="tok"><span>文字 / 强调</span><span class="sw"><i style="background:#F1EFE9"></i><i style="background:#8FD694"></i></span></div>
+      <div class="tok"><span>字阶</span><span>TV 40 / 17 / 13 · M 24 / 15 / 12</span></div>
+      <div class="tok"><span>圆角 / 缝隙</span><span>12 / 12</span></div>
+    </div>
+  </aside>
+
+  <main class="stage" id="stage">
+    <div class="sizer" id="sizer">
+      <!-- ================= TV HOME ================= -->
+      <section class="device tv tvh" data-screen="tv-home" data-dw="1920" data-dh="1080">
+        <div class="band1">
+          <div class="tile foc c6" data-hr data-idx="0">
+            <div class="bgi" data-hbg style="background-image:url(assets/poster-wide.jpg)"></div>
+            <button class="swap" data-cycle><svg class="ic" width="15" height="15"><use href="#i-swap"/></svg>换一部</button>
+            <div class="hinfo">
+              <div class="htag">继续观看</div>
+              <h2 class="htitle" data-ht>生万物</h2>
+              <div class="hmeta num" data-hm>第 8 集 · 已看 22:10</div>
+              <div class="hbarwrap" data-hb>
+                <div class="hbar"><i style="width:62%"></i></div>
+                <span class="hpct num" data-hp>62%</span>
+              </div>
+            </div>
+          </div>
+          <div class="tile foc c3">
+            <div class="bgi" style="background-image:url(assets/poster-xuwo.jpg);background-position:center 18%"></div>
+            <div class="ptcap"><b>许我耀眼</b></div>
+          </div>
+          <div class="stack c3">
+            <div class="tile foc itile">
+              <div class="irow1"><img src="assets/logo.png" alt="星尘"><b>嗷呜 · 短剧</b></div>
+              <div class="clock num">23:22</div>
+              <div class="chips">
+                <button class="chip">混合剧</button>
+                <button class="chip">真人剧</button>
+                <button class="chip">漫剧</button>
+                <button class="chip">AI 剧</button>
+              </div>
+            </div>
+            <div class="tile foc">
+              <div class="bgi" style="background-image:url(assets/poster-shengwanwu.jpg);background-position:center 20%"></div>
+              <div class="ptcap sm"><b>生万物</b><span class="num">全 36 集</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="band2 tile strip">
+          <div class="slabel">
+            <h3>最近观看</h3>
+            <p>横滑查看更多<svg class="ic" width="13" height="13"><use href="#i-arrow"/></svg></p>
+          </div>
+          <div class="swin">
+            <div class="sitem foc">
+              <div class="spic"><div class="bgi" style="background-image:url(assets/poster-wanyao.jpg)"></div></div>
+              <div class="scap"><b>万妖图录传</b><span class="num">第 1 集 · 看到 00:42</span></div>
+            </div>
+            <div class="sitem foc">
+              <div class="spic"><div class="bgi" style="background-image:url(assets/poster-jianzong.jpg)"></div></div>
+              <div class="scap"><b>剑宗团宠小师妹</b><span class="num">第 12 集 · 看到 18:24</span></div>
+            </div>
+            <div class="sitem foc">
+              <div class="spic"><div class="bgi" style="background-image:url(assets/poster-zhujue.jpg)"></div></div>
+              <div class="scap"><b>主角</b><span class="num">更新至 48 · 看到 31:05</span></div>
+            </div>
+            <div class="sitem foc">
+              <div class="spic"><div class="bgi" style="background-image:url(assets/poster-zhuyu.jpg)"></div></div>
+              <div class="scap"><b>逐玉</b><span class="num">更新至 40 · 看到 12:48</span></div>
+            </div>
+            <div class="sitem foc">
+              <div class="spic"><div class="bgi" style="background-image:url(assets/poster-tangchao.jpg)"></div></div>
+              <div class="scap"><b>唐朝诡事录之长安</b><span class="num">更新至 34 · 看到 05:10</span></div>
+            </div>
+            <div class="sitem foc">
+              <div class="spic"><div class="bgi" style="background-image:url(assets/poster-dizhishang.jpg)"></div></div>
+              <div class="scap"><b>低智商犯罪</b><span class="num">更新至 24 · 看到 44:02</span></div>
+            </div>
+          </div>
+          <div class="sright">
+            <button class="allbtn">查看全部<svg class="ic" width="14" height="14"><use href="#i-arrow"/></svg></button>
+            <span class="cnt num">共 7 条记录</span>
+          </div>
+        </div>
+        <div class="band3">
+          <div class="tile foc btile">
+            <div class="bgi" style="background-image:url(assets/poster-xuwo.jpg);background-position:center 30%"></div>
+            <div class="ptcap"><b>许我耀眼</b></div>
+          </div>
+          <div class="tile foc btile">
+            <div class="bgi" style="background-image:url(assets/poster-dizhishang.jpg);background-position:center 40%"></div>
+            <div class="ptcap"><b>低智商犯罪</b><span class="num">更新至 24 集</span></div>
+          </div>
+          <div class="tile foc btile">
+            <div class="bgi" style="background-image:url(assets/poster-zhujue.jpg);background-position:center 26%"></div>
+            <div class="ptcap"><b>主角</b><span class="num">更新至 48 集</span></div>
+          </div>
+          <div class="tile foc btile">
+            <div class="bgi" style="background-image:url(assets/poster-zhuyu.jpg);background-position:center 30%"></div>
+            <div class="ptcap"><b>逐玉</b><span class="num">更新至 40 集</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TV SET ================= -->
+      <section class="device tv sets" data-screen="tv-set" data-dw="1920" data-dh="1080">
+        <div class="scol">
+          <div class="setcard">
+            <div class="shead"><b>内容配置</b><svg class="ic chev" width="16" height="16"><use href="#i-chev"/></svg></div>
+            <div class="sbody">
+              <div class="srow"><span class="lb">点播</span><span class="vl url"><span class="tx num">https://9763.kstore.space/aowu.json</span></span></div>
+              <div class="srow"><span class="lb">直播</span><span class="vl"><span class="tx">同地址</span></span></div>
+              <div class="srow">
+                <span class="lb">壁纸</span>
+                <span class="vl"><span class="tx num">AowuWrapper · mode=2</span>
+                  <span class="vops">
+                    <button class="ibtn" title="设为默认" aria-label="设为默认"><svg class="ic" width="15" height="15"><use href="#i-check"/></svg></button>
+                    <button class="ibtn" title="刷新" aria-label="刷新"><svg class="ic" width="15" height="15"><use href="#i-refresh"/></svg></button>
+                  </span>
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="setcard">
+            <div class="shead"><b>播放与体验</b><svg class="ic chev" width="16" height="16"><use href="#i-chev"/></svg></div>
+            <div class="sbody">
+              <div class="srow"><span class="lb">播放设置</span><span class="vl"><span class="tx">内核·渲染·缓冲</span></span></div>
+              <div class="srow"><span class="lb">弹幕设置</span><span class="vl"><span class="tx num">已开启·12 条同屏</span></span></div>
+              <div class="srow"><span class="lb">增强功能</span><span class="vl"><span class="tx">代理·调试·WebHome</span></span></div>
+              <div class="srow"><span class="lb">无痕模式</span><span class="vl"><span class="tx">关</span></span></div>
+            </div>
+          </div>
+          <div class="setcard">
+            <div class="shead"><b>壁纸</b><svg class="ic chev" width="16" height="16"><use href="#i-chev"/></svg></div>
+            <div class="sbody">
+              <div class="wbody">
+                <div class="wsw" style="background-image:url(assets/wall-forest.webp)"><em>森林</em></div>
+                <div class="wsw" style="background-image:url(assets/wall-graphite.webp)"><em>石墨</em></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="scol">
+          <div class="setcard">
+            <div class="shead"><b>界面</b><svg class="ic chev" width="16" height="16"><use href="#i-chev"/></svg></div>
+            <div class="sbody">
+              <div class="srow"><span class="lb">图片尺寸</span><span class="vl"><span class="tx">大</span></span></div>
+              <div class="srow"><span class="lb">语言</span><span class="vl"><span class="tx">简体中文</span></span></div>
+            </div>
+          </div>
+          <div class="setcard">
+            <div class="shead"><b>网络与兼容</b><svg class="ic chev" width="16" height="16"><use href="#i-chev"/></svg></div>
+            <div class="sbody">
+              <div class="srow"><span class="lb">DoH</span><span class="vl"><span class="tx">系统</span></span></div>
+              <div class="srow"><span class="lb">站点屏蔽</span><span class="vl"><span class="tx num">已屏蔽 0 个</span></span></div>
+            </div>
+          </div>
+          <div class="setcard">
+            <div class="shead"><b>数据与维护</b><svg class="ic chev" width="16" height="16"><use href="#i-chev"/></svg></div>
+            <div class="sbody">
+              <div class="srow"><span class="lb">一键同步</span><span class="vl"><span class="tx num">上次 2 小时前</span></span></div>
+              <div class="srow"><span class="lb">登录态学习</span><span class="vl"><span class="tx num">已选 0 · 待确认 0</span></span></div>
+              <div class="srow"><span class="lb">站点健康排序</span><span class="vl"><span class="tx">开</span></span></div>
+              <div class="srow"><span class="lb">下载管理</span><span class="vl"><span class="tx num">3 个任务</span></span></div>
+              <div class="srow"><span class="lb">缓存</span><span class="vl"><span class="tx num">3.8 MB</span></span></div>
+              <div class="srow"><span class="lb">备份与恢复</span><span class="vl"><span class="tx num">10 月 2 日</span></span></div>
+            </div>
+          </div>
+          <div class="setcard">
+            <div class="shead"><b>关于与更新</b><svg class="ic chev" width="16" height="16"><use href="#i-chev"/></svg></div>
+            <div class="sbody">
+              <div class="srow"><span class="lb">关于</span><span class="vl"><span class="tx">星尘 TV</span></span></div>
+              <div class="srow"><span class="lb">版本</span><span class="vl"><span class="tx num">5.12.4</span></span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= M HOME ================= -->
+      <section class="device phone mh" data-screen="m-home" data-dw="390" data-dh="844">
+        <div class="mtop">
+          <img src="assets/logo.png" alt="星尘">
+          <b>热播 · APP</b>
+          <button class="sbtn" aria-label="搜索"><svg class="ic" width="19" height="19"><use href="#i-search"/></svg></button>
+        </div>
+        <div class="mbody">
+          <div class="bento">
+            <div class="tile mhero" data-hr data-idx="0">
+              <div class="bgi" data-hbg style="background-image:url(assets/poster-wide.jpg)"></div>
+              <button class="swap" data-cycle><svg class="ic" width="14" height="14"><use href="#i-swap"/></svg>换一部</button>
+              <div class="hinfo">
+                <div class="htag">继续观看</div>
+                <h2 class="htitle" data-ht>生万物</h2>
+                <div class="hmeta num" data-hm>第 8 集 · 已看 22:10</div>
+                <div class="hbarwrap" data-hb><div class="hbar"><i style="width:62%"></i></div></div>
+              </div>
+              <button class="mplay" aria-label="播放"><svg class="ic" width="20" height="20"><use href="#i-playf"/></svg></button>
+            </div>
+            <div class="r2">
+              <div class="tile mmid">
+                <div class="bgi" style="background-image:url(assets/poster-zhuyu.jpg);background-position:center 20%"></div>
+                <div class="ptcap"><b>逐玉</b><span class="num">更新至 40 集</span></div>
+              </div>
+              <div class="tile mmid">
+                <div class="bgi" style="background-image:url(assets/poster-tangchao.jpg);background-position:center 20%"></div>
+                <div class="ptcap"><b>唐朝诡事录之长安</b><span class="num">更新至 34 集</span></div>
+              </div>
+            </div>
+            <div class="tile mwide">
+              <span class="wtag">今日更新</span>
+              <span class="vd"></span>
+              <span class="wt"><b>低智商犯罪</b><span class="num">更新至 24 集</span></span>
+              <button class="mplay sm" aria-label="播放"><svg class="ic" width="16" height="16"><use href="#i-playf"/></svg></button>
+            </div>
+            <div class="r2">
+              <button class="tile msmall">
+                <span class="mic"><svg class="ic" width="20" height="20"><use href="#i-film"/></svg></span>
+                <b>电影</b>
+              </button>
+              <button class="tile msmall">
+                <span class="mic"><svg class="ic" width="20" height="20"><use href="#i-spark"/></svg></span>
+                <b>动漫</b>
+              </button>
+            </div>
+            <div class="r2">
+              <div class="tile mlast">
+                <div class="bgi" style="background-image:url(assets/poster-wanyao.jpg);background-position:center 24%"></div>
+                <div class="ptcap"><b>万妖图录传</b><span class="num">第 1 集 · 看到 00:42</span></div>
+              </div>
+              <div class="tile mlast">
+                <div class="bgi" style="background-image:url(assets/poster-jianzong.jpg);background-position:center 24%"></div>
+                <div class="ptcap"><b>剑宗团宠小师妹</b><span class="num">第 12 集 · 看到 18:24</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <nav class="mnav">
+          <button class="navi on"><svg class="ic" width="21" height="21"><use href="#i-film"/></svg>点播</button>
+          <button class="navi"><svg class="ic" width="21" height="21"><use href="#i-tv"/></svg>直播</button>
+          <button class="navi"><svg class="ic" width="21" height="21"><use href="#i-gear"/></svg>设置</button>
+        </nav>
+      </section>
+
+      <!-- ================= M DETAIL ================= -->
+      <section class="device phone md" data-screen="m-detail" data-dw="390" data-dh="844">
+        <div class="mplayer">
+          <div class="bgi" style="background-image:url(assets/poster-wide.jpg)"></div>
+          <div class="mgrad"></div>
+          <div class="stat">
+            <span class="num">9:41</span>
+            <span class="sic">
+              <svg class="ic" width="15" height="15"><use href="#i-sig"/></svg>
+              <svg class="ic" width="15" height="15"><use href="#i-wifi"/></svg>
+              <svg class="ic" width="19" height="15"><use href="#i-bat"/></svg>
+            </span>
+          </div>
+          <div class="ptop">
+            <button class="pback" aria-label="返回"><svg class="ic" width="17" height="17"><use href="#i-back"/></svg></button>
+            <span class="pttl num">逐玉 · 第 14 集</span>
+          </div>
+          <button class="pbig" aria-label="播放"><svg class="ic" width="22" height="22"><use href="#i-playf"/></svg></button>
+          <div class="pbot">
+            <div class="pbar2"><i></i></div>
+            <div class="ptime num"><span>00:00</span><span>45:12</span></div>
+          </div>
+        </div>
+        <div class="mdbody">
+          <div class="dtile dinfo">
+            <div class="th" style="background-image:url(assets/poster-zhuyu-large.jpg)"></div>
+            <div class="dt">
+              <b>逐玉</b>
+              <span class="m1 num">更新至 40 集 · 2026 · 古装/剧情</span>
+              <span class="m2">导演 曾庆杰 · 田曦薇 张凌赫 任豪</span>
+              <span class="m3 num">看到 12:48</span>
+            </div>
+          </div>
+          <div class="dtile dops">
+            <button class="dop"><svg class="ic" width="19" height="19"><use href="#i-star"/></svg>收藏</button>
+            <button class="dop"><svg class="ic" width="19" height="19"><use href="#i-download"/></svg>下载</button>
+            <button class="dop"><svg class="ic" width="19" height="19"><use href="#i-layers"/></svg>源搜</button>
+            <button class="dop"><svg class="ic" width="19" height="19"><use href="#i-cast"/></svg>投屏</button>
+          </div>
+          <div class="dtile dlines">
+            <button class="ln">线路一</button>
+            <button class="ln">线路二</button>
+            <button class="ln on">线路三</button>
+            <button class="ln">线路四</button>
+          </div>
+          <div class="dtile deps">
+            <div class="dh"><b>选集</b><span class="num">第 11~40 集 · 当前 第 14 集</span></div>
+            <div class="eps" id="eps"></div>
+          </div>
+        </div>
+        <div class="mdock">
+          <button class="cta"><svg class="ic" width="17" height="17"><use href="#i-playf"/></svg>从第 14 集开始播放</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+  var stage = document.getElementById('stage');
+  var sizer = document.getElementById('sizer');
+  var nav = document.getElementById('nav');
+  var params = new URLSearchParams(location.search);
+  var hq = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+  var bare = params.get('bare') === '1' || hq.get('bare') === '1';
+  if (bare) document.body.classList.add('bare');
+
+  function show(name){
+    var devs = document.querySelectorAll('.device');
+    var found = false;
+    devs.forEach(function(d){
+      var on = d.dataset.screen === name;
+      d.classList.toggle('show', on);
+      if (on) found = true;
+    });
+    if (!found){
+      devs[0].classList.add('show');
+      name = devs[0].dataset.screen;
+    }
+    nav.querySelectorAll('button').forEach(function(b){
+      b.classList.toggle('on', b.dataset.go === name);
+    });
+    fit();
+  }
+
+  function fit(){
+    var d = document.querySelector('.device.show');
+    if (!d) return;
+    var dw = +d.dataset.dw, dh = +d.dataset.dh, s;
+    if (bare){
+      s = 1;
+    } else {
+      var r = stage.getBoundingClientRect();
+      s = Math.min((r.width - 68) / dw, (r.height - 68) / dh, 1);
+    }
+    document.documentElement.style.setProperty('--s', s);
+    sizer.style.width = (dw * s) + 'px';
+    sizer.style.height = (dh * s) + 'px';
+  }
+
+  document.addEventListener('click', function(e){
+    var t = e.target.closest('[data-go]');
+    if (t){ e.preventDefault(); show(t.dataset.go); }
+  });
+
+  /* hero: 换一部 cycles 生万物 / 逐玉 / 主角 */
+  var HERO = [
+    {t:'生万物', m:'第 8 集 · 已看 22:10', p:62, img:'assets/poster-wide.jpg'},
+    {t:'逐玉',   m:'更新至 40 集 · 看到 12:48', p:0,  img:'assets/poster-zhuyu.jpg'},
+    {t:'主角',   m:'更新至 48 集 · 看到 31:05', p:0,  img:'assets/poster-zhujue.jpg'}
+  ];
+  function setHero(root, i){
+    var d = HERO[i];
+    var bg = root.querySelector('[data-hbg]');
+    bg.style.opacity = 0;
+    setTimeout(function(){
+      bg.style.backgroundImage = 'url(' + d.img + ')';
+      bg.style.opacity = 1;
+    }, 200);
+    root.querySelector('[data-ht]').textContent = d.t;
+    root.querySelector('[data-hm]').textContent = d.m;
+    var bw = root.querySelector('[data-hb]');
+    var lp = root.querySelector('[data-hp]');
+    if (d.p > 0){
+      bw.style.display = 'flex';
+      bw.querySelector('i').style.width = d.p + '%';
+      if (lp) lp.textContent = d.p + '%';
+    } else {
+      bw.style.display = 'none';
+    }
+  }
+  document.querySelectorAll('[data-cycle]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var root = btn.closest('[data-hr]');
+      var i = (parseInt(root.dataset.idx, 10) + 1) % HERO.length;
+      root.dataset.idx = String(i);
+      setHero(root, i);
+    });
+  });
+
+  /* tv-set: card fold */
+  document.querySelectorAll('.shead').forEach(function(h){
+    h.addEventListener('click', function(){
+      h.parentElement.classList.toggle('fold');
+    });
+  });
+
+  /* episodes 11 ~ 40 */
+  var eps = document.getElementById('eps');
+  if (eps){
+    for (var n = 11; n <= 40; n++){
+      var b = document.createElement('button');
+      b.className = 'ep' + (n === 14 ? ' on' : '');
+      b.textContent = n;
+      eps.appendChild(b);
+    }
+  }
+
+  window.addEventListener('resize', fit);
+  show(hq.get('screen') || (location.hash || '').replace('#','').split('&')[0] || params.get('screen') || 'tv-home');
+})();
+</script>
+</body>
+</html>

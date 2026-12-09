@@ -23,6 +23,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -361,6 +362,8 @@ public class LocalPackageManager {
     }
 
     private static final Map<String, Boolean> refreshing = new ConcurrentHashMap<>();
+    /** 强制刷新撞上已有刷新时，把回调挂起，等同一次刷新结束后一起通知，避免调用方永远等不到结果。 */
+    private static final Map<String, List<RefreshCallback>> pendingRefresh = new ConcurrentHashMap<>();
     private static final Map<String, Long> lastRefresh = new ConcurrentHashMap<>();
     private static final Map<String, Long> retryAfter = new ConcurrentHashMap<>();
     private static final Map<String, Long> staleCheckAt = new ConcurrentHashMap<>();
@@ -478,7 +481,11 @@ public class LocalPackageManager {
             if (retry != null && now < retry) return;
             if (last != null && now - last < 60_000) return;
         }
-        if (refreshing.putIfAbsent(url, Boolean.TRUE) != null) return;
+        if (refreshing.putIfAbsent(url, Boolean.TRUE) != null) {
+            // 已有刷新在跑：强制刷新把回调排队，刷新结束时按同一次结果统一回调。
+            if (force && onFinished != null) pendingRefresh.computeIfAbsent(url, key -> Collections.synchronizedList(new ArrayList<>())).add(onFinished);
+            return;
+        }
         Task.executeSerial(() -> {
             boolean changed = false;
             boolean success = false;
@@ -509,7 +516,10 @@ public class LocalPackageManager {
                 }
                 refreshing.remove(url);
             }
-            if (onFinished == null) return;
+            if (onFinished == null) {
+                finishPendingRefresh(url, success, changed);
+                return;
+            }
             boolean ok = success;
             boolean ch = changed;
             if (ok && ch) App.post(() -> onFinished.onFinished(true, true));
@@ -517,7 +527,16 @@ public class LocalPackageManager {
                 // 强制路径无论成败（含内容未变/拉取失败）都回调，由调用方按 success/changed 分流收尾
                 App.post(() -> onFinished.onFinished(ok, ch));
             }
+            finishPendingRefresh(url, ok, ch);
         });
+    }
+
+    private static void finishPendingRefresh(String url, boolean success, boolean changed) {
+        List<RefreshCallback> callbacks = pendingRefresh.remove(url);
+        if (callbacks == null) return;
+        synchronized (callbacks) {
+            for (RefreshCallback callback : callbacks) App.post(() -> callback.onFinished(success, changed));
+        }
     }
 
     private static void snapshot(Config config, String json, String jsonMd5, long expectedGeneration) throws Exception {
@@ -784,6 +803,27 @@ public class LocalPackageManager {
             byte[] bytes = new byte[16384];
             int count;
             while ((count = is.read(bytes)) != -1) fos.write(bytes, 0, count);
+        }
+    }
+
+    /** 设备上是否存在可当点播用的完整本地包（主线程可调用；结果缓存 2 秒）。 */
+    public static boolean hasAnyPackage() {
+        for (Manifest item : list()) {
+            if (item == null || TextUtils.isEmpty(item.url)) continue;
+            // 只认完整包：半成品（缺 jar、config 与 manifest 不匹配）不能挡住启动重试。
+            if (hasSites(item.url)) return true;
+        }
+        return false;
+    }
+
+    /** 本地包是否是点播配置（含至少一个 sites），避免把纯直播包或空站配置当点播兜底。 */
+    public static boolean hasSites(String url) {
+        if (!exists(url)) return false;
+        try {
+            JsonObject object = Json.parse(read(configFile(url))).getAsJsonObject();
+            return object.has("sites") && object.get("sites").isJsonArray() && object.getAsJsonArray("sites").size() > 0;
+        } catch (Exception e) {
+            return false;
         }
     }
 

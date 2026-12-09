@@ -11,6 +11,7 @@ import com.fongmi.android.tv.bean.Backup;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.Device;
 import com.fongmi.android.tv.bean.EpgReminderRecord;
+import com.fongmi.android.tv.bean.FollowUpdate;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.bean.Keep;
 import com.fongmi.android.tv.bean.Live;
@@ -21,6 +22,7 @@ import com.fongmi.android.tv.db.dao.DownloadTaskDao;
 import com.fongmi.android.tv.download.DownloadTask;
 import com.fongmi.android.tv.db.dao.DeviceDao;
 import com.fongmi.android.tv.db.dao.EpgReminderDao;
+import com.fongmi.android.tv.db.dao.FollowUpdateDao;
 import com.fongmi.android.tv.db.dao.HistoryDao;
 import com.fongmi.android.tv.db.dao.KeepDao;
 import com.fongmi.android.tv.db.dao.LiveDao;
@@ -41,10 +43,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-@Database(entities = {Keep.class, Site.class, Live.class, Track.class, Config.class, Device.class, History.class, EpgReminderRecord.class, DownloadTask.class}, version = AppDatabase.VERSION)
+@Database(entities = {Keep.class, Site.class, Live.class, Track.class, Config.class, Device.class, History.class, EpgReminderRecord.class, DownloadTask.class, FollowUpdate.class}, version = AppDatabase.VERSION)
 public abstract class AppDatabase extends RoomDatabase {
 
-    public static final int VERSION = 40;
+    public static final int VERSION = 41;
     public static final String NAME = "tv";
     public static final String SYMBOL = "@@@";
 
@@ -88,57 +90,6 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     }
 
-    public static void backup() {
-        backup(new com.fongmi.android.tv.impl.Callback());
-    }
-
-    public static void backup(com.fongmi.android.tv.impl.Callback callback) {
-        Task.execute(() -> {
-            File file = new File(Path.tv(), "tv-" + LocalDate.now().format(Formatters.DATE) + ".bk");
-            Backup backup = Backup.create();
-            if (backup.getConfig().isEmpty()) {
-                App.post(callback::error);
-            } else {
-                Path.write(file, backup.toString().getBytes());
-                FileUtil.gzipCompress(file);
-                App.post(callback::success);
-                cleanOld();
-            }
-        });
-    }
-
-    public static void restore(File file, com.fongmi.android.tv.impl.Callback callback) {
-        Task.execute(() -> {
-            File restore = Path.cache("restore");
-            try {
-                FileUtil.gzipDecompress(file, restore);
-                Backup backup = Backup.objectFrom(Path.read(restore));
-                if (backup.getConfig().isEmpty()) {
-                    App.post(callback::error);
-                } else {
-                    backup.restore();
-                    Path.clear(restore);
-                    App.post(callback::success);
-                }
-            } catch (Throwable e) {
-                // A truncated or non-gzip file must surface as callback.error, not kill the
-                // process from inside the executor thread.
-                SpiderDebug.log("db-restore", e);
-                Path.clear(restore);
-                App.post(callback::error);
-            }
-        });
-    }
-
-    private static void cleanOld() {
-        List<File> items = new ArrayList<>();
-        File[] files = Path.tv().listFiles();
-        if (files == null) files = new File[0];
-        for (File file : files) if (file.getName().startsWith("tv") && file.getName().endsWith(".bk.gz")) items.add(file);
-        if (!items.isEmpty()) items.sort((f1, f2) -> Long.compare(f2.lastModified(), f1.lastModified()));
-        if (items.size() > 7) for (int i = 7; i < items.size(); i++) Path.clear(items.get(i));
-    }
-
     private static AppDatabase create(Context context) {
         return Room.databaseBuilder(context, AppDatabase.class, NAME)
                 .addMigrations(Migrations.MIGRATION_30_31)
@@ -151,6 +102,7 @@ public abstract class AppDatabase extends RoomDatabase {
                 .addMigrations(Migrations.MIGRATION_37_38)
                 .addMigrations(Migrations.MIGRATION_38_39)
                 .addMigrations(Migrations.MIGRATION_39_40)
+                .addMigrations(Migrations.MIGRATION_40_41)
                 .setQueryExecutor(Task.executor())
                 .setTransactionExecutor(Task.largeExecutor())
                 .allowMainThreadQueries().build();
@@ -173,4 +125,6 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract EpgReminderDao getEpgReminderDao();
 
     public abstract DownloadTaskDao getDownloadTaskDao();
+
+    public abstract FollowUpdateDao getFollowUpdateDao();
 }

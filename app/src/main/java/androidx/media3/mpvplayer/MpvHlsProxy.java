@@ -68,6 +68,8 @@ import okhttp3.ResponseBody;
 public final class MpvHlsProxy extends NanoHTTPD {
 
     private static final String TAG = "mpv-proxy";
+    /** Redirects are followed by hand in fetch() so every hop can be re-validated. */
+    private static final int MAX_REDIRECTS = 5;
     private static final String MIME_M3U8 = "application/vnd.apple.mpegurl; charset=utf-8";
     private static final String MIME_TS = "video/MP2T";
     private static final String MIME_BINARY = "application/octet-stream";
@@ -102,10 +104,14 @@ public final class MpvHlsProxy extends NanoHTTPD {
     public MpvHlsProxy(int kernel) {
         super("127.0.0.1", 0);
         this.kernel = PlayerSetting.sanitizePlayer(kernel);
+        // Redirects are followed by hand in fetch() so each hop gets re-checked; a client left to
+        // follow them itself would connect to whatever the previous response pointed at.
         client = OkHttp.player().newBuilder()
                 .connectTimeout(15, TimeUnit.SECONDS)
                 .readTimeout(30, TimeUnit.SECONDS)
                 .writeTimeout(30, TimeUnit.SECONDS)
+                .followRedirects(false)
+                .followSslRedirects(false)
                 .build();
         sessions = new ConcurrentHashMap<>();
         sessionStats = new ConcurrentHashMap<>();
@@ -254,6 +260,16 @@ public final class MpvHlsProxy extends NanoHTTPD {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
+            // The manifest is fetched from whatever source the user is playing, so it is untrusted
+            // input. A default parser resolves DTDs and external entities: a crafted manifest could
+            // then make the device fetch internal URLs (SSRF) or blow up on entity expansion.
+            // Tightening this only costs the rewrite, which bails out to the original text anyway.
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+            factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+            factory.setXIncludeAware(false);
+            factory.setExpandEntityReferences(false);
             Document document = factory.newDocumentBuilder().parse(new InputSource(new StringReader(text)));
             pruneDashAlternatives(document);
             NodeList representations = document.getElementsByTagNameNS("*", "Representation");
@@ -357,7 +373,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
         Session owner = target == null ? null : sessions.get(target.sessionId);
         if (target == null || owner == null) return error(Status.NOT_FOUND, "expired item");
         String range = requestHeader(httpSession, "range");
-        boolean targetPlaylist = isPlaylistUrl(target.url, null);
+        boolean targetPlaylist = MpvHlsSegmentContentPolicy.isPlaylist(target.role(), target.url, null);
         String forwardedRange = targetPlaylist ? null : range;
         if (!targetPlaylist && target.cacheable) {
             Response cached = serveCached(owner, target.url, range);
@@ -375,7 +391,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
         }
         String finalUrl = response.request().url().toString();
         MediaType type = body.contentType();
-        if (isPlaylistUrl(target.url, type) || isPlaylistUrl(finalUrl, type)) {
+        if (targetPlaylist || MpvHlsSegmentContentPolicy.isPlaylist(target.role(), finalUrl, type == null ? null : type.toString())) {
             try (response; body) {
                 if (!response.isSuccessful()) {
                     recordPlaylistResponse(target.sessionId, response.code(), target.url, null);
@@ -418,7 +434,6 @@ public final class MpvHlsProxy extends NanoHTTPD {
     }
 
     private okhttp3.Response fetch(Session session, String url, @Nullable String range, boolean identityEncoding) throws IOException {
-        if (!UrlSafety.isSafeMediaUrl(url)) throw new SecurityException("Unsafe stream url: " + shortUrl(url));
         Request.Builder builder = new Request.Builder().url(url);
         for (Map.Entry<String, String> entry : session.headers.entrySet()) {
             if (TextUtils.isEmpty(entry.getKey()) || TextUtils.isEmpty(entry.getValue())) continue;
@@ -426,7 +441,38 @@ public final class MpvHlsProxy extends NanoHTTPD {
         }
         if (identityEncoding) builder.header("Accept-Encoding", "identity");
         if (!TextUtils.isEmpty(range)) builder.header("Range", range);
-        return client.newCall(builder.build()).execute();
+        return executeChecked(builder.build());
+    }
+
+    /**
+     * Follows redirects one hop at a time, re-checking every target with
+     * {@link UrlSafety#isSafeMediaUrl}.
+     *
+     * <p>Validating only the url passed to fetch() is not enough: a public host can answer with a
+     * 302 pointing at the loopback device or the link-local metadata address, and a client that
+     * follows redirects on its own connects to it anyway — the SSRF the guard exists to stop.
+     * Redirects still work (playlists and segments commonly redirect), they are just inspected,
+     * and the relaxed media policy is re-applied per hop so LAN playback keeps working.</p>
+     */
+    private okhttp3.Response executeChecked(Request request) throws IOException {
+        Request current = request;
+        for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+            if (!UrlSafety.isSafeMediaUrl(current.url().toString())) throw new SecurityException("Unsafe stream url: " + shortUrl(current.url().toString()));
+            okhttp3.Response response = client.newCall(current).execute();
+            if (!isRedirect(response.code())) return response;
+            String location = response.header("Location");
+            if (TextUtils.isEmpty(location)) return response;
+            response.close();
+            if (hop == MAX_REDIRECTS) break;
+            okhttp3.HttpUrl next = current.url().resolve(location);
+            if (next == null) throw new IOException("Unsafe redirect target");
+            current = current.newBuilder().url(next).build();
+        }
+        throw new IOException("Too many redirects");
+    }
+
+    private static boolean isRedirect(int code) {
+        return code == 301 || code == 302 || code == 303 || code == 307 || code == 308;
     }
 
     private String applyAdblock(String text, int session, String url) {
@@ -449,6 +495,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
         List<Segment> segments = new ArrayList<>();
         boolean[] skipVariantLines = lowerVariantLinesToSkip(lines, session);
         boolean pendingByteRange = false;
+        boolean pendingVariant = false;
         double pendingDuration = 0;
         double elapsed = 0;
         for (int i = 0; i < lines.length; i++) {
@@ -469,13 +516,20 @@ public final class MpvHlsProxy extends NanoHTTPD {
                 out.append(raw);
             } else if (!line.isEmpty() && !line.startsWith("#")) {
                 String targetUrl = resolve(playlistUrl, line);
-                out.append(proxyItemUrl(targetUrl, session, pendingDuration > 0 && !pendingByteRange));
+                HlsPlaylistRewriter.UriRole role = pendingVariant ? HlsPlaylistRewriter.UriRole.VARIANT_PLAYLIST
+                        : pendingDuration > 0 ? HlsPlaylistRewriter.UriRole.MEDIA_SEGMENT
+                        : HlsPlaylistRewriter.UriRole.OTHER;
+                out.append(proxyItemUrl(targetUrl, session, pendingDuration > 0 && !pendingByteRange, role));
                 if (pendingDuration > 0) {
                     segments.add(new Segment(targetUrl, pendingDuration, elapsed, pendingByteRange));
                     elapsed += pendingDuration;
                 }
                 pendingDuration = 0;
                 pendingByteRange = false;
+                pendingVariant = false;
+            } else if (line.startsWith("#EXT-X-STREAM-INF")) {
+                pendingVariant = true;
+                out.append(raw);
             } else {
                 out.append(raw);
             }
@@ -582,7 +636,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
             String value = matcher.group(1);
             String replacement = value;
             if (!TextUtils.isEmpty(value) && !value.startsWith("data:")) {
-                replacement = proxyItemUrl(resolve(playlistUrl, value), session, cacheable);
+                replacement = proxyItemUrl(resolve(playlistUrl, value), session, cacheable, HlsPlaylistRewriter.UriRole.OTHER);
             }
             matcher.appendReplacement(buffer, "URI=\"" + Matcher.quoteReplacement(replacement) + "\"");
         }
@@ -590,15 +644,15 @@ public final class MpvHlsProxy extends NanoHTTPD {
         return buffer.toString();
     }
 
-    private String proxyItemUrl(String targetUrl, int session, boolean cacheable) {
+    private String proxyItemUrl(String targetUrl, int session, boolean cacheable, HlsPlaylistRewriter.UriRole role) {
         String id = Long.toString(nextId.incrementAndGet());
-        targets.put(id, new Target(session, targetUrl, System.currentTimeMillis(), cacheable));
+        targets.put(id, new Target(session, targetUrl, System.currentTimeMillis(), cacheable, role));
         return baseUrl() + "/mpv/item?s=" + session + "&id=" + id;
     }
 
     private String proxyDashItemUrl(String targetUrl, int session) {
         String id = Long.toString(nextId.incrementAndGet());
-        targets.put(id, new Target(session, targetUrl, System.currentTimeMillis(), true));
+        targets.put(id, new Target(session, targetUrl, System.currentTimeMillis(), true, HlsPlaylistRewriter.UriRole.MEDIA_SEGMENT));
         return baseUrl() + "/mpv/dash-item/" + id + "/media.m4s";
     }
 
@@ -728,7 +782,8 @@ public final class MpvHlsProxy extends NanoHTTPD {
         if (!isCacheEnabled() || (file.isFile() && file.length() > 0)) return;
         try (okhttp3.Response response = fetch(session, url, null, true)) {
             ResponseBody body = response.body();
-            if (!response.isSuccessful() || body == null || isPlaylistUrl(url, body.contentType()) || isPngMime(body.contentType())) return;
+            // The caller supplies parsed media segments, including *.m3u8?ts=... URLs.
+            if (!response.isSuccessful() || body == null || isPngMime(body.contentType())) return;
             long contentLength = body.contentLength();
             if (contentLength < MIN_CACHE_FILE_BYTES || contentLength > cacheLimitBytes()) return;
             writeCacheFile(body.byteStream(), file, contentLength, mediaMimeFromUrl(url, body.contentType()));
@@ -977,15 +1032,6 @@ public final class MpvHlsProxy extends NanoHTTPD {
         return value.endsWith("\r") ? value.substring(0, value.length() - 1) : value;
     }
 
-    private static boolean isPlaylistUrl(String url, @Nullable MediaType type) {
-        String mime = type == null ? "" : type.toString().toLowerCase(Locale.US);
-        if (mime.contains("mpegurl") || mime.contains("m3u8")) return true;
-        String lower = url == null ? "" : url.toLowerCase(Locale.US);
-        int query = lower.indexOf('?');
-        if (query >= 0) lower = lower.substring(0, query);
-        return lower.endsWith(".m3u8") || lower.endsWith(".m3u");
-    }
-
     private static boolean looksLikePlaylist(String text) {
         if (TextUtils.isEmpty(text)) return false;
         String value = text.trim();
@@ -1148,7 +1194,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
     private record Session(String url, Map<String, String> headers, long createdAtMs) {
     }
 
-    private record Target(int sessionId, String url, long createdAtMs, boolean cacheable) {
+    private record Target(int sessionId, String url, long createdAtMs, boolean cacheable, HlsPlaylistRewriter.UriRole role) {
     }
 
     private record Segment(String url, double durationSeconds, double startSeconds, boolean byteRange) {

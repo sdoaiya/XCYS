@@ -115,7 +115,6 @@ public class PlayerSetting {
         int value = Math.min(Math.max(render, RENDER_SURFACE), RENDER_TEXTURE);
         Prefers.put("render", value);
         if (isTunnel() && value == RENDER_TEXTURE) Prefers.put("tunnel", false);
-        if (isExoEnhanced() && value == RENDER_TEXTURE) Prefers.put("exo_4k_compat", false);
     }
 
     public static int getMpvRender() {

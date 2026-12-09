@@ -32,6 +32,20 @@
             app:backgroundTint="@color/dialog_tonal_button_bg" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/scan"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginEnd="@dimen/spacing_sm"
+            android:minHeight="36dp"
+            android:minWidth="64dp"
+            android:paddingStart="@dimen/spacing_10"
+            android:paddingEnd="@dimen/spacing_10"
+            android:text="@string/web_home_extension_scan"
+            android:textColor="@color/dialog_tonal_button_text"
+            app:backgroundTint="@color/dialog_tonal_button_bg" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/debug"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"

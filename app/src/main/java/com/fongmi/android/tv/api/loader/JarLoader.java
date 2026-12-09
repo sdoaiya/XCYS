@@ -4,6 +4,7 @@ import android.content.Context;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.utils.Download;
+import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.github.catvod.crawler.Spider;
 import com.github.catvod.crawler.SpiderDebug;
@@ -15,8 +16,10 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,6 +34,8 @@ public class JarLoader {
     private final ConcurrentHashMap<String, Method> methods;
     private final ConcurrentHashMap<String, Spider> spiders;
     private final ConcurrentHashMap<String, Object> locks;
+    // clear 与 load/getSpider 并发时的代数计数：构建期间发生过 clear 的产物不落缓存。
+    private volatile long generation;
     private volatile String recent;
 
     public JarLoader() {
@@ -41,14 +46,37 @@ public class JarLoader {
     }
 
     public void clear() {
-        spiders.values().forEach(Spider::destroy);
+        // 注册表同步清空、立即生效；destroy 与 dexopt 清理基于快照异步执行。
+        // 之前的整体异步清理是 fire-and-forget：换源时迟到的 clear-lambda 会销毁刚装好的新 loader、
+        // 删掉新 loader 正在映射的 odex，导致热重载永久失效。
+        generation++;
+        List<Spider> stale = new ArrayList<>(spiders.values());
         loaders.clear();
         methods.clear();
         spiders.clear();
-        locks.clear();
         recent = null;
-        File optRoot = new File(App.get().getCodeCacheDir(), "dexopt");
-        if (optRoot.exists()) for (File child : optRoot.listFiles() == null ? new File[0] : optRoot.listFiles()) Path.clear(child);
+        // per-key 锁不随 clear 失效：清空 locks 会让并发的 load() 拿到新锁对象，同 key 双加载。
+        Task.execute(() -> {
+            for (Spider spider : stale) {
+                try {
+                    spider.destroy();
+                } catch (Throwable e) {
+                    SpiderDebug.log(e);
+                }
+            }
+            try {
+                File optRoot = new File(App.get().getCodeCacheDir(), "dexopt");
+                File[] children = optRoot.exists() ? optRoot.listFiles() : null;
+                if (children == null) return;
+                for (File child : children) {
+                    // 新配置可能已重建同名 key 的 loader：正在使用的 odex 不能删。
+                    if (loaders.containsKey(child.getName())) continue;
+                    Path.clear(child);
+                }
+            } catch (Throwable e) {
+                SpiderDebug.log(e);
+            }
+        });
     }
 
     public void setRecent(String recent) {
@@ -175,22 +203,30 @@ public class JarLoader {
     public Spider getSpider(String key, String api, String ext, String jar) {
         String jaKey = Util.md5(jar);
         String spKey = jaKey + key;
-        return spiders.computeIfAbsent(spKey, k -> {
-            try {
-                return SpiderJarCompatibility.call(() -> {
-                    parseJar(jaKey, jar);
-                    DexClassLoader loader = loaders.get(jaKey);
-                    if (loader == null) return new SpiderNull();
-                    Spider spider = (Spider) loader.loadClass("com.github.catvod.spider." + api.split("csp_")[1]).newInstance();
-                    spider.siteKey = key;
-                    spider.init(App.get(), ext);
-                    return spider;
-                });
-            } catch (Throwable e) {
-                SpiderDebug.log(e);
-                return new SpiderNull();
-            }
-        });
+        Spider cached = spiders.get(spKey);
+        if (cached != null) return cached;
+        long gen = generation;
+        Spider spider;
+        try {
+            spider = SpiderJarCompatibility.call(() -> {
+                parseJar(jaKey, jar);
+                DexClassLoader loader = loaders.get(jaKey);
+                if (loader == null) return new SpiderNull();
+                Spider created = (Spider) loader.loadClass("com.github.catvod.spider." + api.split("csp_")[1]).newInstance();
+                created.siteKey = key;
+                created.init(App.get(), ext);
+                return created;
+            });
+        } catch (Throwable e) {
+            // 失败不缓存：瞬时下载/类缺失可重试，缓存 SpiderNull 会让站点整会话报废。
+            SpiderDebug.log(e);
+            return new SpiderNull();
+        }
+        if (spider == null) return null;
+        // 构建期间发生过 clear：产物可能基于旧 loader，先不缓存，下次调用用新状态重建。
+        if (gen != generation) return spider;
+        spiders.putIfAbsent(spKey, spider);
+        return spider;
     }
 
     private DexClassLoader requireRecentLoader() {

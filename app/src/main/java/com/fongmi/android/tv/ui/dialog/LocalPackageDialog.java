@@ -53,10 +53,9 @@ public class LocalPackageDialog extends BaseAlertDialog {
     private DialogLocalPackageBinding binding;
     private Runnable callback;
     private boolean busy;
-    private boolean testing;
-    private int testDone;
-    private int testTotal;
     private boolean pendingSnapshot;
+    private String snapshotUrl;
+    private boolean snapshotWasLocal;
 
     public static void show(Fragment fragment, Runnable callback) {
         show(fragment.requireActivity(), callback);
@@ -119,7 +118,11 @@ public class LocalPackageDialog extends BaseAlertDialog {
     public void onDismiss(@NonNull DialogInterface dialog) {
         if (pendingSnapshot) {
             pendingSnapshot = false;
-            LocalPackageManager.setSnapshotListener(null, null);
+            // 对话框关闭后快照仍可能完成：监听不能直接撤销，否则"临时切在线"没人恢复，
+            // 配置会被静默留在在线模式。改为注册一个不触碰 UI 的收尾监听。
+            String url = snapshotUrl;
+            boolean wasLocal = snapshotWasLocal;
+            LocalPackageManager.setSnapshotListener(url, ok -> restoreMode(url, wasLocal));
         }
         if (callback != null) callback.run();
         super.onDismiss(dialog);
@@ -130,6 +133,7 @@ public class LocalPackageDialog extends BaseAlertDialog {
         boolean has = LocalPackageManager.exists(url);
         LocalPackageManager.Manifest manifest = LocalPackageManager.info(url);
         binding.summary.setText(summary(has));
+        Object resume = rowTagOf(currentFocusRow());
         binding.content.removeAllViews();
         binding.content.addView(sectionTitle(R.string.local_pkg_state));
         binding.content.addView(entryRow(getString(R.string.local_pkg_state), has && manifest != null && manifest.time > 0 ? getString(R.string.local_pkg_generated, time(manifest.time)) : getString(R.string.local_pkg_none), 0, false, null));
@@ -155,6 +159,29 @@ public class LocalPackageDialog extends BaseAlertDialog {
         binding.content.addView(entryRow(getString(R.string.local_pkg_update), getString(R.string.local_pkg_update_desc), R.string.local_pkg_update, false, busy || !has ? null : view -> update()));
         binding.content.addView(sourceTestRow(has, manifest));
         binding.content.addView(entryRow(getString(R.string.local_pkg_delete), getString(R.string.local_pkg_delete_desc), R.string.local_pkg_delete, true, busy || !has ? null : view -> delete()));
+        restoreFocus(binding.content, resume);
+    }
+
+    /** TV 端 render() 全量重建行后，按行 tag 恢复焦点，避免方向键导航被进度刷新打断。 */
+    private View currentFocusRow() {
+        try {
+            if (getDialog() != null && getDialog().getCurrentFocus() != null) return getDialog().getCurrentFocus();
+        } catch (Exception ignored) {
+        }
+        return binding.content.findFocus();
+    }
+
+    private static Object rowTagOf(View focus) {
+        for (View p = focus; p != null; p = p.getParent() instanceof View ? (View) p.getParent() : null) {
+            if (p.getTag() instanceof String) return p.getTag();
+        }
+        return null;
+    }
+
+    private static void restoreFocus(ViewGroup container, Object tag) {
+        if (tag == null) return;
+        View target = container.findViewWithTag(tag);
+        if (target != null) target.requestFocus();
     }
 
     private String summary(boolean has) {
@@ -196,6 +223,8 @@ public class LocalPackageDialog extends BaseAlertDialog {
         // 完成后恢复原模式。这正是“本地包坏了要切回在线源重新生成”痛点的修复。
         boolean wasLocal = LocalPackageManager.isLocalMode(url);
         if (wasLocal) LocalPackageManager.setLocalMode(url, false);
+        snapshotUrl = url;
+        snapshotWasLocal = wasLocal;
         pendingSnapshot = true;
         // 快照是异步后台任务：必须等它真正落地（或失败）再提示，load 成功只代表配置拉取成功。
         LocalPackageManager.setSnapshotListener(url, ok -> {
@@ -368,41 +397,13 @@ public class LocalPackageDialog extends BaseAlertDialog {
     private void test() {
         if (busy) return;
         String url = activeUrl();
-        LocalPackageManager.Manifest testedManifest = LocalPackageManager.info(url);
-        if (testedManifest == null) return;
-        String testedJsonMd5 = testedManifest.jsonMd5;
         List<Site> sites = LocalPackageManager.filterSitesForPackage(url, VodConfig.get().getSites());
         if (sites.isEmpty()) {
             Notify.show(R.string.local_pkg_test_no_sources);
             return;
         }
-        busy = true;
-        testing = true;
-        testDone = 0;
-        testTotal = sites.size();
-        render();
-        SourceTester.test(sites, new SourceTester.Listener() {
-            @Override
-            public void onProgress(int done, int total, String name, boolean ok, String error) {
-                testDone = done;
-                testTotal = total;
-                refresh();
-            }
-
-            @Override
-            public void onComplete(int okCount, int total, List<LocalPackageManager.Manifest.Item> items) {
-                boolean saved = LocalPackageManager.recordTest(url, testedJsonMd5, items);
-                // 测完即剔：失效源从当前包移除（不永久屏蔽，线上更新后会回归复测）
-                int pruned = saved ? LocalPackageManager.pruneFailedSites(url, items) : 0;
-                busy = false;
-                testing = false;
-                // The probe can finish after the dialog was dismissed; resolve text through
-                // application resources instead of Fragment.getString() on a detached Fragment.
-                Notify.show(saved ? ResUtil.getString(R.string.local_pkg_test_done_pruned, okCount, total, pruned) : ResUtil.getString(R.string.local_pkg_test_save_failed));
-                refresh();
-                if (pruned > 0 && LocalPackageManager.isLocalMode(url)) reload();
-            }
-        });
+        // 测源只保留一个入口：包内范围由源体检页承担，体检完成后写回 manifest 并剔除失效源。
+        SourceHealthDialog.showLocal(requireActivity(), url, this::refresh);
     }
 
     private void showSources() {
@@ -424,15 +425,23 @@ public class LocalPackageDialog extends BaseAlertDialog {
     }
 
     private void renderSourceRows(String url, LinearLayoutCompat rows, AlertDialog dialog) {
+        Object resume = null;
+        try {
+            if (dialog.getCurrentFocus() != null) resume = rowTagOf(dialog.getCurrentFocus());
+        } catch (Exception ignored) {
+        }
         rows.removeAllViews();
         LocalPackageManager.Manifest manifest = LocalPackageManager.info(url);
         if (manifest == null || manifest.testTime == 0 || manifest.sites == null || manifest.sites.isEmpty()) {
             rows.addView(text(getString(R.string.local_pkg_untested), 14, color(R.color.dialog_dark_on_surface_variant), false));
             return;
         }
-        for (LocalPackageManager.Manifest.Item item : manifest.sites) {
+        for (int index = 0; index < manifest.sites.size(); index++) {
+            LocalPackageManager.Manifest.Item item = manifest.sites.get(index);
             if (item == null) continue;
             LinearLayoutCompat row = rowRoot();
+            // 行 tag 带序号：同名站点不会恢复到错误行，重建顺序稳定所以序号可作焦点锚点。
+            row.setTag("src:" + index + ":" + item.name);
             LinearLayoutCompat heading = header(row);
             heading.addView(text(item.name, 14, color(item.ok ? R.color.dialog_dark_primary : R.color.download_error), true), new LinearLayoutCompat.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             String details = getString(item.ok ? R.string.local_pkg_source_available : R.string.local_pkg_source_failed)
@@ -464,11 +473,14 @@ public class LocalPackageDialog extends BaseAlertDialog {
             }
             rows.addView(row);
         }
+        restoreFocus(rows, resume);
     }
 
     private View sourceTestRow(boolean has, LocalPackageManager.Manifest manifest) {
         LinearLayoutCompat root = rowRoot();
         boolean hasResult = manifest != null && manifest.testTime > 0;
+        // 补上行 tag：测试进度刷新触发 render 全量重建时，焦点停在本行才能被恢复（与 entryRow 同机制）。
+        root.setTag(getString(R.string.local_pkg_test));
         root.setFocusable(true);
         root.setClickable(hasResult && !busy);
         if (hasResult && !busy) root.setOnClickListener(view -> showSources());
@@ -479,8 +491,7 @@ public class LocalPackageDialog extends BaseAlertDialog {
         test.setOnClickListener(view -> test());
         heading.addView(test, new LinearLayoutCompat.LayoutParams(dp(92), dp(36)));
         String detail;
-        if (testing) detail = getString(R.string.local_pkg_test_progress, testDone, testTotal);
-        else if (hasResult) detail = getString(R.string.local_pkg_test_result, manifest.okCount, manifest.totalCount);
+        if (hasResult) detail = getString(R.string.local_pkg_test_result, manifest.okCount, manifest.totalCount);
         else detail = getString(R.string.local_pkg_test_desc);
         addDetail(root, detail);
         return root;
@@ -583,6 +594,7 @@ public class LocalPackageDialog extends BaseAlertDialog {
 
     private View entryRow(String title, String detail, int actionText, boolean danger, View.OnClickListener listener) {
         LinearLayoutCompat root = rowRoot();
+        root.setTag(title);
         root.setFocusable(true);
         root.setClickable(true);
         root.setOnClickListener(listener);

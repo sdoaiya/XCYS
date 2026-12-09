@@ -549,7 +549,8 @@ public class LoginStateSync {
         for (String path : learnedPaths()) {
             try {
                 collect(fileForPath(path), path, result, false);
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                SpiderDebug.log("sync", "selected entry collect failed path=%s error=%s", path, e);
             }
         }
         return dedupe(result);
@@ -561,7 +562,8 @@ public class LoginStateSync {
         for (String path : externalLearningPaths()) {
             try {
                 collect(fileForPath(path), path, result, true);
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                SpiderDebug.log("sync", "snapshot entry collect failed path=%s error=%s", path, e);
             }
         }
         return dedupe(result);
@@ -583,7 +585,8 @@ public class LoginStateSync {
             }
             if (!current.isFile() || !isSafePath(path)) return;
             result.add(new Entry(path, current.length(), current.lastModified()));
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            SpiderDebug.log("sync", "collect skipped path=%s error=%s", path, e);
         }
     }
 
@@ -644,7 +647,8 @@ public class LoginStateSync {
                 String name = parser.getAttributeValue(null, "name");
                 if (!TextUtils.isEmpty(name) && keyLooksLikeLogin(name)) result.add(name);
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            SpiderDebug.log("sync", "shared prefs login key scan failed file=%s error=%s", file.getName(), e);
         }
         return result.size() > 8 ? result.subList(0, 8) : result;
     }

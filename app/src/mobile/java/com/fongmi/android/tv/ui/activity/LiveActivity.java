@@ -87,44 +87,14 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-public class LiveActivity extends PlaybackActivity implements CustomKeyDown.Listener, TrackDialog.Listener, Biometric.Callback, PassListener, ConfigListener, LiveListener, GroupAdapter.OnClickListener, ChannelAdapter.OnClickListener, EpgDataAdapter.OnClickListener, CastDialog.Listener, InfoDialog.Listener {
+public class LiveActivity extends BaseLiveActivity implements CustomKeyDown.Listener, TrackDialog.Listener, Biometric.Callback, PassListener, ConfigListener, LiveListener, GroupAdapter.OnClickListener, ChannelAdapter.OnClickListener, EpgDataAdapter.OnClickListener, CastDialog.Listener, InfoDialog.Listener {
 
-    private ActivityLiveBinding mBinding;
-    private PlayerOsdController mOsd;
-    private ChannelAdapter mChannelAdapter;
-    private EpgDataAdapter mEpgDataAdapter;
-    private Observer<Result> mObserveUrl;
-    private GroupAdapter mGroupAdapter;
-    private Observer<Epg> mObserveEpg;
-    private LiveViewModel mViewModel;
     private CustomKeyDown mKeyDown;
-    private List<Group> mHides;
-    private String mPlaybackKey;
-    private Channel mChannel;
-    private Group mGroup;
-    private Runnable mR1;
-    private Runnable mR2;
-    private Runnable mR3;
     private boolean rotate;
-    private int count;
-    private int failedLineStart = -1;
-    private boolean retriedDynamicUrl;
     private PiP mPiP;
 
     public static void start(Context context) {
         context.startActivity(new Intent(context, LiveActivity.class).putExtra("empty", LiveConfig.isEmpty()));
-    }
-
-    private boolean isEmpty() {
-        return getIntent().getBooleanExtra("empty", true);
-    }
-
-    private Group getKeep() {
-        return mGroupAdapter.get(0);
-    }
-
-    private Live getHome() {
-        return LiveConfig.get().getHome();
     }
 
     @Override
@@ -132,6 +102,14 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         return false;
     }
 
+
+    protected void checkNext() {
+        int current = mChannel.getData(mViewModel.getZoneId()).getInRange();
+        int position = mChannel.getData(mViewModel.getZoneId()).getSelected() + 1;
+        boolean hasNext = position <= current && position > 0;
+        if (hasNext) onItemClick(mChannel.getData(mViewModel.getZoneId()).getList().get(position));
+        else fetch();
+    }
     @Override
     protected ViewBinding getBinding() {
         return mBinding = ActivityLiveBinding.inflate(getLayoutInflater());
@@ -226,7 +204,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         mBinding.video.setOnTouchListener((view, event) -> mKeyDown.onTouchEvent(event));
     }
 
-    private void setRecyclerView() {
+    protected void setRecyclerView() {
         mBinding.group.setItemAnimator(null);
         mBinding.channel.setItemAnimator(null);
         mBinding.epgData.setItemAnimator(null);
@@ -236,7 +214,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         mEpgDataAdapter.setOnLongClickListener(item -> showLiveProgram());
     }
 
-    private void setVideoView() {
+    protected void setVideoView() {
         setScale(LiveSetting.getScale());
         mBinding.control.action.invert.setSelected(LiveSetting.isInvert());
         mBinding.control.action.across.setSelected(LiveSetting.isAcross());
@@ -244,17 +222,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         mBinding.video.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> mPiP.update(this, view));
     }
 
-    private void setDecode() {
-        mBinding.control.action.decode.setText(player().getDecodeText());
-    }
-
-    private void setScale(int scale) {
-        LiveSetting.putScale(scale);
-        mBinding.exo.setResizeMode(scale);
-        mBinding.control.action.scale.setText(ResUtil.getStringArray(R.array.select_scale)[scale]);
-    }
-
-    private void setViewModel() {
+    protected void setViewModel() {
         mViewModel = new ViewModelProvider(this).get(LiveViewModel.class);
         mViewModel.url().observe(this, mObserveUrl);
         mViewModel.xml().observe(this, this::setEpg);
@@ -266,15 +234,28 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         });
     }
 
-    private void checkLive() {
-        if (isEmpty()) {
-            LiveConfig.get().init().load(getCallback());
-        } else {
-            getLive();
-        }
+    protected Callback getCallback(Config config) {
+        return new Callback() {
+            @Override
+            public void start() {
+                showProgress();
+            }
+
+            @Override
+            public void success() {
+                setLive(getHome());
+            }
+
+            @Override
+            public void error(String msg) {
+                LiveConfig.load(config, new Callback());
+                Notify.show(msg);
+                hideProgress();
+            }
+        };
     }
 
-    private Callback getCallback() {
+    protected Callback getCallback() {
         return new Callback() {
             @Override
             public void success() {
@@ -289,14 +270,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         };
     }
 
-    private void getLive() {
-        mBinding.control.action.home.setText(LiveConfig.isOnly() ? getString(R.string.live_refresh) : getHome().getName());
-        LiveEpgSetting.apply(getHome());
-        mViewModel.parse(getHome());
-        showProgress();
-    }
-
-    private void setGroup(Live live) {
+    protected void setGroup(Live live) {
         if (live.getGroups().stream().noneMatch(group -> !group.getChannel().isEmpty())) {
             showError(getString(R.string.live_no_channels));
             return;
@@ -340,7 +314,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         view.setLayoutParams(params);
     }
 
-    private void setPosition(int[] position) {
+    protected void setPosition(int[] position) {
         if (position[0] == -1) return;
         int size = mGroupAdapter.getItemCount();
         if (size == 1 || position[0] >= size) return;
@@ -350,7 +324,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         onItemClick(mGroup.current());
     }
 
-    private void setPosition() {
+    protected void setPosition() {
         if (mChannel == null) return;
         mGroup = mChannel.getGroup();
         int position = mGroupAdapter.indexOf(mGroup);
@@ -388,75 +362,12 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         setRequestedOrientation(ResUtil.isLand(this) ? ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
     }
 
-    private void checkPlay() {
-        if (player().isPlaying()) onPaused();
-        else onPlay();
-    }
-
-    private void onTrack(View view) {
-        TrackDialog.create().type(Integer.parseInt(view.getTag().toString())).player(player()).show(this);
-        hideControl();
-    }
-
-    private void onHome() {
+    protected void onHome() {
         if (LiveConfig.isOnly()) setLive(getHome());
         else LiveDialog.show(this);
         hideControl();
     }
 
-
-    private boolean onLiveEpg() {
-        EditText input = new EditText(this);
-        input.setSingleLine(true);
-        input.setHint(R.string.live_epg_hint);
-        input.setText(LiveEpgSetting.getUrl());
-        input.setSelection(input.length());
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.live_epg_select)
-                .setView(input)
-                .setNeutralButton(R.string.live_epg_history, (dialog, which) -> showLiveEpgHistory())
-                .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.live_epg_apply, (dialog, which) -> applyLiveEpg(input.getText().toString()))
-                .show();
-        return true;
-    }
-
-    private void applyLiveEpg(String url) {
-        LiveEpgSetting.putUrl(url);
-        getLive();
-    }
-
-    private void showLiveEpgHistory() {
-        List<String> history = LiveEpgSetting.getHistory();
-        String[] items = new String[history.size() + 1];
-        items[0] = getString(R.string.live_epg_default);
-        for (int i = 0; i < history.size(); i++) items[i + 1] = history.get(i);
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.live_epg_history)
-                .setItems(items, (dialog, which) -> applyLiveEpg(which == 0 ? "" : history.get(which - 1)))
-                .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.live_epg_manage, (dialog, which) -> manageLiveEpgHistory(history))
-                .show();
-    }
-
-    private void manageLiveEpgHistory(List<String> history) {
-        if (history.isEmpty()) return;
-        boolean[] checked = new boolean[history.size()];
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.live_epg_manage)
-                .setMultiChoiceItems(history.toArray(new String[0]), checked, (dialog, which, value) -> checked[which] = value)
-                .setNeutralButton(R.string.live_epg_clear, (dialog, which) -> LiveEpgSetting.clearHistory())
-                .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.live_epg_delete, (dialog, which) -> {
-                    List<String> selected = new ArrayList<>();
-                    for (int i = 0; i < checked.length; i++) if (checked[i]) selected.add(history.get(i));
-                    LiveEpgSetting.removeHistory(selected);
-                }).show();
-    }
-
-    private void onLine() {
-        nextLine(false);
-    }
 
     private boolean onLinePick() {
         if (mChannel == null || mChannel.isOnly()) return true;
@@ -489,7 +400,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         return true;
     }
 
-    private void onScale() {
+    protected void onScale() {
         int index = LiveSetting.getScale();
         String[] array = ResUtil.getStringArray(R.array.select_scale);
         if (mKeyDown.getScale() != 1.0f) mKeyDown.resetScale();
@@ -497,47 +408,42 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         setR1Callback();
     }
 
-    private void onSpeed() {
+    protected void onSpeed() {
         mBinding.control.action.speed.setText(player().addSpeed());
         setR1Callback();
     }
 
-    private boolean onSpeedLong() {
+    protected boolean onSpeedLong() {
         mBinding.control.action.speed.setText(player().toggleSpeed());
         setR1Callback();
         return true;
     }
 
-    private void onConfig() {
-        HistoryDialog.create().live().readOnly().show(this);
-        hideControl();
-    }
-
-    private void onInvert() {
+    protected void onInvert() {
         setR1Callback();
         LiveSetting.putInvert(!LiveSetting.isInvert());
         mBinding.control.action.invert.setSelected(LiveSetting.isInvert());
     }
 
-    private void onAcross() {
+    protected void onAcross() {
         setR1Callback();
         LiveSetting.putAcross(!LiveSetting.isAcross());
         mBinding.control.action.across.setSelected(LiveSetting.isAcross());
     }
 
-    private void onChange() {
+    protected void onChange() {
         setR1Callback();
         LiveSetting.putChange(!LiveSetting.isChange());
         mBinding.control.action.change.setSelected(LiveSetting.isChange());
     }
 
-    private void onDecode() {
+    protected void onDecode() {
         player().toggleDecode();
         setR1Callback();
         setDecode();
     }
 
-    private void onChoose() {
+    protected void onChoose() {
         PlayerHelper.choose(this, player().getUrl(), player().getHeaders(), player().isVod(), player().getPosition(), mBinding.control.title.getText());
         setRedirect(true);
     }
@@ -563,13 +469,13 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         }
     }
 
-    private void hideUI() {
+    protected void hideUI() {
         if (isGone(mBinding.recycler)) return;
         mBinding.recycler.setVisibility(View.GONE);
         setPosition();
     }
 
-    private void showUI() {
+    protected void showUI() {
         if (isVisible(mBinding.recycler) || mGroupAdapter.getItemCount() == 0) return;
         mBinding.recycler.setVisibility(View.VISIBLE);
         mBinding.channel.requestFocus();
@@ -577,7 +483,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         hideEpg();
     }
 
-    private void showEpg(Channel item) {
+    protected void showEpg(Channel item) {
         if (mChannel == null || mChannel.getData(mViewModel.getZoneId()).getList().isEmpty() || mEpgDataAdapter.getItemCount() == 0 || !mChannel.equals(item) || !mChannel.getGroup().equals(mGroup)) return;
         scrollToPosition(mBinding.epgData, item.getData(mViewModel.getZoneId()).getSelected());
         mBinding.epgData.setVisibility(View.VISIBLE);
@@ -585,31 +491,25 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         mBinding.group.setVisibility(View.GONE);
     }
 
-    private void hideEpg() {
+    protected void hideEpg() {
         mBinding.channel.setVisibility(View.VISIBLE);
         mBinding.group.setVisibility(View.VISIBLE);
         mBinding.epgData.setVisibility(View.GONE);
     }
 
-    private void showProgress() {
+    protected void showProgress() {
         mBinding.progress.getRoot().setVisibility(View.VISIBLE);
         App.post(mR2, 0);
         hideError();
     }
 
-    private void hideProgress() {
-        mBinding.progress.getRoot().setVisibility(View.GONE);
-        App.removeCallbacks(mR2);
-        Traffic.reset();
-    }
-
-    private void showError(String text) {
+    protected void showError(String text) {
         mBinding.widget.error.setVisibility(View.VISIBLE);
         mBinding.widget.error.setText(text);
         hideProgress();
     }
 
-    private void hideError() {
+    protected void hideError() {
         mBinding.widget.error.setVisibility(View.GONE);
         mBinding.widget.error.setText("");
     }
@@ -629,13 +529,13 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         hideInfo();
     }
 
-    private void hideControl() {
+    protected void hideControl() {
         if (mOsd != null) mOsd.setControlsVisible(false);
         mBinding.control.getRoot().setVisibility(View.GONE);
         App.removeCallbacks(mR1);
     }
 
-    private void showInfo() {
+    protected void showInfo() {
         mBinding.widget.infoPip.setVisibility(isInPictureInPictureMode() ? View.VISIBLE : View.GONE);
         mBinding.widget.info.setVisibility(isInPictureInPictureMode() ? View.GONE : View.VISIBLE);
         setR3Callback();
@@ -643,48 +543,10 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         setInfo();
     }
 
-    private void hideInfo() {
+    protected void hideInfo() {
         mBinding.widget.infoPip.setVisibility(View.GONE);
         mBinding.widget.info.setVisibility(View.GONE);
         App.removeCallbacks(mR3);
-    }
-
-    private void setTraffic() {
-        Traffic.setSpeed(mBinding.progress.traffic);
-        App.post(mR2, 1000);
-    }
-
-    private void setR1Callback() {
-        App.post(mR1, Constant.INTERVAL_HIDE);
-    }
-
-    private void setR3Callback() {
-        App.post(mR3, Constant.INTERVAL_HIDE);
-    }
-
-    private void onToggle() {
-        if (isVisible(mBinding.control.getRoot())) hideControl();
-        else if (isVisible(mBinding.recycler)) hideUI();
-        else showUI();
-        hideInfo();
-    }
-
-    private void resetPass() {
-        this.count = 0;
-    }
-
-    private void setArtwork() {
-        ImgUtil.load(this, mChannel.getLogo(), new CustomTarget<>() {
-            @Override
-            public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
-                mBinding.exo.setDefaultArtwork(resource);
-            }
-
-            @Override
-            public void onLoadFailed(@Nullable Drawable errorDrawable) {
-                mBinding.exo.setDefaultArtwork(errorDrawable);
-            }
-        });
     }
 
     @Override
@@ -743,21 +605,13 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         Notify.show(EpgReminder.toggle(mChannel.getName(), item));
     }
 
-    private void addKeep(Channel item) {
-        getKeep().add(item);
-        Keep keep = new Keep();
-        keep.setKey(item.getName());
-        keep.setType(1);
-        keep.save();
-    }
-
-    private void delKeep(Channel item) {
+    protected void delKeep(Channel item) {
         if (mGroup.isKeep()) mChannelAdapter.remove(item);
         getKeep().getChannel().remove(item);
         Keep.delete(item.getName());
     }
 
-    private void setInfo() {
+    protected void setInfo() {
         mViewModel.getEpg(mChannel);
         mBinding.widget.play.setText("");
         mBinding.widget.name.setMaxEms(48);
@@ -775,7 +629,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         mBinding.control.action.line.setVisibility(mBinding.widget.line.getVisibility());
     }
 
-    private void setEpg(Epg epg) {
+    protected void setEpg(Epg epg) {
         if (mChannel == null || !mChannel.getTvgId().equals(epg.getKey())) return;
         EpgData data = epg.getEpgData();
         boolean hasTitle = !data.getTitle().isEmpty();
@@ -787,29 +641,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         setMetadata();
     }
 
-    private void setEpg(boolean success) {
-        if (!success && LiveEpgSetting.hasCustomXml()) Notify.show(R.string.live_epg_load_failed);
-        if (mChannel != null && success) mViewModel.getEpg(mChannel);
-    }
-
-    private void fetch(EpgData item) {
-        if (mChannel == null) return;
-        mViewModel.getUrl(mChannel, item);
-        player().clear();
-        player().stop();
-        hideUI();
-    }
-
-    private void fetch() {
-        if (mChannel == null) return;
-        LiveConfig.get().setKeep(mChannel);
-        mViewModel.getUrl(mChannel);
-        player().clear();
-        player().stop();
-        showProgress();
-    }
-
-    private void start(Result result) {
+    protected void start(Result result) {
         mPlaybackKey = result.getRealUrl();
         startPlayer(mPlaybackKey, result, false, getHome().getTimeout(), buildMetadata());
     }
@@ -828,7 +660,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         mBinding.control.size.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    private void resetAdapter() {
+    protected void resetAdapter() {
         mBinding.control.action.line.setVisibility(View.GONE);
         mBinding.control.title.setText("");
         mBinding.control.size.setText("");
@@ -937,27 +769,6 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         LiveConfig.load(config, getCallback(current));
     }
 
-    private Callback getCallback(Config config) {
-        return new Callback() {
-            @Override
-            public void start() {
-                showProgress();
-            }
-
-            @Override
-            public void success() {
-                setLive(getHome());
-            }
-
-            @Override
-            public void error(String msg) {
-                LiveConfig.load(config, new Callback());
-                Notify.show(msg);
-                hideProgress();
-            }
-        };
-    }
-
     @Override
     public void setLive(Live item) {
         if (item.isSelected()) item.getGroups().clear();
@@ -980,7 +791,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         unlock(null);
     }
 
-    private void unlock(String pass) {
+    protected void unlock(String pass) {
         boolean first = true;
         Iterator<Group> iterator = mHides.iterator();
         while (iterator.hasNext()) {
@@ -1001,52 +812,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         }
     }
 
-    private void checkEnded() {
-        if (player().isLive()) {
-            checkNext();
-        } else {
-            nextChannel();
-        }
-    }
-
-    private void setTrackVisible() {
-        mBinding.control.action.text.setVisibility(player().haveTrack(C.TRACK_TYPE_TEXT) || player().isVod() ? View.VISIBLE : View.GONE);
-        mBinding.control.action.audio.setVisibility(player().haveTrack(C.TRACK_TYPE_AUDIO) ? View.VISIBLE : View.GONE);
-        mBinding.control.action.video.setVisibility(player().haveTrack(C.TRACK_TYPE_VIDEO) ? View.VISIBLE : View.GONE);
-        mBinding.control.action.speed.setVisibility(player().isVod() ? View.VISIBLE : View.GONE);
-    }
-
-    private MediaMetadata buildMetadata() {
-        String artist = mBinding.widget.play.getText().toString();
-        return PlayerManager.buildMetadata(mChannel.getShow(), artist, mChannel.getLogo());
-    }
-
-    private void setMetadata() {
-        player().setMetadata(buildMetadata());
-    }
-
-    private void startFlow() {
-        if (!LiveSetting.isChange() || mChannel == null || mChannel.getUrls().isEmpty()) return;
-        if (!retriedDynamicUrl) {
-            retriedDynamicUrl = true;
-            if (failedLineStart < 0) failedLineStart = mChannel.getIndex();
-            fetch();
-            return;
-        }
-        int next = (mChannel.getIndex() + 1) % mChannel.getUrls().size();
-        if (next == failedLineStart) {
-            failedLineStart = -1;
-            retriedDynamicUrl = false;
-            Notify.show(R.string.live_load_failed);
-            return;
-        }
-        mChannel.setIndex(next);
-        retriedDynamicUrl = false;
-        showInfo();
-        fetch();
-    }
-
-    private boolean prevGroup() {
+    protected boolean prevGroup() {
         int position = mGroupAdapter.getPosition() - 1;
         if (position < 0) position = mGroupAdapter.getItemCount() - 1;
         if (mGroup.equals(mGroupAdapter.get(position))) return false;
@@ -1058,7 +824,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         return true;
     }
 
-    private boolean nextGroup() {
+    protected boolean nextGroup() {
         int position = mGroupAdapter.getPosition() + 1;
         if (position > mGroupAdapter.getItemCount() - 1) position = 0;
         if (mGroup.equals(mGroupAdapter.get(position))) return false;
@@ -1070,7 +836,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         return true;
     }
 
-    private void prevChannel() {
+    protected void prevChannel() {
         if (mGroup == null) return;
         int position = mGroup.getPosition() - 1;
         boolean limit = position < 0;
@@ -1079,39 +845,13 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         if (!mGroup.isEmpty()) onItemClick(mGroup.current());
     }
 
-    private void nextChannel() {
+    protected void nextChannel() {
         if (mGroup == null) return;
         int position = mGroup.getPosition() + 1;
         boolean limit = position > mChannelAdapter.getItemCount() - 1;
         if (LiveSetting.isAcross() && limit) nextGroup();
         else mGroup.setPosition(limit ? 0 : position);
         if (!mGroup.isEmpty()) onItemClick(mGroup.current());
-    }
-
-    private void checkNext() {
-        int current = mChannel.getData(mViewModel.getZoneId()).getInRange();
-        int position = mChannel.getData(mViewModel.getZoneId()).getSelected() + 1;
-        boolean hasNext = position <= current && position > 0;
-        if (hasNext) onItemClick(mChannel.getData(mViewModel.getZoneId()).getList().get(position));
-        else fetch();
-    }
-
-    private void nextLine(boolean show) {
-        if (mChannel == null || mChannel.isOnly()) return;
-        failedLineStart = -1;
-        retriedDynamicUrl = false;
-        mChannel.switchLine(true);
-        if (show) showInfo();
-        else setInfo();
-        fetch();
-    }
-
-    private void onPaused() {
-        controller().pause();
-    }
-
-    private void onPlay() {
-        controller().play();
     }
 
     public boolean isRotate() {

@@ -27,6 +27,7 @@ import com.github.catvod.utils.Util;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -87,6 +88,9 @@ public class SiteApi {
             List<Vod> list = Result.fromJson(video).getList();
             if (!list.isEmpty()) result.setList(list);
             setTypes(site, result);
+            // A blank home page is the user-visible symptom of a spider that answered
+            // nothing; without this line the log only shows the empty payload.
+            if (result.getTypes().isEmpty() && result.getList().isEmpty()) SpiderDebug.log("home", "empty response key=%s msg=%s len=%d", site.getKey(), result.getMsg(), home == null ? 0 : home.length());
             return FamilyFilter.apply(result);
         } else if (site.getType() == 4) {
             ArrayMap<String, String> params = new ArrayMap<>();
@@ -111,7 +115,7 @@ public class SiteApi {
     @NonNull
     public static Result categoryContent(@NonNull String key, @NonNull String tid, @NonNull String page, boolean filter, @NonNull HashMap<String, String> extend) throws Exception {
         SpiderDebug.log("category", "key=%s,tid=%s,page=%s,filter=%s,extend=%s", key, tid, page, filter, extend);
-        Site site = VodConfig.get().getSite(key);
+        Site site = resolveSite(key);
         if (isSpider(site)) {
             String categoryContent = SpiderJarCompatibility.call(() -> site.recent().spider().categoryContent(tid, page, filter, extend));
             SpiderDebug.log("category", categoryContent);
@@ -161,20 +165,86 @@ public class SiteApi {
         }
     }
 
+    private static final int PLAYER_CACHE_MAX = 200;
+    private static final long PLAYER_CACHE_TTL_MS = 3 * 60 * 1000L;
+
+    private static final class CachedPlayer {
+
+        final String json;
+        final long at;
+
+        CachedPlayer(String json, long at) {
+            this.json = json;
+            this.at = at;
+        }
+    }
+
+    private static final Map<String, CachedPlayer> PLAYER_CACHE = Collections.synchronizedMap(new LinkedHashMap<String, CachedPlayer>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, CachedPlayer> eldest) {
+            return size() > PLAYER_CACHE_MAX;
+        }
+    });
+
+    private static String playerCacheKey(String key, String flag, String id) {
+        return key + "|" + flag + "|" + id;
+    }
+
+    /** Replays the spider answer for this episode, or returns null when there is nothing usable. */
+    private static Result takeCachedPlayer(String key, String flag, String id) {
+        String cacheKey = playerCacheKey(key, flag, id);
+        CachedPlayer cached = PLAYER_CACHE.get(cacheKey);
+        if (cached == null) return null;
+        if (System.currentTimeMillis() - cached.at >= PLAYER_CACHE_TTL_MS) {
+            PLAYER_CACHE.remove(cacheKey);
+            return null;
+        }
+        Result result = Result.fromJson(cached.json);
+        if (result.hasMsg() || TextUtils.isEmpty(result.getRealUrl())) {
+            PLAYER_CACHE.remove(cacheKey);
+            return null;
+        }
+        SpiderDebug.log("player", "cache hit key=%s,flag=%s,id=%s", key, flag, id);
+        return result;
+    }
+
+    /** Stores the spider answer before {@code Source#fetch} turns it into a session-bound address. */
+    private static void putCachedPlayer(String key, String flag, String id, Result result) {
+        if (result.hasMsg() || TextUtils.isEmpty(result.getRealUrl())) return;
+        PLAYER_CACHE.put(playerCacheKey(key, flag, id), new CachedPlayer(result.toString(), System.currentTimeMillis()));
+    }
+
     @NonNull
     public static Result playerContent(@NonNull String key, @NonNull String flag, @NonNull String id) throws Exception {
         SpiderDebug.log("player", "key=%s,flag=%s,id=%s", key, flag, id);
         if (WebHomeInlineVodStore.KEY.equals(key)) return WebHomeInlineVodStore.player(flag, id);
         Site site = resolveSite(key);
+        // Stop the running extractor before anything else, as the uncached path always did: a cache
+        // hit must not leave the previous episode's extractor alive.
         Source.get().stop();
+        Result cached = takeCachedPlayer(key, flag, id);
+        if (cached != null) {
+            // The cache stops before Source#fetch, so the playable address is rebuilt per call:
+            // JianPian / Force / TVBus answer with a loopback URL that only lives as long as the
+            // local session which produced it.
+            try {
+                cached.setUrl(Source.get().fetch(cached));
+                return cached;
+            } catch (Exception e) {
+                // The replay no longer resolves: drop it and parse again rather than fail playback.
+                PLAYER_CACHE.remove(playerCacheKey(key, flag, id));
+                SpiderDebug.log("player", "cache fetch failed key=%s,flag=%s,id=%s", key, flag, id);
+            }
+        }
         if (site.getType() == 3) {
             String playerContent = SpiderJarCompatibility.call(() -> site.recent().spider().playerContent(flag, id, VodConfig.get().getFlags()));
             SpiderDebug.log("player", "key=%s,flag=%s,id=%s,len=%d", key, flag, id, playerContent == null ? 0 : playerContent.length());
             Result result = Result.fromJson(playerContent);
             if (result.getFlag().isEmpty()) result.setFlag(flag);
-            result.setUrl(Source.get().fetch(result));
             result.setHeader(site.getHeader());
             result.setKey(key);
+            putCachedPlayer(key, flag, id, result);
+            result.setUrl(Source.get().fetch(result));
             return result;
         } else if (site.getType() == 4) {
             ArrayMap<String, String> params = new ArrayMap<>();
@@ -184,8 +254,9 @@ public class SiteApi {
             SpiderDebug.log("player", "key=%s,flag=%s,id=%s,len=%d", key, flag, id, playerContent == null ? 0 : playerContent.length());
             Result result = Result.fromJson(playerContent);
             if (result.getFlag().isEmpty()) result.setFlag(flag);
-            result.setUrl(Source.get().fetch(result));
             result.setHeader(site.getHeader());
+            putCachedPlayer(key, flag, id, result);
+            result.setUrl(Source.get().fetch(result));
             return result;
         } else if (site.isEmpty() && "push_agent".equals(key)) {
             Result result = new Result();
@@ -212,7 +283,7 @@ public class SiteApi {
     @NonNull
     public static Result downloadContent(@NonNull String key, @NonNull String flag, @NonNull String id) throws Exception {
         if (WebHomeInlineVodStore.KEY.equals(key)) return WebHomeInlineVodStore.player(flag, id);
-        Site site = VodConfig.get().getSite(key);
+        Site site = resolveSite(key);
         Result result;
         if (site.getType() == 3) {
             result = Result.fromJson(SpiderJarCompatibility.call(() -> site.recent().spider().playerContent(flag, id, VodConfig.get().getFlags())));
@@ -303,7 +374,7 @@ public class SiteApi {
 
     @NonNull
     public static Result action(@NonNull String key, @NonNull String action) throws Exception {
-        Site site = VodConfig.get().getSite(key);
+        Site site = resolveSite(key);
         SpiderDebug.log("action", "key=%s,action=%s", key, action);
         if (site.getType() == 3) return Result.fromJson(SpiderJarCompatibility.call(() -> site.recent().spider().action(action)));
         if (site.getType() == 4) return Result.fromJson(OkHttp.string(action));

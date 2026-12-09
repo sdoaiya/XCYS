@@ -55,6 +55,16 @@
             android:src="@drawable/ic_danmaku_setting" />
 
         <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/block"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:layout_marginStart="@dimen/spacing_md"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/danmaku_block"
+            android:scaleType="center"
+            android:src="@drawable/ic_block" />
+
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/show"
             android:layout_width="@dimen/touch_target"
             android:layout_height="@dimen/touch_target"

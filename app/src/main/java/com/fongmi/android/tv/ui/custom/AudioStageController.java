@@ -72,6 +72,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.ArrayList;
+import java.util.concurrent.TimeUnit;
 import java.util.List;
 import java.util.Objects;
 
@@ -180,6 +181,8 @@ public class AudioStageController implements LyricsController.Listener {
 
     public void onStateChanged(int state) {
         if (state == Player.STATE_READY) {
+            // 新曲就绪即复位结算弹窗标记：否则一场会话只有第一首结束会弹结算，之后每首都被拦截。
+            karaokeResultShown = false;
             refreshLyricsNow();
         } else if (state == Player.STATE_ENDED || state == Player.STATE_IDLE) {
             updateLyrics(false);
@@ -665,7 +668,7 @@ public class AudioStageController implements LyricsController.Listener {
         }
         Task.execute(() -> {
             try {
-                Result result = SiteApi.searchContent(site, keyword, false, "1");
+                Result result = Task.call(() -> SiteApi.searchContent(site, keyword, false, "1"), 30, TimeUnit.SECONDS);
                 List<Vod> items = result.getList();
                 items.removeIf(item -> TextUtils.isEmpty(item.getId()));
                 App.post(() -> showQueueSearchResults(seq, items));
@@ -700,7 +703,7 @@ public class AudioStageController implements LyricsController.Listener {
         Task.execute(() -> {
             try {
                 String key = TextUtils.isEmpty(item.getSiteKey()) ? host.getSiteKey() : item.getSiteKey();
-                Vod vod = SiteApi.detailContent(key, item.getId()).getVod();
+                Vod vod = Task.call(() -> SiteApi.detailContent(key, item.getId()), 30, TimeUnit.SECONDS).getVod();
                 App.post(() -> appendQueueVod(seq, vod));
             } catch (Exception e) {
                 App.post(() -> {

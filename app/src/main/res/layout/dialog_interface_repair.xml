@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.appcompat.widget.LinearLayoutCompat xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/shape_shell_proxy_dialog_dark"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/spacing_20"
+    android:paddingTop="@dimen/spacing_md"
+    android:paddingEnd="@dimen/spacing_20"
+    android:paddingBottom="@dimen/spacing_12">
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/repair_title"
+        android:textAppearance="@style/TextAppearance.WebTV.Display"
+        android:textColor="@color/dialog_dark_on_surface"
+        android:textStyle="bold" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="@string/repair_summary"
+        android:textAppearance="@style/TextAppearance.WebTV.Caption"
+        android:textColor="@color/dialog_dark_on_surface_variant" />
+
+    <com.fongmi.android.tv.ui.custom.CustomNestedScrollView
+        android:id="@+id/contentScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_10"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:scrollbars="none"
+        app:maxHeight="480dp">
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:id="@+id/content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+    </com.fongmi.android.tv.ui.custom.CustomNestedScrollView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/negative"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_12"
+        android:text="@string/dialog_negative" />
+
+</androidx.appcompat.widget.LinearLayoutCompat>

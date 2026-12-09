@@ -35,6 +35,7 @@ import com.fongmi.android.tv.ui.dialog.LoginStateLearnDialog;
 import com.fongmi.android.tv.ui.dialog.OneKeySyncDialog;
 import com.fongmi.android.tv.ui.dialog.LocalPackageDialog;
 import com.fongmi.android.tv.ui.dialog.SiteHealthDialog;
+import com.fongmi.android.tv.ui.dialog.SourceHealthDialog;
 import com.fongmi.android.tv.ui.dialog.ConfigDialog;
 import com.fongmi.android.tv.ui.dialog.DohDialog;
 import com.fongmi.android.tv.ui.dialog.HistoryDialog;
@@ -139,6 +140,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.restore.setOnClickListener(this::onRestore);
         mBinding.sync.setOnClickListener(view -> OneKeySyncDialog.create().show(this));
         mBinding.localPkg.setOnClickListener(view -> LocalPackageDialog.show(this, this::setOtherText));
+        mBinding.sourceHealth.setOnClickListener(view -> SourceHealthDialog.show(this));
         mBinding.loginState.setOnClickListener(view -> LoginStateLearnDialog.show(this, this::setOtherText));
         mBinding.siteHealthSort.setOnClickListener(view -> SiteHealthDialog.show(this, this::setOtherText));
         mBinding.siteHealthSort.setOnLongClickListener(this::clearSiteHealth);
@@ -251,9 +253,10 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
     private void onChooseSource() {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.local_pkg_choose_title)
-                .setItems(new CharSequence[]{getString(R.string.local_pkg_mode_local), getString(R.string.local_pkg_mode_online), getString(R.string.local_pkg_choose_edit)}, (dialog, which) -> {
+                .setItems(new CharSequence[]{getString(R.string.local_pkg_mode_local), getString(R.string.local_pkg_mode_online), getString(R.string.builtin_source), getString(R.string.local_pkg_choose_edit)}, (dialog, which) -> {
                     if (which == 0) switchLocal();
                     else if (which == 1) switchOnline();
+                    else if (which == 2) switchBuiltin();
                     else ConfigDialog.create().vod().show(this);
                 })
                 .setNegativeButton(R.string.dialog_negative, null)
@@ -282,6 +285,28 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
             @Override
             public void error(String msg) {
                 if (!msg.isEmpty()) Notify.show(msg);
+            }
+        });
+    }
+
+    /** 内置源：应用自带默认接口；失效时直接打开源体检（内含 E接口 换源入口）。 */
+    private void switchBuiltin() {
+        // 切换前不落库：内置地址可能已失效，写库会让它成为「最近使用」，下次冷启动又去请求坏地址。
+        Config config = Config.create(0).url(Config.DEFAULT_VOD_URL).name(getString(R.string.builtin_source));
+        VodConfig.load(config, new Callback() {
+            @Override
+            public void success() {
+                Notify.show(R.string.builtin_source_switched);
+            }
+
+            @Override
+            public void error(String msg) {
+                // 本地包兜底/自动修复都是异步的：等一会儿仍没有站点才提示并打开源体检。
+                App.post(() -> {
+                    if (isFinishing() || isDestroyed() || !VodConfig.get().getSites().isEmpty()) return;
+                    Notify.show(ResUtil.getString(R.string.builtin_source_unavailable, msg));
+                    SourceHealthDialog.show(SettingActivity.this);
+                }, 1500);
             }
         });
     }

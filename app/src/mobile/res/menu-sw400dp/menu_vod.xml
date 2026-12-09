@@ -17,18 +17,21 @@
         app:showAsAction="always" />
 
     <item
-        android:id="@+id/keep"
-        android:icon="@drawable/ic_action_keep"
-        android:title="@string/app_keep"
+        android:id="@+id/history"
+        android:title="@string/app_history"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/follow"
+        android:icon="@drawable/ic_follow"
+        android:title="@string/follow_title"
         app:iconTint="@color/white"
         app:showAsAction="always" />
 
     <item
-        android:id="@+id/history"
-        android:icon="@drawable/ic_action_history"
-        android:title="@string/app_history"
-        app:iconTint="@color/white"
-        app:showAsAction="always" />
+        android:id="@+id/health"
+        android:title="@string/health_title"
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/downloads"

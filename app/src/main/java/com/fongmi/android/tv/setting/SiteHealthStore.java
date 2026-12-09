@@ -123,6 +123,20 @@ public class SiteHealthStore {
         return COLOR_UNKNOWN;
     }
 
+    /** 近期使用画像（无记录返回空串）：全渠道成功/失败计数与最近一次耗时，供源体检页展示。 */
+    public static String describe(Site site) {
+        if (skip(site)) return "";
+        synchronized (SiteHealthStore.class) {
+            Health health = find(site.getKey());
+            if (health == null || health.total() == 0) return "";
+            int ok = health.searchSuccess + health.detailSuccess + health.playSuccess;
+            int fail = health.searchFail + health.detailFail + health.playFail;
+            long cost = health.lastSearchCost > 0 ? health.lastSearchCost : health.lastDetailCost;
+            String text = "✓" + ok + (fail > 0 ? " ✗" + fail : "");
+            return cost > 0 ? text + " · " + cost + "ms" : text;
+        }
+    }
+
     public static void flush() {
         App.removeCallbacks(SAVE);
         Task.execute(SiteHealthStore::saveNow);

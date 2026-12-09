@@ -10,7 +10,6 @@ import com.fongmi.android.tv.api.loader.BaseLoader;
 import com.fongmi.android.tv.api.parser.LiveParser;
 import com.fongmi.android.tv.bean.Channel;
 import com.fongmi.android.tv.bean.Config;
-import com.fongmi.android.tv.bean.Depot;
 import com.fongmi.android.tv.bean.Group;
 import com.fongmi.android.tv.bean.Keep;
 import com.fongmi.android.tv.bean.Live;
@@ -23,8 +22,6 @@ import com.fongmi.android.tv.setting.LiveSetting;
 import com.fongmi.android.tv.utils.LocalPackageManager;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.UrlUtil;
-import com.github.catvod.bean.Header;
-import com.github.catvod.bean.Proxy;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.utils.Json;
 import com.google.gson.JsonObject;
@@ -195,19 +192,10 @@ public class LiveConfig extends BaseConfig {
         if (object.has("msg")) {
             throw new Exception(object.get("msg").getAsString());
         } else if (object.has("urls")) {
-            parseDepot(config, object);
+            parseDepot(config, object, LIVE);
         } else {
             parseConfig(config, object);
         }
-    }
-
-    private void parseDepot(Config config, JsonObject object) throws Throwable {
-        List<Depot> items = Depot.arrayFrom(object.getAsJsonArray("urls").toString());
-        List<Config> configs = new ArrayList<>();
-        for (Depot item : items) configs.add(Config.find(item, LIVE));
-        if (configs.isEmpty()) throw new Exception("Depot urls is empty");
-        load(this.config = configs.get(0));
-        Config.delete(config.getUrl(), LIVE);
     }
 
     private void parseConfig(Config config, JsonObject object) {
@@ -217,14 +205,6 @@ public class LiveConfig extends BaseConfig {
 
     public void parse(JsonObject object) {
         initLive(getConfig(), object);
-    }
-
-    private void initList(JsonObject object) {
-        setHeaders(Header.arrayFrom(fetchArray(object, "headers")));
-        setProxy(Proxy.arrayFrom(fetchArray(object, "proxy")));
-        setRules(Rule.arrayFrom(fetchArray(object, "rules")));
-        setHosts(Json.safeListString(object, "hosts"));
-        setAds(Json.safeListString(object, "ads"));
     }
 
     private void initLive(Config config, JsonObject object) {
@@ -300,7 +280,8 @@ public class LiveConfig extends BaseConfig {
         return rules == null ? Collections.emptyList() : rules;
     }
 
-    private void setRules(List<Rule> rules) {
+    @Override
+    protected void setRules(List<Rule> rules) {
         this.rules = rules;
         RuleConfig.get().invalidate();
     }
@@ -309,7 +290,8 @@ public class LiveConfig extends BaseConfig {
         return ads == null ? Collections.emptyList() : ads;
     }
 
-    private void setAds(List<String> ads) {
+    @Override
+    protected void setAds(List<String> ads) {
         this.ads = ads;
         RuleConfig.get().invalidate();
     }

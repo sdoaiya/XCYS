@@ -46,8 +46,16 @@ public class ChannelAdapter extends RecyclerView.Adapter<ChannelAdapter.ViewHold
     }
 
     public void setSelected(Channel selected) {
-        for (Channel item : mItems) item.setSelected(selected);
-        notifyDataSetChanged();
+        // 只重绑新旧两行，频道列表可达数千行，全表 notify 是切台掉帧主源。
+        int previous = -1, current = -1;
+        for (int i = 0; i < mItems.size(); i++) {
+            Channel item = mItems.get(i);
+            if (item.isSelected()) previous = i;
+            item.setSelected(selected);
+            if (item.isSelected()) current = i;
+        }
+        if (previous >= 0) notifyItemChanged(previous);
+        if (current >= 0 && current != previous) notifyItemChanged(current);
     }
 
     @Override

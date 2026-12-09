@@ -3,6 +3,7 @@ package com.fongmi.android.tv.web;
 import android.text.TextUtils;
 
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.utils.UrlSafety;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.net.OkHttp;
 import com.github.catvod.utils.Json;
@@ -131,7 +132,8 @@ public class WebCall {
 
     private static int getTimeout(JsonObject payload) {
         try {
-            return Math.max(payload.get("timeout").getAsInt(), 1);
+            // 设上限防止网页传入超大 timeout 长期占用共享线程池（如 86400 会占住线程一整天）。
+            return Math.min(Math.max(payload.get("timeout").getAsInt(), 1), 120);
         } catch (Exception e) {
             return 30;
         }
@@ -144,7 +146,8 @@ public class WebCall {
         String host = uri.getHost();
         if (TextUtils.isEmpty(host)) throw new IOException("Unsupported url");
         for (InetAddress address : InetAddress.getAllByName(host)) {
-            if (address.isAnyLocalAddress() || address.isLoopbackAddress() || address.isLinkLocalAddress() || address.isSiteLocalAddress()) throw new IOException("Private address is not allowed");
+            // 收敛到 UrlSafety 统一网段黑名单（含 IPv6 ULA fd00::/8、CGNAT、fake-ip、NAT64）。
+            if (UrlSafety.isBlockedAddress(address)) throw new IOException("Private address is not allowed");
         }
     }
 

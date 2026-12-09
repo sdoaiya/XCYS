@@ -5,6 +5,8 @@ import android.text.TextUtils;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Config;
+import com.fongmi.android.tv.bean.Depot;
+import com.fongmi.android.tv.bean.Rule;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.server.Server;
@@ -21,6 +23,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.io.InterruptedIOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -89,6 +92,39 @@ abstract class BaseConfig {
 
     protected void setHosts(List<String> hosts) {
         OkHttp.dns().addAll(hosts);
+    }
+
+    /** Overridden by list-based configs; wall config keeps no rule/ad lists. */
+    protected void setRules(List<Rule> rules) {
+    }
+
+    /** Overridden by list-based configs; wall config keeps no rule/ad lists. */
+    protected void setAds(List<String> ads) {
+    }
+
+    /** Parses the header/proxy/rules/hosts/ads block shared by vod and live configs. */
+    protected void initList(JsonObject object) {
+        setHeaders(Header.arrayFrom(fetchArray(object, "headers")));
+        setProxy(Proxy.arrayFrom(fetchArray(object, "proxy")));
+        setRules(Rule.arrayFrom(fetchArray(object, "rules")));
+        setHosts(Json.safeListString(object, "hosts"));
+        setAds(Json.safeListString(object, "ads"));
+    }
+
+    /**
+     * A depot points at one or more sub-configs: load the first and drop this depot row. A depot
+     * pointing at itself (directly or via another depot) would otherwise recurse forever.
+     */
+    protected void parseDepot(Config config, JsonObject object, int type) throws Throwable {
+        List<Depot> items = Depot.arrayFrom(object.getAsJsonArray("urls").toString());
+        List<Config> configs = new ArrayList<>();
+        for (Depot item : items) configs.add(Config.find(item, type));
+        if (configs.isEmpty()) throw new Exception("Depot urls is empty");
+        if (config.getUrl().equals(configs.get(0).getUrl())) throw new Exception("Depot urls loop");
+        load(this.config = configs.get(0));
+        // Only remove the depot row of this config type; delete(url) would also drop configs of
+        // other types that happen to share the URL.
+        Config.delete(config.getUrl(), type);
     }
 
     public void load(Callback callback) {

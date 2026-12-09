@@ -66,7 +66,6 @@ public class PlaybackPerformanceSetting {
             ExoPerformanceSetting.applyAuto();
             Prefers.put("render", PlayerSetting.RENDER_SURFACE);
             Prefers.put("tunnel", false);
-            Prefers.put("exo_4k_compat", true);
         } else if (kernel == PlayerSetting.MPV) {
             MpvPerformanceSetting.applyRecommended();
         } else {
@@ -91,7 +90,6 @@ public class PlaybackPerformanceSetting {
         putRecommendedFlags();
         Prefers.put("render", PlayerSetting.RENDER_SURFACE);
         Prefers.put("tunnel", false);
-        Prefers.put("exo_4k_compat", true);
     }
 
     private static void applyAutoValues() {
@@ -105,7 +103,6 @@ public class PlaybackPerformanceSetting {
         IjkPerformanceSetting.applyRecommended();
         Prefers.put("render", PlayerSetting.RENDER_SURFACE);
         Prefers.put("tunnel", false);
-        Prefers.put("exo_4k_compat", true);
         Prefers.put(KEY_PROFILE, PROFILE_AUTO);
     }
 
@@ -131,7 +128,6 @@ public class PlaybackPerformanceSetting {
         if (PlayerSetting.getPlayer() == PlayerSetting.EXO) {
             Prefers.put("render", PlayerSetting.RENDER_SURFACE);
             Prefers.put("tunnel", false);
-            Prefers.put("exo_4k_compat", false);
         }
         putCurrentProfile(PROFILE_COMPATIBLE);
     }
@@ -158,7 +154,6 @@ public class PlaybackPerformanceSetting {
         if (PlayerSetting.getPlayer() == PlayerSetting.EXO) {
             Prefers.put("render", PlayerSetting.RENDER_SURFACE);
             Prefers.put("tunnel", false);
-            Prefers.put("exo_4k_compat", false);
         }
         putCurrentProfile(PROFILE_LIGHTWEIGHT);
     }

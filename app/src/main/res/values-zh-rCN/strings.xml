@@ -594,6 +594,8 @@ XCTV 是播放器壳子，不内置内容源，请使用合法配置。</string>
     <string name="error_retry">重试</string>
     <string name="danmaku_search_empty">没有找到相关弹幕，换个关键词试试</string>
     <string name="danmaku_api_missing">当前源未配置弹幕接口，可在弹幕设置中手动填写 API 地址</string>
+    <string name="danmaku_api_configure">填写接口</string>
+    <string name="danmaku_api_saved">已保存，现在可以搜索弹幕了</string>
     <string name="clipboard_edit_title">编辑剪贴板</string>
     <string name="clipboard_insert">插入</string>
     <string name="clipboard_edit">编辑</string>
@@ -613,24 +615,13 @@ XCTV 是播放器壳子，不内置内容源，请使用合法配置。</string>
     <string name="update_current_version">当前版本：<xliff:g name="name">%s</xliff:g></string>
     <string name="update_check">正在检测更新…</string>
     <string name="update_confirm">更新</string>
-    <string name="update_export_done">已下载到 <xliff:g name="path">%s</xliff:g>，请用文件管理器打开安装</string>
     <string name="update_export_failed">下载完成，但导出到公共目录失败；请开启存储权限后重试</string>
     <string name="update_canceled">已取消更新</string>
     <string name="update_download_invalid">下载文件无效</string>
     <string name="update_download_incomplete">下载不完整，请重试</string>
     <string name="update_download_checksum">校验和不匹配，已拒绝安装</string>
     <string name="update_download_identity">包名或签名不匹配，已拒绝安装</string>
-    <string name="update_settings">更新下载设置</string>
-    <string name="update_settings_save">保存</string>
-    <string name="update_settings_saved">更新设置已保存</string>
     <string name="update_github_proxy">GitHub 下载代理</string>
-    <string name="update_source">下载源</string>
-    <string name="update_source_auto">自动（推荐）</string>
-    <string name="update_source_server">服务器镜像</string>
-    <string name="update_proxy_direct">直连</string>
-    <string name="update_proxy_custom">自定义</string>
-    <string name="update_proxy_custom_hint">自定义代理源（https://…）</string>
-    <string name="update_proxy_invalid">代理必须为合法 HTTPS 源地址</string>
 
     <!-- Crash -->
     <string name="crash_info">发生意外错误\n抱歉给您带来不便</string>
@@ -820,8 +811,6 @@ XCTV 是播放器壳子，不内置内容源，请使用合法配置。</string>
 <string name="lut_original">原色</string>
 <string name="lut_preview_delay_value">%1$d秒</string>
 <string name="lut_reset">重置</string>
-<string name="lut_select_current_dir">选择当前目录</string>
-<string name="lut_strength_value">强度 %1$d%%</string>
 <string name="lut_summary">%1$s · %2$d%%</string>
 <string name="lut_title_value">%1$s · %2$s</string>
 <string name="lut_unavailable_drm">DRM 保护视频不支持 LUT 调色</string>
@@ -831,7 +820,6 @@ XCTV 是播放器壳子，不内置内容源，请使用合法配置。</string>
 <string name="lut_unavailable_soft_decode">软解不支持 LUT 调色</string>
 <string name="lut_unavailable_tunnel">隧道模式不支持 LUT 调色</string>
 <string name="lut_unavailable_video_prefer">扩展视频解码不支持 LUT 调色</string>
-<string name="lut_unavailable_output_mode">当前输出模式不支持 LUT 调色，请切换为 GPU 输出模式后使用</string>
 <string name="lut_unfavorited">已取消收藏</string>
 <string name="play_lut">LUT</string>
 <string name="player_lut">LUT 调色</string>
@@ -1115,6 +1103,11 @@ XCTV 是播放器壳子，不内置内容源，请使用合法配置。</string>
     <string name="remote_trust_send_push">推送播放</string>
     <string name="search_loading">搜索中...</string>
     <string name="search_no_result">没有搜到</string>
+    <string name="search_progress_running">正在搜索 %1$d/%2$d</string>
+    <string name="search_progress_failed">%1$d 个站点搜索失败</string>
+    <string name="search_empty">没有找到结果</string>
+    <string name="search_empty_retry">点击重新搜索</string>
+    <string name="search_empty_comma">，</string>
     <string name="search_progress">(%1$d/%2$d)</string>
     <string name="setting_hide">隐藏</string>
     <string name="setting_show">显示</string>
@@ -1364,12 +1357,9 @@ XCTV 是播放器壳子，不内置内容源，请使用合法配置。</string>
     <string name="video_effect_shadow">阴影</string>
     <string name="error_video_effect_unsupported">当前播放内核不支持画质调节</string>
     <string name="update_github">GitHub</string>
-    <string name="update_cnb">CNB（国内快）</string>
     <string name="update_downloading">正在下载更新…</string>
     <string name="update_failed">检查更新失败</string>
     <string name="update_latest">已是最新版本</string>
-    <string name="update_manual_title">下载更新</string>
-    <string name="update_install_permission">安装更新需要允许本应用“安装未知应用”，请在系统设置中开启后重试</string>
     <string name="update_manual_msg">复制以下链接到浏览器打开即可下载</string>
     <string-array name="audio_preset_names">
         <item>关闭</item>
@@ -1453,6 +1443,9 @@ XCTV 是播放器壳子，不内置内容源，请使用合法配置。</string>
     <string name="local_pkg_mode_badge">本地包模式</string>
     <string name="local_pkg_choose_title">选择播放源</string>
     <string name="local_pkg_choose_edit">更改配置地址…</string>
+    <string name="builtin_source">内置源（嗷呜）</string>
+    <string name="builtin_source_switched">已切换到内置源</string>
+    <string name="builtin_source_unavailable">内置源不可用：%1$s，已打开接口列表</string>
     <string name="local_pkg_switched_online">已切换到在线源</string>
     <string name="local_pkg_switched_local">已切换到本地包</string>
     <string name="local_pkg_refreshed">本地包已更新</string>
@@ -1466,4 +1459,52 @@ XCTV 是播放器壳子，不内置内容源，请使用合法配置。</string>
     <string name="local_pkg_test_done_pruned">测试完成：%1$d/%2$d 个可用，已剔除 %3$d 个失效源</string>
     <string name="local_pkg_test_bg_started">已开始后台测试有效源</string>
     <string name="local_pkg_test_bg_done">后台测试完成：%1$d/%2$d 个可用，已剔除 %3$d 个失效源</string>
+    <string name="health_title">源体检</string>
+    <string name="health_idle">基于近期使用记录</string>
+    <string name="health_site_count">共 %1$d 个源</string>
+    <string name="health_testing">体检中 %1$d/%2$d</string>
+    <string name="health_done">可用 %1$d/%2$d</string>
+    <string name="health_start">开始体检</string>
+    <string name="health_local_count">本地包内 %1$d 个源</string>
+    <string name="health_test_prune">体检并剔除失效源</string>
+    <string name="health_prune_done">可用 %1$d/%2$d，已剔除 %3$d 个失效源</string>
+    <string name="health_repair_entry">在线源失效？从 E接口 查找可用接口</string>
+    <string name="repair_title">更换在线接口</string>
+    <string name="repair_summary">来自 E接口 的候选配置，检测通过后可一键切换（本地保存）</string>
+    <string name="repair_loading">正在获取 E接口 清单…</string>
+    <string name="repair_empty">没有获取到接口清单，请稍后再试</string>
+    <string name="repair_checking">检测中…</string>
+    <string name="repair_ok">可用 · %1$d 个源</string>
+    <string name="repair_parsed_only">可解析 · %1$d 个源（jar 源切换后验证）</string>
+    <string name="repair_fail">不可用：%1$s</string>
+    <string name="repair_use">使用</string>
+    <string name="repair_confirm_title">切换在线接口？</string>
+    <string name="repair_confirm_message">将把在线源切换为「%1$s」并保存到本地。原配置记录仍会保留。</string>
+    <string name="repair_switching">正在切换…</string>
+    <string name="repair_switch_ok">已切换到「%1$s」</string>
+    <string name="repair_switch_fail">切换失败：%1$s</string>
+    <string name="repair_auto_switched">在线源已失效，已自动切换到可用接口：%1$s</string>
+    <string name="repair_auto_working">在线源加载失败，正在自动寻找可用接口…</string>
+    <string name="repair_auto_none">未找到可用接口，请到 设置 → 点播 → 在线源 手动更换</string>
+    <string name="repair_progress">已检测 %1$d/%2$d · 可用 %3$d</string>
+    <string name="repair_current">当前</string>
+    <string name="repair_current_detail">正在使用</string>
+    <string name="health_site_unknown">暂无记录</string>
+    <string name="health_site_pass">✓ 可用</string>
+    <string name="health_site_ok">✓ 可用 · %1$d ms</string>
+    <string name="health_site_fail">✗ %1$s</string>
+    <string name="web_home_extension_scan">扫码导入</string>
+    <string name="web_home_extension_scan_done">扩展已添加</string>
+    <string name="web_home_extension_scan_failed">扫码导入失败</string>
+    <string name="web_home_extension_share">分享</string>
+    <string name="web_home_extension_share_empty">没有可分享的内容</string>
+    <string name="download_auto_clean">看完自动删除已下载</string>
+    <string name="download_auto_clean_on">看完自动删除已开启</string>
+    <string name="download_auto_clean_off">看完自动删除已关闭</string>
+    <string name="download_auto_cleaned">已看完，下载已自动删除</string>
+    <string name="danmaku_block">弹幕屏蔽词</string>
+    <string name="danmaku_block_hint">每行一个关键词，包含该词的弹幕将被过滤（对 JSON 弹幕源生效；保存后重新选择弹幕即可生效）。</string>
+    <string name="danmaku_block_saved">屏蔽词已保存</string>
+
+    <string name="cast_ts_compat">兼容模式（电视不支持 HLS 时开启）：转为 MPEG-TS 中转，不支持拖动进度</string>
 </resources>

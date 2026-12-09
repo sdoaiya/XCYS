@@ -33,16 +33,20 @@ third_party/sources/
 .codex-tmp/
 .codex-remote-attachments/
 .impeccable/
-ui-verify/
-/mumu-*.png
-/mumu-*.xml
+ui-verify*/
+_investigate/
+
+# Eclipse/IDE 残留（各模块 .classpath/.project/.settings 均为误生成，不入库）
+.project
+.classpath
+.settings/
 
 # 根目录临时调试产物
+/mumu-*.png
+/mumu-*.xml
 /dl-*.png
 /dl-*.xml
 /ep-*.png
 /ep-*.xml
-/.codex-tmp-*.xml
-
-# 根目录临时调试产物
 /del-*.png
+/.codex-tmp-*.xml

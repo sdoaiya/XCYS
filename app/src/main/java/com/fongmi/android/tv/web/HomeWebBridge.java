@@ -44,6 +44,9 @@ public class HomeWebBridge {
 
     private static final int INLINE_LIMIT = 12000;
     private static final int CHUNK_SIZE = 60000;
+    // 大结果缓存逐出：页面中途导航/JS 出错会让 clearResult 永不调用，单条上限 32MB 必须有 TTL 兜底。
+    private static final long RESULT_TTL_MS = 5 * 60 * 1000;
+    private static final int MAX_RESULTS = 16;
     private static final int DIAG_LIMIT = 80;
     private static final List<String> MAIN_FRAME_ONLY = List.of("app.history", "site.info", "config.info", "device.info");
     private static final Map<String, Integer> CALL_COUNTS = new ConcurrentHashMap<>();
@@ -53,12 +56,14 @@ public class HomeWebBridge {
     private final Activity activity;
     private final WebView webView;
     private final Map<String, String> results;
+    private final Map<String, Long> resultTimes;
 
     public HomeWebBridge(HomeWebController controller, Activity activity, WebView webView) {
         this.controller = controller;
         this.activity = activity;
         this.webView = webView;
         this.results = new ConcurrentHashMap<>();
+        this.resultTimes = new ConcurrentHashMap<>();
     }
 
     @JavascriptInterface
@@ -94,12 +99,14 @@ public class HomeWebBridge {
 
     @JavascriptInterface
     public int resultLength(String id) {
+        evictResults();
         String result = results.get(id);
         return result == null ? 0 : result.length();
     }
 
     @JavascriptInterface
     public String resultChunk(String id, int start) {
+        evictResults();
         String result = results.get(id);
         if (result == null || start < 0 || start >= result.length()) return "";
         return result.substring(start, Math.min(start + CHUNK_SIZE, result.length()));
@@ -108,6 +115,28 @@ public class HomeWebBridge {
     @JavascriptInterface
     public void clearResult(String id) {
         results.remove(id);
+        resultTimes.remove(id);
+    }
+
+    private void evictResults() {
+        long now = System.currentTimeMillis();
+        resultTimes.entrySet().removeIf(entry -> {
+            boolean expired = now - entry.getValue() > RESULT_TTL_MS;
+            if (expired) results.remove(entry.getKey());
+            return expired;
+        });
+        while (resultTimes.size() > MAX_RESULTS) {
+            String oldestKey = null;
+            long oldest = Long.MAX_VALUE;
+            for (Map.Entry<String, Long> entry : resultTimes.entrySet()) {
+                if (entry.getValue() >= oldest) continue;
+                oldest = entry.getValue();
+                oldestKey = entry.getKey();
+            }
+            if (oldestKey == null) break;
+            resultTimes.remove(oldestKey);
+            results.remove(oldestKey);
+        }
     }
 
     private void handle(String requestId, String method, JsonObject payload, boolean trusted) {
@@ -451,7 +480,9 @@ public class HomeWebBridge {
         String payload = TextUtils.isEmpty(data) ? "null" : data;
         if (payload.length() > INLINE_LIMIT) {
             String resultId = requestId + "_" + System.nanoTime();
+            evictResults();
             results.put(resultId, payload);
+            resultTimes.put(resultId, System.currentTimeMillis());
             payload = "{\"__fmResultId\":" + quote(resultId) + "}";
         }
         eval("window.fongmiNative&&window.fongmiNative.resolve(" + quote(requestId) + "," + payload + ")");

@@ -7,7 +7,7 @@ import com.github.catvod.utils.Prefers;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.util.Set;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -121,14 +121,16 @@ public class ServerAuth {
 
     private static boolean bearer(NanoHTTPD.IHTTPSession session) {
         String auth = session.getHeaders().get("authorization");
-        return auth != null && auth.startsWith(BEARER) && TOKEN.equals(auth.substring(BEARER.length()));
+        // 与 equalsToken 一致用常量时间比较，避免时序侧信道逐字节探测 token。
+        return auth != null && auth.startsWith(BEARER) && MessageDigest.isEqual(TOKEN.getBytes(StandardCharsets.UTF_8), auth.substring(BEARER.length()).getBytes(StandardCharsets.UTF_8));
     }
 
     private static String remoteIp(NanoHTTPD.IHTTPSession session) {
         return session.getHeaders().get("remote-addr");
     }
 
-    private static final Set<String> REPLAY_NONCES = ConcurrentHashMap.newKeySet();
+    // nonce → 首次出现时间。用时间戳逐出而不是整表 clear：整表清空会把窗口内已用签名放出去重放。
+    private static final Map<String, Long> REPLAY_NONCES = new ConcurrentHashMap<>();
     private static final long SIGN_WINDOW_MS = 300000;
 
     /** 生成一次性 HMAC 请求签名，替代把 token 明文放进 URL；接收端用自身 token 验签。 */
@@ -169,8 +171,16 @@ public class ServerAuth {
         // token itself against the digest (lengths 48 vs 64) always failed and rejected every
         // signedQuery-based sync with 401.
         if (!MessageDigest.isEqual(hmac(TOKEN, time, nonce).getBytes(), sign.getBytes())) return false;
-        if (REPLAY_NONCES.size() > 8192) REPLAY_NONCES.clear();
-        return REPLAY_NONCES.add(nonce);
+        evictNonces();
+        return REPLAY_NONCES.putIfAbsent(nonce, System.currentTimeMillis()) == null;
+    }
+
+    private static void evictNonces() {
+        if (REPLAY_NONCES.size() <= 8192) return;
+        long now = System.currentTimeMillis();
+        REPLAY_NONCES.values().removeIf(ts -> now - ts > SIGN_WINDOW_MS);
+        // 恶意灌满时过期项清完仍可能超限：收紧到半个签名窗，窗口前半段的 nonce 仍然不可重放。
+        if (REPLAY_NONCES.size() > 32768) REPLAY_NONCES.values().removeIf(ts -> now - ts > SIGN_WINDOW_MS / 2);
     }
 
     private static String token() {

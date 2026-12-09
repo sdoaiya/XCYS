@@ -62,4 +62,28 @@
 
     <string name="live_program_empty">暫無節目預告</string>
     <string name="live_program_current">直播中</string>
+    <string name="follow_title">追更</string>
+    <string name="follow_watch_progress">上次看到 %1$s</string>
+    <string name="follow_time_just_now">剛剛</string>
+    <string name="follow_time_minutes">%1$d 分鐘前</string>
+    <string name="follow_time_hours">%1$d 小時前</string>
+    <string name="follow_time_days">%1$d 天前</string>
+    <string name="follow_not_watched">尚未觀看</string>
+    <string name="follow_status_pending">正在取得更新…</string>
+    <string name="follow_status_unknown">暫未取得更新資訊</string>
+    <string name="follow_status_latest">更新至 %1$d 集</string>
+    <string name="follow_single">單集</string>
+    <string name="follow_unread">未看 %1$d 集</string>
+    <string name="follow_badge_new">+%1$d</string>
+    <string name="follow_refresh">重新整理</string>
+    <string name="follow_remove_title">取消收藏？</string>
+    <string name="follow_remove_message">確定取消收藏「%1$s」嗎？該劇的更新記錄也會一併清除。</string>
+    <string name="menu_remote_control">遙控 TV</string>
+    <string name="remote_title">遙控器</string>
+    <string name="remote_back">返回</string>
+    <string name="remote_menu">選單</string>
+    <string name="remote_vol_up">音量+</string>
+    <string name="remote_vol_down">音量-</string>
+    <string name="remote_mute">靜音</string>
+    <string name="remote_send_failed">指令發送失敗（未配對或設備離線）</string>
 </resources>

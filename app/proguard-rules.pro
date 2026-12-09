@@ -73,3 +73,29 @@
 
 # Zxing
 -keep class com.google.zxing.** { *; }
+# ViewBinding classes must not be horizontally merged: the merged holder defers a
+# missing-view failure from bind() into a later field read and crashes playback
+# with an opaque NPE (issue #10). Keeping them intact also preserves the
+# generated "Missing required view with ID" error for diagnosis.
+-keep class * extends androidx.viewbinding.ViewBinding { *; }
+
+# Reached only from libplayer.so (JNI) when MPV opens an ISO/BD image. R8 sees no Java caller, so
+# without this the class is stripped or renamed: mpv_create() then throws NoClassDefFoundError,
+# the MPV kernel never initialises, and playback sits in its initial paused state (issue #17).
+# Debug builds are not minified, which is why this only failed in releases.
+-keep class com.fongmi.android.tv.player.iso.** { *; }
+
+# Spider jars built for other FongMi wrappers look these types up by their literal
+# names (Lcom/fongmi/quickjs/QuickJSContext;, .../JSObject;, .../JSCallFunction;) and
+# call setProperty/getGlobalObject/call by name. R8 renames them, so a release build
+# resolves nothing: "NoClassDefFoundError: Failed resolution of:
+# Lcom/fongmi/quickjs/QuickJSContext;" and pdfh/pdfa/pd/pdfl never register (#16).
+# Kept as a whole because the jar's dex calls interface methods on JSObject.
+-keep class com.fongmi.quickjs.QuickJSContext { *; }
+-keep class com.fongmi.quickjs.WrapperJSObject { *; }
+-keep interface com.fongmi.quickjs.JSObject { *; }
+-keep interface com.fongmi.quickjs.JSCallFunction { *; }
+
+# Gson TypeToken 依赖泛型签名：R8 把匿名 TypeToken 的 Signature 裁掉后，fromJson 会退化成
+# LinkedTreeMap，随后强转成实体时 ClassCastException（2026-12-05 E接口缓存崩溃）。
+-keepattributes Signature

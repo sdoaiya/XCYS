@@ -19,4 +19,22 @@
     <string name="push_clip">推送剪贴板内容</string>
     <string name="push_info">使用手机扫描二维码，或于浏览器访问地址\n<xliff:g name="name">%s</xliff:g></string>
 
+    <!-- Follow (追更) -->
+    <string name="home_follow">追更</string>
+    <string name="follow_title">追更</string>
+    <string name="follow_watch_progress">上次看到 %1$s</string>
+    <string name="follow_time_just_now">刚刚</string>
+    <string name="follow_time_minutes">%1$d 分钟前</string>
+    <string name="follow_time_hours">%1$d 小时前</string>
+    <string name="follow_time_days">%1$d 天前</string>
+    <string name="follow_not_watched">尚未观看</string>
+    <string name="follow_status_pending">正在获取更新…</string>
+    <string name="follow_status_unknown">暂未获取到更新信息</string>
+    <string name="follow_status_latest">更新至 %1$d 集</string>
+    <string name="follow_single">单集</string>
+    <string name="follow_unread">未看 %1$d 集</string>
+    <string name="follow_badge_new">+%1$d</string>
+    <string name="follow_remove_title">取消收藏？</string>
+    <string name="follow_remove_message">确定取消收藏「%1$s」吗？该剧的更新记录也会一并清除。</string>
+    <string name="follow_hint_menu">按菜单键刷新</string>
 </resources>

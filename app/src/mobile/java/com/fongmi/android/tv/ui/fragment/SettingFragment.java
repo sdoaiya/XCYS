@@ -49,8 +49,10 @@ import com.fongmi.android.tv.ui.dialog.LoginStateLearnDialog;
 import com.fongmi.android.tv.ui.dialog.LocalPackageDialog;
 import com.fongmi.android.tv.ui.dialog.OneKeySyncDialog;
 import com.fongmi.android.tv.ui.dialog.PushPlayDialog;
+import com.fongmi.android.tv.ui.dialog.RemoteControlDialog;
 import com.fongmi.android.tv.ui.dialog.PushPlayUrlDialog;
 import com.fongmi.android.tv.ui.dialog.RestoreDialog;
+import com.fongmi.android.tv.ui.dialog.InterfaceRepairDialog;
 import com.fongmi.android.tv.ui.dialog.SiteBlockDialog;
 import com.fongmi.android.tv.ui.dialog.SiteDialog;
 import com.fongmi.android.tv.ui.dialog.SiteHealthDialog;
@@ -149,6 +151,16 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         PushPlayDialog.create().listener(this::onPushPlayDeviceSelected).show(requireActivity());
     }
 
+    private void onRemoteControl(View view) {
+        PushPlayDialog.create().listener(this::onRemoteDeviceSelected).show(requireActivity());
+    }
+
+    private void onRemoteDeviceSelected(Device device) {
+        App.post(() -> {
+            if (isAdded()) RemoteControlDialog.create().device(device).show(requireActivity());
+        });
+    }
+
     private void onApkSelected(Uri uri) {
         Device device = pendingApkDevice;
         pendingApkDevice = null;
@@ -201,6 +213,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         mBinding.apkPush.setOnClickListener(this::onApkPush);
         mBinding.localPkg.setOnClickListener(view -> LocalPackageDialog.show(this, this::setOtherText));
         mBinding.pushPlay.setOnClickListener(this::onPushPlay);
+        mBinding.remoteControl.setOnClickListener(this::onRemoteControl);
         mBinding.siteBlock.setOnClickListener(view -> SiteBlockDialog.show(requireActivity()));
         mBinding.loginState.setOnClickListener(view -> LoginStateLearnDialog.show(this, this::setOtherText));
         mBinding.siteHealthSort.setOnClickListener(view -> SiteHealthDialog.show(this, this::setOtherText));
@@ -315,13 +328,38 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
     private void onChooseSource() {
         new MaterialAlertDialogBuilder(requireActivity())
                 .setTitle(R.string.local_pkg_choose_title)
-                .setItems(new CharSequence[]{getString(R.string.local_pkg_mode_local), getString(R.string.local_pkg_mode_online), getString(R.string.local_pkg_choose_edit)}, (dialog, which) -> {
+                .setItems(new CharSequence[]{getString(R.string.local_pkg_mode_local), getString(R.string.local_pkg_mode_online), getString(R.string.builtin_source), getString(R.string.local_pkg_choose_edit)}, (dialog, which) -> {
                     if (which == 0) switchLocal();
                     else if (which == 1) switchOnline();
+                    else if (which == 2) switchBuiltin();
                     else ConfigDialog.create().vod().show(this);
                 })
                 .setNegativeButton(R.string.dialog_negative, null)
                 .show();
+    }
+
+    /** 内置源：应用自带的默认接口；失效时直接打开 E接口 列表，避免用户卡在“加载失败”。 */
+    private void switchBuiltin() {
+        // 切换前不落库：内置地址可能已失效，写库会让它成为「最近使用」，下次冷启动又去请求坏地址。
+        // 加载成功时 BaseConfig 会自行 update() 落库；失败则原配置保持不变。
+        Config config = Config.create(0).url(Config.DEFAULT_VOD_URL).name(getString(R.string.builtin_source));
+        VodConfig.load(config, new Callback() {
+            @Override
+            public void success() {
+                Notify.show(R.string.builtin_source_switched);
+            }
+
+            @Override
+            public void error(String msg) {
+                // 本地包兜底/自动修复都是异步的：等一会儿仍没有站点才提示并打开接口列表，
+                // 避免兜底已经成功却告诉用户“已打开接口列表”。
+                App.post(() -> {
+                    if (!isAdded() || !VodConfig.get().getSites().isEmpty()) return;
+                    Notify.show(ResUtil.getString(R.string.builtin_source_unavailable, msg));
+                    InterfaceRepairDialog.show(requireActivity());
+                }, 1500);
+            }
+        });
     }
 
     private void switchLocal() {

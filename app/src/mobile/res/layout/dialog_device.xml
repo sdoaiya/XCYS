@@ -60,9 +60,22 @@
         android:clipToPadding="false"
         android:overScrollMode="never"
         android:paddingHorizontal="@dimen/spacing_lg"
-        android:paddingBottom="@dimen/spacing_lg"
+        android:paddingBottom="@dimen/spacing_md"
         android:visibility="gone"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
         tools:listitem="@layout/adapter_device" />
+
+    <com.google.android.material.checkbox.MaterialCheckBox
+        android:id="@+id/tsCompat"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="@dimen/spacing_lg"
+        android:paddingTop="8dp"
+        android:paddingBottom="@dimen/spacing_lg"
+        android:text="@string/cast_ts_compat"
+        android:textColor="?attr/colorOnSurface"
+        android:textAppearance="@style/TextAppearance.WebTV.Body"
+        app:useMaterialThemeColors="true"
+        tools:checked="false" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

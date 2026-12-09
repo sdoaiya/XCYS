@@ -154,14 +154,29 @@ public class Global {
         return new Callback() {
             @Override
             public void onResponse(@NonNull Call call, @NonNull Response res) {
-                submit(() -> complete.call(Connect.success(ctx, req, res)));
+                submit(() -> settle(complete, Connect.success(ctx, req, res)));
             }
 
             @Override
             public void onFailure(@NonNull Call call, @NonNull IOException e) {
-                submit(() -> complete.call(Connect.error(ctx)));
+                submit(() -> settle(complete, Connect.error(ctx)));
             }
         };
+    }
+
+    /**
+     * complete.call 抛错时（JS 异常、上下文已释放等）必须兜住并用 error 结果重试结算。
+     * 否则异常被丢弃的 Future 静默吞掉，JS promise 永不 resolve，Spider.call 所在线程永久阻塞。
+     */
+    private void settle(JSFunction complete, Object value) {
+        try {
+            complete.call(value);
+        } catch (Throwable e) {
+            try {
+                complete.call(Connect.error(ctx));
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     private void schedule(JSFunction func, int delay) {

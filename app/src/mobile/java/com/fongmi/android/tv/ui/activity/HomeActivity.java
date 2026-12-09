@@ -44,6 +44,7 @@ import com.fongmi.android.tv.ui.fragment.SettingFragment;
 import com.fongmi.android.tv.ui.fragment.SettingPlayerFragment;
 import com.fongmi.android.tv.ui.fragment.VodFragment;
 import com.fongmi.android.tv.utils.FileChooser;
+import com.fongmi.android.tv.utils.LocalPackageManager;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.UrlUtil;
@@ -132,10 +133,13 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         WallConfig.get().init();
     }
 
+    private int loadRetry;
+
     private Callback getCallback() {
         return new Callback() {
             @Override
             public void success() {
+                loadRetry = 0;
                 checkAction(getIntent());
             }
 
@@ -143,7 +147,21 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
             public void error(String msg) {
                 checkAction(getIntent());
                 StateEvent.empty();
-                Notify.show(msg);
+                // 冷启动时网络/加密 DNS 往往还没就绪，首次请求失败很常见。静默重试两次；
+                // 若期间兜底（本地包/上次配置）已加载成功，就不再打扰用户。
+                // 有本地包时不要再重试在线：重试会取消 onLoadFailed 触发的本地兜底，
+                // 结果把本来能用的本地包也顶掉了。
+                if (loadRetry < 2 && !LocalPackageManager.hasAnyPackage()) {
+                    loadRetry++;
+                    App.post(() -> VodConfig.load(VodConfig.get().getConfig(), getCallback()), 1500L * loadRetry);
+                    return;
+                }
+                loadRetry = 0;
+                if (!VodConfig.get().getSites().isEmpty()) return;
+                if (LocalPackageManager.hasAnyPackage()) return;
+                // 彻底失败：ConfigRepairer 已在后台去 E接口 找可用接口，这里只提示进度，
+                // 不再直接甩「配置取得失败」。
+                Notify.show(R.string.repair_auto_working);
             }
         };
     }
