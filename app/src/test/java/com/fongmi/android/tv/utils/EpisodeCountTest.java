@@ -1,6 +1,8 @@
 package com.fongmi.android.tv.utils;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -35,6 +37,14 @@ public class EpisodeCountTest {
     public void remarksWithoutUnitButUpdating() {
         assertEquals(48, EpisodeCount.fromRemarks("更新至48"));
         assertEquals(20, EpisodeCount.fromRemarks("连载中 20"));
+    }
+
+    @Test
+    public void serialRemarks() {
+        assertTrue(EpisodeCount.isSerialRemarks("更新至第1集"));
+        assertTrue(EpisodeCount.isSerialRemarks("连载中"));
+        assertFalse(EpisodeCount.isSerialRemarks("HD"));
+        assertFalse(EpisodeCount.isSerialRemarks(null));
     }
 
     @Test

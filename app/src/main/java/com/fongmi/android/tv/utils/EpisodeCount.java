@@ -36,6 +36,11 @@ public final class EpisodeCount {
         return text.contains("更新") || text.contains("连载") || text.contains("連載");
     }
 
+    /** 文案是否明确表示连载中（即使当前只有 1 集，也不能按电影 24h 才复检）。 */
+    public static boolean isSerialRemarks(String remarks) {
+        return remarks != null && !remarks.isEmpty() && isSerial(remarks);
+    }
+
     private static int last(Pattern pattern, String text) {
         Matcher matcher = pattern.matcher(text);
         int result = 0;

@@ -98,7 +98,10 @@ public final class HttpUpdateTransfer implements UpdateTransfer {
                 throw new RangeRestart();
             }
             if (response.code() == 206 && parseRangeStart(response.header("Content-Range")) != offset) throw new RangeRestart();
-            long length = response.code() == 206 ? offset + Math.max(0, body.contentLength()) : body.contentLength();
+            // 206 且服务端没给 Content-Length（chunked）时，总长度是未知而不是 offset；
+            // 否则流结束后 bytes != length，会把已经下完的文件误判成未完成。
+            long remaining = body.contentLength();
+            long length = response.code() == 206 ? (remaining >= 0 ? offset + remaining : -1) : remaining;
             if (expectedSize > 0 && length > 0 && length != expectedSize) throw new IOException("Download size mismatch");
             stream(body.byteStream(), offset, length, callback);
             if (canceled) return;

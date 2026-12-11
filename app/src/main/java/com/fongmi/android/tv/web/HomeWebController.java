@@ -109,7 +109,7 @@ public class HomeWebController {
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
         webView.setOnFocusChangeListener((v, hasFocus) -> SpiderDebug.log("webhome-focus", "webview focus=%s visible=%s url=%s", hasFocus, isVisible(), webView.getUrl()));
         webView.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> injectViewport());
-        webView.addJavascriptInterface(new HomeWebBridge(this, activity, webView), BRIDGE);
+        webView.addJavascriptInterface(new HomeWebBridge(this, activity), BRIDGE);
         webView.setWebViewClient(client());
         webView.setWebChromeClient(chrome());
         WebViewUtil.logProvider("webhome");

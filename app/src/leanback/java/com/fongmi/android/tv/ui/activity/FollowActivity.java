@@ -45,6 +45,8 @@ public class FollowActivity extends BaseActivity implements FollowTvAdapter.OnCl
     private ActivityFollowBinding mBinding;
     private FollowTvAdapter mAdapter;
     private List<Keep> mKeeps = new ArrayList<>();
+    /** 每次刷新递增：旧一轮检测晚到的回调不能再改新一轮的 UI。 */
+    private int loadGeneration;
 
     public static void start(Activity activity) {
         activity.startActivity(new Intent(activity, FollowActivity.class));
@@ -69,17 +71,20 @@ public class FollowActivity extends BaseActivity implements FollowTvAdapter.OnCl
     }
 
     private void load(boolean force) {
+        int generation = ++loadGeneration;
         mKeeps = Keep.getVod().stream().filter(keep -> keep.getCid() == VodConfig.getCid()).toList();
         mAdapter.setChecking(true);
         render();
         FollowChecker.check(mKeeps, force, new FollowChecker.Listener() {
             @Override
             public void onUpdate(FollowUpdate update) {
+                if (generation != loadGeneration || isFinishing() || isDestroyed()) return;
                 render();
             }
 
             @Override
             public void onDone() {
+                if (generation != loadGeneration || isFinishing() || isDestroyed()) return;
                 mAdapter.setChecking(false);
                 mAdapter.notifyDataSetChanged();
             }

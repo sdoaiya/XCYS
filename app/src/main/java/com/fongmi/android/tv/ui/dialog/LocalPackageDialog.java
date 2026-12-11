@@ -122,6 +122,8 @@ public class LocalPackageDialog extends BaseAlertDialog {
             // 配置会被静默留在在线模式。改为注册一个不触碰 UI 的收尾监听。
             String url = snapshotUrl;
             boolean wasLocal = snapshotWasLocal;
+            // 先立即恢复一次（旧包通常还在，能马上生效）；包暂时不可读时由监听在落盘后兜底。
+            restoreMode(url, wasLocal);
             LocalPackageManager.setSnapshotListener(url, ok -> restoreMode(url, wasLocal));
         }
         if (callback != null) callback.run();
@@ -238,11 +240,13 @@ public class LocalPackageDialog extends BaseAlertDialog {
         VodConfig.load(config, new Callback() {
             @Override
             public void success() {
+                // 对话框可能在加载期间被关闭（例如源很慢）：模式恢复不能只在 pendingSnapshot
+                // 为真时做，否则会永久停在“临时切在线”。
+                restoreMode(url, wasLocal);
                 // 快照监听未触发但包已完整（内容未变跳过等场景）：直接按完成处理
                 if (pendingSnapshot && LocalPackageManager.exists(url)) {
                     pendingSnapshot = false;
                     busy = false;
-                    restoreMode(url, wasLocal);
                     Notify.show(R.string.local_pkg_done);
                     refresh();
                 }
@@ -250,11 +254,11 @@ public class LocalPackageDialog extends BaseAlertDialog {
 
             @Override
             public void error(String msg) {
+                restoreMode(url, wasLocal);
                 if (pendingSnapshot) {
                     pendingSnapshot = false;
                     LocalPackageManager.setSnapshotListener(null, null);
                     busy = false;
-                    restoreMode(url, wasLocal);
                     refresh();
                 }
                 if (!msg.isEmpty()) Notify.show(msg);

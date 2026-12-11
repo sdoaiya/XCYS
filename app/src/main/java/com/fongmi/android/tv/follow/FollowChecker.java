@@ -72,6 +72,9 @@ public final class FollowChecker {
                     if (future == null) break;
                     FollowUpdate update = future.get();
                     if (update == null) continue;
+                    // 检测期间用户取消了收藏：不要再写一条孤儿更新记录，否则重新收藏时会
+                    // 继承旧的"已读集数"，把真正的新集角标吃掉。
+                    if (Keep.find(update.getCid(), update.getKey()) == null) continue;
                     update.save();
                     App.post(() -> listener.onUpdate(update));
                 } catch (Exception e) {
@@ -85,7 +88,9 @@ public final class FollowChecker {
     private static boolean fresh(FollowUpdate state) {
         if (state == null) return false;
         // 单片/电影不会有"新集"，没必要每次打开都重新拉一次详情；连载才按短周期复检。
-        long ttl = state.isFailed() ? FAILED_RETRY_MS : state.getEpisodes() <= 1 ? SINGLE_STALE_MS : STALE_MS;
+        // 只有 1 集的连载仍以文案为准，不能按集数误判成电影。
+        boolean serial = state.getEpisodes() > 1 || EpisodeCount.isSerialRemarks(state.getRemarks());
+        long ttl = state.isFailed() ? FAILED_RETRY_MS : serial ? STALE_MS : SINGLE_STALE_MS;
         return System.currentTimeMillis() - state.getCheckedAt() < ttl;
     }
 
@@ -101,13 +106,22 @@ public final class FollowChecker {
             // 拿它当总集数会算错未看集数。文案里没有数字时才退回列表长度。
             int latest = EpisodeCount.fromRemarks(vod.getRemarks());
             if (latest <= 0) for (Flag flag : vod.getFlags()) latest = Math.max(latest, flag.getEpisodes().size());
+            long now = System.currentTimeMillis();
+            if (latest <= 0 && previous != null) {
+                // 详情这次没带回任何集数信息（源返回残缺数据）：保留上次的总集数/已读进度，
+                // 不能把 48 集和进度一起清成 0。
+                update.setFailed(false);
+                update.setCheckedAt(now);
+                SpiderDebug.log(TAG, "check key=%s no episodes, keep previous %d", keep.getKey(), previous.getEpisodes());
+                return update;
+            }
             update.setRemarks(vod.getRemarks());
             update.setEpisodes(latest);
             // 第一次检测没有基线可比较，直接把当前值记为已读，避免整页都是"新集"角标。
-            if (previous == null || latest == 0) update.setSeenEpisodes(latest);
+            if (previous == null) update.setSeenEpisodes(latest);
             else if (latest < update.getSeenEpisodes()) update.setSeenEpisodes(latest);
             update.setFailed(false);
-            update.setCheckedAt(System.currentTimeMillis());
+            update.setCheckedAt(now);
             SpiderDebug.log(TAG, "check key=%s remarks=%s episodes=%d", keep.getKey(), vod.getRemarks(), latest);
         } catch (Throwable e) {
             update.setFailed(true);

@@ -3,7 +3,6 @@ package com.fongmi.android.tv.web;
 import android.app.Activity;
 import android.text.TextUtils;
 import android.webkit.JavascriptInterface;
-import android.webkit.WebView;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.setting.Setting;
@@ -40,6 +39,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 public class HomeWebBridge {
 
     private static final int INLINE_LIMIT = 12000;
@@ -54,14 +55,12 @@ public class HomeWebBridge {
 
     private final HomeWebController controller;
     private final Activity activity;
-    private final WebView webView;
     private final Map<String, String> results;
     private final Map<String, Long> resultTimes;
 
-    public HomeWebBridge(HomeWebController controller, Activity activity, WebView webView) {
+    public HomeWebBridge(HomeWebController controller, Activity activity) {
         this.controller = controller;
         this.activity = activity;
-        this.webView = webView;
         this.results = new ConcurrentHashMap<>();
         this.resultTimes = new ConcurrentHashMap<>();
     }
@@ -259,7 +258,7 @@ public class HomeWebBridge {
         final String playUrl = url;
         final String playTitle = TextUtils.isEmpty(title) ? playUrl : title;
         SpiderDebug.log("webhome", "player.playUrl title=%s url=%s", playTitle, playUrl);
-        App.post(() -> VideoActivity.start(activity, SiteApi.PUSH, playUrl, playTitle));
+        postIfAlive(() -> VideoActivity.start(activity, SiteApi.PUSH, playUrl, playTitle));
         return "{}";
     }
 
@@ -268,7 +267,7 @@ public class HomeWebBridge {
         String vodId = Json.safeString(payload, "vodId");
         String title = Json.safeString(payload, "title");
         String pic = Json.safeString(payload, "pic");
-        App.post(() -> VideoActivity.start(activity, siteKey, vodId, title, pic));
+        postIfAlive(() -> VideoActivity.start(activity, siteKey, vodId, title, pic));
         return "{}";
     }
 
@@ -283,7 +282,7 @@ public class HomeWebBridge {
         final String playPic = pic;
         final String playMark = mark;
         SpiderDebug.log("webhome", "player.playVodInline title=%s id=%s mark=%s", playTitle, vodId, playMark);
-        App.post(() -> VideoActivity.start(activity, WebHomeInlineVodStore.KEY, vodId, playTitle, playPic, playMark));
+        postIfAlive(() -> VideoActivity.start(activity, WebHomeInlineVodStore.KEY, vodId, playTitle, playPic, playMark));
         JsonObject result = new JsonObject();
         result.addProperty("siteKey", WebHomeInlineVodStore.KEY);
         result.addProperty("vodId", vodId);
@@ -318,14 +317,24 @@ public class HomeWebBridge {
     }
 
     private String status() {
-        PlaybackService service = Server.get().getService();
-        return service == null ? "{}" : Media.build(service.player()).toString();
+        // JS 接口线程不能直接读 player：播放器可能已在主线程 release，而 service 引用还没清。
+        FutureTask<String> task = new FutureTask<>(() -> {
+            PlaybackService service = Server.get().getService();
+            return service == null ? "{}" : Media.build(service.player()).toString();
+        });
+        App.post(task);
+        try {
+            return task.get(500, TimeUnit.MILLISECONDS);
+        } catch (Exception e) {
+            task.cancel(true);
+            return "{}";
+        }
     }
 
     private String search(JsonObject payload) {
         String keyword = Json.safeString(payload, "keyword");
         boolean direct = payload.has("direct") && payload.get("direct").getAsBoolean();
-        App.post(() -> {
+        postIfAlive(() -> {
             if (direct) SearchActivity.direct(activity, keyword);
             else SearchActivity.start(activity, keyword);
         });
@@ -333,12 +342,12 @@ public class HomeWebBridge {
     }
 
     private String openLive() {
-        App.post(() -> LiveActivity.start(activity));
+        postIfAlive(() -> LiveActivity.start(activity));
         return "{}";
     }
 
     private String openKeep() {
-        App.post(() -> KeepActivity.start(activity));
+        postIfAlive(() -> KeepActivity.start(activity));
         return "{}";
     }
 
@@ -493,7 +502,16 @@ public class HomeWebBridge {
     }
 
     private void eval(String script) {
-        App.post(() -> webView.evaluateJavascript(script, null));
+        // 页面关闭后 WebView 已 destroy，异步回填不能再直接 evaluateJavascript。
+        controller.evaluate(script, null);
+    }
+
+    /** 页面/Activity 已销毁时不再启动新的 Activity，避免 BadTokenException。 */
+    private void postIfAlive(Runnable action) {
+        App.post(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            action.run();
+        });
     }
 
     private static String encode(String value) {
